@@ -80,6 +80,25 @@ Rules:
    staging project or use `supabase/tests` locally); set `NEXT_PUBLIC_DATA_BACKEND=supabase`
    in Vercel production environment.
 
+## 5b. Current live deployment (2026-12-28)
+
+- **Production URL:** https://hostelos-kappa.vercel.app
+- **Vercel project:** `chavansrikars-projects/hostelos`
+  (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`, org `team_hUs9RAFo9j62iARCEDZUAr5V`),
+  linked to GitHub `chavansrikar/hostelos`.
+- **Mode:** demo backend (no env vars set) — clearly labelled `DEMO DATA`;
+  see D-021 and KI-010.
+- **Deploy command used:** `npx vercel@latest deploy --prod --yes` from the
+  repo root after `npm run lint && npm run typecheck && npm test && npm run build`.
+- **Verification:** `GET /api/health` → 200 `status: ok, backend: demo,
+  backendReady: true`; `node scripts/smoke.mjs https://hostelos-kappa.vercel.app`
+  → 30/30 checks pass (all role pages + submit → approve → verify exit →
+  confirm return → verify return → history).
+- **Switching to Supabase later:** implement F-056 adapter, set
+  `NEXT_PUBLIC_DATA_BACKEND=supabase`, `NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel (Production + Preview), redeploy,
+  and re-run the SQL tests against the hosted project first.
+
 ## 6. Vercel deployment
 
 1. Import the GitHub repo into Vercel (framework preset: Next.js, Node 22+).

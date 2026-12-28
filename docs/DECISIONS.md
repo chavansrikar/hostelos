@@ -221,3 +221,22 @@ date · status. Future models must read this before changing architecture.
 - **Reason:** Privacy and honesty.
 - **Consequences:** Documented in KNOWN_ISSUES; review checklist in
   `ACCESSIBILITY_GUIDELINES.md`.
+
+### D-021 — First production deployment on Vercel uses the demo backend
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** Deploy the Next.js app to Vercel project
+  `chavansrikars-projects/hostelos` (production URL
+  `https://hostelos-kappa.vercel.app`) with `NEXT_PUBLIC_DATA_BACKEND`
+  unset (defaults to `demo`) so the complete product is usable immediately
+  with the visible `DEMO DATA` label. `metadataBase` resolves from
+  `NEXT_PUBLIC_SITE_URL`, then `VERCEL_PROJECT_PRODUCTION_URL`/`VERCEL_URL`,
+  then localhost.
+- **Reason:** No hosted Supabase credentials exist in the build environment
+  and the Supabase client adapter (F-056) is not written yet; shipping the
+  demo backend gives a working, honestly-labelled live product without
+  pretending demo data is institutional data.
+- **Consequences:** The live URL is a full interactive prototype/demo, not a
+  shared multi-user database (KI-004, KI-010). Production mode requires F-056
+  plus Supabase env vars (`NEXT_PUBLIC_DATA_BACKEND=supabase`,
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) configured in
+  Vercel. `scripts/smoke.mjs` is the reproducible live verification (30/30).

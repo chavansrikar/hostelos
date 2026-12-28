@@ -4,6 +4,12 @@
 > labelled **DEMO** data backend (browser `localStorage`). Nothing shown in
 > demo mode is live institutional information.
 
+**Live deployment:** **https://hostelos-kappa.vercel.app** — running the
+demo data backend (each browser keeps its own state; every screen shows the
+`DEMO DATA` pill). Use the demo accounts listed on `/login` to explore all
+three roles in the same browser. Production-mode multi-user persistence via
+Supabase is the next planned step (see `docs/KNOWN_ISSUES.md` KI-010).
+
 HOSTELOS gives a college three purpose-built experiences on one secure
 platform:
 
@@ -36,6 +42,8 @@ npm run build        # production build
 npm run test:e2e     # Playwright end-to-end (builds + starts app on :3100)
 npm run test:sql     # Postgres 17 (Docker) migrations + RLS/RPC tests
 npm run verify       # lint + typecheck + unit + build + sql
+node scripts/smoke.mjs http://localhost:3100                  # browser smoke, local
+node scripts/smoke.mjs https://hostelos-kappa.vercel.app     # browser smoke, live
 ```
 
 ## Demo accounts
