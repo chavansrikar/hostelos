@@ -4,13 +4,19 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- Shipping live deployment docs/merge (`feature/app-foundation` → `develop` → `main`)
+- Phase 3 (production intelligence): owner date ranges, insights, analytics, reports (domain layer)
 
 ## Next
-- [ ] Supabase adapter F-056 (`src/lib/supabase/*`, boot in Providers when `NEXT_PUBLIC_DATA_BACKEND=supabase`)
-- [ ] Playwright E2E + axe + responsive (`tests/e2e` + `playwright.config.ts`)
-- [ ] GitHub Actions CI (`.github/workflows/ci.yml`: quality, e2e, sql)
-- [ ] Hosted Supabase prod bootstrap + Vercel env switch (blocked on credentials)
+- [ ] Domain: `ranges.ts`, `insights.ts`, extend `analytics.ts` + `reports.ts` (kind reports, PDF), unit tests
+- [ ] SQL: `0004_geofence_emergency.sql` + `supabase/tests/07_geofence_emergency.sql`, run `npm run test:sql`
+- [ ] UI: student geofence return + emergency page + reasons; warden manual verify + emergencies; owner intelligence/geofence/responsibilities/reports
+- [ ] Integration API `/api/v1/integration/*` + `src/lib/integration/*` + docs + tests
+- [ ] E2E Playwright + smoke updates + load test script + CI workflow
+- [ ] Docs sync, merge develop → main, Vercel deploy, live verify
+- [ ] Supabase adapter F-056 + hosted Supabase env (blocked on credentials)
+
+## Done (new this session)
+- [x] Domain/data phase 2: geofence, emergency lifecycle, expanded reasons, settings, responsibilities; 95/95 vitest, tsc + lint clean — commit `fc28263`
 
 ## Done
 - [x] Phase 0 docs (23 docs + AGENTS.md) — committed on `develop`/`main`

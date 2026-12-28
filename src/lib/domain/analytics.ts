@@ -1,5 +1,13 @@
-import { addDaysToDateKey, dateKeyInTz, minutesBetween, startOfZonedDayUtc } from "./time";
-import type { DemoDb, ExitRequest, ReasonCategory } from "./types";
+import { addDaysToDateKey, dateKeyInTz, minutesBetween, startOfZonedDayUtc, zonedParts } from "./time";
+import { eachDateKeyInRange } from "./ranges";
+import {
+  ACADEMIC_CATEGORIES,
+  type AcademicSubcategory,
+  type DemoDb,
+  type EmergencyType,
+  type ExitRequest,
+  type ReasonCategory,
+} from "./types";
 import { OUTSIDE_STATES, type ExitRequestState } from "./workflow";
 
 const OUTSIDE: readonly ExitRequestState[] = OUTSIDE_STATES;
@@ -407,6 +415,18 @@ export function computeAlerts(db: DemoDb, now: Date): AlertItem[] {
       });
     }
   }
+  for (const ev of db.emergencyEvents ?? []) {
+    if (ev.status === "resolved") continue;
+    const mins = Math.max(0, Math.floor((now.getTime() - new Date(ev.createdAt).getTime()) / 60000));
+    alerts.push({
+      id: `emergency-event-${ev.id}`,
+      tone: ev.status === "open" ? "danger" : "warning",
+      kind: "emergency",
+      title: `Emergency (${ev.type}): ${studentName(ev.studentId)}`,
+      detail: `${hostelName(ev.hostelId)} · Room ${roomNum(ev.studentId)} · ${ev.status} · raised ${mins} min ago${ev.escalatedAt ? " · escalated to owner" : ""}`,
+      href: "/owner/emergencies",
+    });
+  }
   for (const r of db.requests) {
     if (r.state === "PENDING" && r.isEmergency) {
       alerts.push({
@@ -473,4 +493,602 @@ export function computeAlerts(db: DemoDb, now: Date): AlertItem[] {
   return alerts
     .filter((a, i, arr) => arr.findIndex((x) => x.id === a.id) === i)
     .sort((a, b) => order[a.tone] - order[b.tone]);
+}
+
+// ───────────────────────────── Date-range analytics ─────────────────────────────
+// All functions below operate on an explicit [from, to] UTC interval (from
+// `resolveDateRange`) so every owner screen/report can be driven by the same
+// mandatory date filter. Facts only — no scores, no predictions.
+
+function inWindow(iso: string | null | undefined, fromMs: number, toMs: number): boolean {
+  if (!iso) return false;
+  const t = new Date(iso).getTime();
+  return t >= fromMs && t <= toMs;
+}
+
+export interface HistoricalStats {
+  fromIso: string;
+  toIso: string;
+  totalDays: number;
+  activeDays: number;
+  requests: number;
+  decided: number;
+  approved: number;
+  rejected: number;
+  approvalRatePct: number;
+  avgApprovalMinutes: number;
+  pendingNow: number;
+  departures: number;
+  returns: number;
+  overdueFlags: number;
+  returnedTrips: number;
+  lateReturns: number;
+  onTimeReturns: number;
+  lateReturnPct: number;
+  avgReturnDelayMinutes: number;
+  completedTrips: number;
+  totalTimeOutsideMinutes: number;
+  avgTimeOutsideMinutes: number;
+  uniqueStudents: number;
+  academicRequests: number;
+  academicPct: number;
+  emergenciesReported: number;
+  emergenciesResolved: number;
+}
+
+export function computeHistoricalStats(
+  db: DemoDb,
+  from: Date,
+  to: Date,
+  hostelIds?: string[],
+): HistoricalStats {
+  const tz = db.institution.timezone;
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  const scoped = (hostelId: string) => !set || set.has(hostelId);
+  const requests = db.requests.filter((r) => scoped(r.hostelId));
+  const events = db.events.filter((e) => scoped(e.hostelId));
+  const emergencies = (db.emergencyEvents ?? []).filter((e) => scoped(e.hostelId));
+
+  const submitted = requests.filter((r) => inWindow(r.submittedAt, fromMs, toMs));
+  const decidedReqs = requests.filter((r) => inWindow(r.decidedAt, fromMs, toMs));
+  const approvedReqs = decidedReqs.filter((r) => r.state !== "REJECTED");
+  const rejectedReqs = decidedReqs.filter((r) => r.state === "REJECTED");
+  const timed = decidedReqs.filter((r) => !!r.submittedAt && !!r.decidedAt);
+  const avgApprovalMinutes = timed.length
+    ? Math.round(timed.reduce((sum, r) => sum + Math.max(0, minutesBetween(r.submittedAt!, r.decidedAt!)), 0) / timed.length)
+    : 0;
+  const departures = events.filter((e) => e.type === "EXIT_VERIFIED" && inWindow(e.occurredAt, fromMs, toMs)).length;
+  const returns = events.filter((e) => e.type === "RETURN_VERIFIED" && inWindow(e.occurredAt, fromMs, toMs)).length;
+  const overdueFlags = events.filter((e) => e.type === "OVERDUE_FLAGGED" && inWindow(e.occurredAt, fromMs, toMs)).length;
+
+  const returnedReqs = requests.filter((r) => r.state === "RETURNED" && inWindow(r.returnedAt, fromMs, toMs));
+  let lateReturns = 0;
+  let delaySum = 0;
+  for (const r of returnedReqs) {
+    const isLate = !!r.overdueFlaggedAt || new Date(r.returnedAt!).getTime() > new Date(r.expectedReturnAt).getTime();
+    if (isLate) {
+      lateReturns += 1;
+      delaySum += Math.max(0, minutesBetween(r.expectedReturnAt, r.returnedAt!));
+    }
+  }
+  const completed = requests.filter(
+    (r) => !!r.exitedAt && !!r.returnedAt && inWindow(r.returnedAt, fromMs, toMs),
+  );
+  const totalOutside = completed.reduce(
+    (sum, r) => sum + Math.max(0, minutesBetween(r.exitedAt!, r.returnedAt!)),
+    0,
+  );
+
+  const tzDays = eachDateKeyInRange({
+    fromKey: dateKeyInTz(from, tz),
+    toKey: dateKeyInTz(to, tz),
+  });
+  const daySet = new Set(tzDays);
+  const active = new Set<string>();
+  for (const r of submitted) active.add(dateKeyInTz(r.submittedAt!, tz));
+  for (const e of events) {
+    if (e.type === "EXIT_VERIFIED" || e.type === "RETURN_VERIFIED" || e.type === "OVERDUE_FLAGGED") {
+      if (inWindow(e.occurredAt, fromMs, toMs)) active.add(dateKeyInTz(e.occurredAt, tz));
+    }
+  }
+  for (const em of emergencies) {
+    if (inWindow(em.createdAt, fromMs, toMs)) active.add(dateKeyInTz(em.createdAt, tz));
+  }
+  for (const key of [...active]) if (!daySet.has(key)) active.delete(key);
+
+  const academicRequests = submitted.filter((r) => ACADEMIC_CATEGORIES.includes(r.reasonCategory)).length;
+  const decidedCount = approvedReqs.length + rejectedReqs.length;
+
+  return {
+    fromIso: from.toISOString(),
+    toIso: to.toISOString(),
+    totalDays: tzDays.length,
+    activeDays: active.size,
+    requests: submitted.length,
+    decided: decidedCount,
+    approved: approvedReqs.length,
+    rejected: rejectedReqs.length,
+    approvalRatePct: decidedCount ? Math.round((approvedReqs.length / decidedCount) * 100) : 0,
+    avgApprovalMinutes,
+    pendingNow: requests.filter((r) => r.state === "PENDING").length,
+    departures,
+    returns,
+    overdueFlags,
+    returnedTrips: returnedReqs.length,
+    lateReturns,
+    onTimeReturns: returnedReqs.length - lateReturns,
+    lateReturnPct: returnedReqs.length ? Math.round((lateReturns / returnedReqs.length) * 100) : 0,
+    avgReturnDelayMinutes: lateReturns ? Math.round(delaySum / lateReturns) : 0,
+    completedTrips: completed.length,
+    totalTimeOutsideMinutes: totalOutside,
+    avgTimeOutsideMinutes: completed.length ? Math.round(totalOutside / completed.length) : 0,
+    uniqueStudents: new Set(submitted.map((r) => r.studentId)).size,
+    academicRequests,
+    academicPct: submitted.length ? Math.round((academicRequests / submitted.length) * 100) : 0,
+    emergenciesReported: emergencies.filter((e) => inWindow(e.createdAt, fromMs, toMs)).length,
+    emergenciesResolved: emergencies.filter((e) => inWindow(e.resolvedAt, fromMs, toMs)).length,
+  };
+}
+
+/** Daily trend series between two range boundaries (institution timezone). */
+export function getTrendSeriesRange(
+  db: DemoDb,
+  from: Date,
+  to: Date,
+  hostelIds?: string[],
+): TrendPoint[] {
+  const tz = db.institution.timezone;
+  const keys = eachDateKeyInRange({ fromKey: dateKeyInTz(from, tz), toKey: dateKeyInTz(to, tz) });
+  const index = new Map(keys.map((k, i) => [k, i]));
+  const series: TrendPoint[] = keys.map((key) => ({
+    date: key,
+    label: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+      new Date(`${key}T00:00:00Z`),
+    ),
+    requests: 0,
+    departures: 0,
+    returns: 0,
+    overdue: 0,
+  }));
+  const set = hostelIds ? new Set(hostelIds) : null;
+  for (const req of db.requests) {
+    if (set && !set.has(req.hostelId)) continue;
+    if (req.submittedAt) {
+      const i = index.get(dateKeyInTz(req.submittedAt, tz));
+      if (i !== undefined) series[i].requests += 1;
+    }
+  }
+  for (const ev of db.events) {
+    if (set && !set.has(ev.hostelId)) continue;
+    const i = index.get(dateKeyInTz(ev.occurredAt, tz));
+    if (i === undefined) continue;
+    if (ev.type === "EXIT_VERIFIED") series[i].departures += 1;
+    else if (ev.type === "RETURN_VERIFIED") series[i].returns += 1;
+    else if (ev.type === "OVERDUE_FLAGGED") series[i].overdue += 1;
+  }
+  return series;
+}
+
+export interface AcademicSplit {
+  academic: number;
+  other: number;
+  total: number;
+  academicPct: number;
+  bySubcategory: { subcategory: AcademicSubcategory; label: string; count: number }[];
+}
+
+export function getAcademicSplit(db: DemoDb, from: Date, to: Date, hostelIds?: string[]): AcademicSplit {
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  const subCounts = new Map<AcademicSubcategory, number>();
+  let academic = 0;
+  let total = 0;
+  for (const r of db.requests) {
+    if (set && !set.has(r.hostelId)) continue;
+    if (!inWindow(r.submittedAt, fromMs, toMs)) continue;
+    total += 1;
+    if (ACADEMIC_CATEGORIES.includes(r.reasonCategory)) {
+      academic += 1;
+      if (r.academicSubcategory) {
+        const key = r.academicSubcategory as AcademicSubcategory;
+        subCounts.set(key, (subCounts.get(key) ?? 0) + 1);
+      }
+    }
+  }
+  return {
+    academic,
+    other: total - academic,
+    total,
+    academicPct: total ? Math.round((academic / total) * 100) : 0,
+    bySubcategory: [...subCounts.entries()]
+      .map(([subcategory, count]) => ({ subcategory, label: subcategory.replace(/_/g, " "), count }))
+      .sort((a, b) => b.count - a.count),
+  };
+}
+
+export interface TimeOutsideMetrics {
+  trips: number;
+  avgMinutes: number;
+  medianMinutes: number;
+  longestMinutes: number;
+}
+
+export function getTimeOutsideMetrics(db: DemoDb, from: Date, to: Date, hostelIds?: string[]): TimeOutsideMetrics {
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  const durations: number[] = [];
+  for (const r of db.requests) {
+    if (set && !set.has(r.hostelId)) continue;
+    if (!r.exitedAt || !r.returnedAt) continue;
+    if (!inWindow(r.returnedAt, fromMs, toMs)) continue;
+    durations.push(Math.max(0, minutesBetween(r.exitedAt, r.returnedAt)));
+  }
+  durations.sort((a, b) => a - b);
+  const total = durations.reduce((s, d) => s + d, 0);
+  const median =
+    durations.length === 0
+      ? 0
+      : durations.length % 2 === 1
+        ? durations[Math.floor(durations.length / 2)]
+        : Math.round((durations[durations.length / 2 - 1] + durations[durations.length / 2]) / 2);
+  return {
+    trips: durations.length,
+    avgMinutes: durations.length ? Math.round(total / durations.length) : 0,
+    medianMinutes: median,
+    longestMinutes: durations.at(-1) ?? 0,
+  };
+}
+
+export interface ReturnDelayStats {
+  returned: number;
+  onTime: number;
+  late: number;
+  latePct: number;
+  avgDelayMinutes: number;
+  maxDelayMinutes: number;
+  overdueFlags: number;
+}
+
+export function getReturnDelayStats(db: DemoDb, from: Date, to: Date, hostelIds?: string[]): ReturnDelayStats {
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  let returned = 0;
+  let late = 0;
+  let delaySum = 0;
+  let maxDelay = 0;
+  let overdueFlags = 0;
+  for (const r of db.requests) {
+    if (set && !set.has(r.hostelId)) continue;
+    if (inWindow(r.overdueFlaggedAt, fromMs, toMs)) overdueFlags += 1;
+    if (r.state !== "RETURNED" || !inWindow(r.returnedAt, fromMs, toMs)) continue;
+    returned += 1;
+    const isLate = !!r.overdueFlaggedAt || new Date(r.returnedAt!).getTime() > new Date(r.expectedReturnAt).getTime();
+    if (isLate) {
+      late += 1;
+      const delay = Math.max(0, minutesBetween(r.expectedReturnAt, r.returnedAt!));
+      delaySum += delay;
+      maxDelay = Math.max(maxDelay, delay);
+    }
+  }
+  return {
+    returned,
+    onTime: returned - late,
+    late,
+    latePct: returned ? Math.round((late / returned) * 100) : 0,
+    avgDelayMinutes: late ? Math.round(delaySum / late) : 0,
+    maxDelayMinutes: maxDelay,
+    overdueFlags,
+  };
+}
+
+export interface HourBucket {
+  hour: number;
+  label: string;
+  count: number;
+}
+
+export interface PeakPeriods {
+  departures: HourBucket[];
+  returns: HourBucket[];
+  peakDeparture: HourBucket | null;
+  peakReturn: HourBucket | null;
+}
+
+function emptyHourBuckets(): HourBucket[] {
+  return Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    label: `${String(hour).padStart(2, "0")}:00`,
+    count: 0,
+  }));
+}
+
+function peakOf(buckets: HourBucket[]): HourBucket | null {
+  let best: HourBucket | null = null;
+  for (const b of buckets) {
+    if (b.count > 0 && (!best || b.count > best.count)) best = b;
+  }
+  return best;
+}
+
+export function getPeakPeriods(db: DemoDb, from: Date, to: Date, hostelIds?: string[]): PeakPeriods {
+  const tz = db.institution.timezone;
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  const departures = emptyHourBuckets();
+  const returns = emptyHourBuckets();
+  for (const ev of db.events) {
+    if (set && !set.has(ev.hostelId)) continue;
+    if (!inWindow(ev.occurredAt, fromMs, toMs)) continue;
+    if (ev.type !== "EXIT_VERIFIED" && ev.type !== "RETURN_VERIFIED") continue;
+    const hour = zonedParts(ev.occurredAt, tz).hour;
+    if (ev.type === "EXIT_VERIFIED") departures[hour].count += 1;
+    else returns[hour].count += 1;
+  }
+  return {
+    departures,
+    returns,
+    peakDeparture: peakOf(departures),
+    peakReturn: peakOf(returns),
+  };
+}
+
+export interface ActiveDaysSummary {
+  totalDays: number;
+  activeDays: number;
+  activeKeys: string[];
+}
+
+export function getActiveDays(db: DemoDb, from: Date, to: Date, hostelIds?: string[]): ActiveDaysSummary {
+  const tz = db.institution.timezone;
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  const keys = eachDateKeyInRange({ fromKey: dateKeyInTz(from, tz), toKey: dateKeyInTz(to, tz) });
+  const daySet = new Set(keys);
+  const active = new Set<string>();
+  for (const r of db.requests) {
+    if (set && !set.has(r.hostelId)) continue;
+    if (inWindow(r.submittedAt, fromMs, toMs)) active.add(dateKeyInTz(r.submittedAt!, tz));
+  }
+  for (const e of db.events) {
+    if (set && !set.has(e.hostelId)) continue;
+    if (inWindow(e.occurredAt, fromMs, toMs)) active.add(dateKeyInTz(e.occurredAt, tz));
+  }
+  for (const em of db.emergencyEvents ?? []) {
+    if (set && !set.has(em.hostelId)) continue;
+    if (inWindow(em.createdAt, fromMs, toMs)) active.add(dateKeyInTz(em.createdAt, tz));
+  }
+  const activeKeys = keys.filter((k) => active.has(k));
+  return { totalDays: keys.length, activeDays: activeKeys.length, activeKeys };
+}
+
+export interface RepeatRequesterRow {
+  studentId: string;
+  name: string;
+  rollNo: string;
+  hostelName: string;
+  count: number;
+}
+
+export interface RepeatRequestersSummary {
+  totalRequesters: number;
+  repeatStudents: number;
+  repeatRequests: number;
+  top: RepeatRequesterRow[];
+}
+
+export function getRepeatRequesters(
+  db: DemoDb,
+  from: Date,
+  to: Date,
+  hostelIds?: string[],
+  minRequests = 2,
+  limit = 10,
+): RepeatRequestersSummary {
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  const counts = new Map<string, number>();
+  for (const r of db.requests) {
+    if (set && !set.has(r.hostelId)) continue;
+    if (!inWindow(r.submittedAt, fromMs, toMs)) continue;
+    counts.set(r.studentId, (counts.get(r.studentId) ?? 0) + 1);
+  }
+  const rows: RepeatRequesterRow[] = [];
+  let repeatStudents = 0;
+  let repeatRequests = 0;
+  for (const [studentId, count] of counts) {
+    if (count < minRequests) continue;
+    repeatStudents += 1;
+    repeatRequests += count;
+    const student = db.students.find((s) => s.id === studentId);
+    const profile = student ? db.profiles.find((p) => p.id === student.profileId) : undefined;
+    rows.push({
+      studentId,
+      name: profile?.fullName ?? "Student",
+      rollNo: student?.rollNo ?? "—",
+      hostelName: db.hostels.find((h) => h.id === student?.hostelId)?.name ?? "—",
+      count,
+    });
+  }
+  rows.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return {
+    totalRequesters: counts.size,
+    repeatStudents,
+    repeatRequests,
+    top: rows.slice(0, limit),
+  };
+}
+
+export interface DayBucket {
+  days: number;
+  requests: number;
+  departures: number;
+  returns: number;
+  overdue: number;
+}
+
+export interface WeekdayWeekendSplit {
+  weekday: DayBucket;
+  weekend: DayBucket;
+  weekdayRequestsPerDay: number;
+  weekendRequestsPerDay: number;
+}
+
+export function getWeekdayWeekend(db: DemoDb, from: Date, to: Date, hostelIds?: string[]): WeekdayWeekendSplit {
+  const tz = db.institution.timezone;
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  const keys = eachDateKeyInRange({ fromKey: dateKeyInTz(from, tz), toKey: dateKeyInTz(to, tz) });
+  const weekendKeys = new Set(
+    keys.filter((key) => {
+      const dow = new Date(`${key}T00:00:00Z`).getUTCDay();
+      return dow === 0 || dow === 6;
+    }),
+  );
+  const mk = (): DayBucket => ({ days: 0, requests: 0, departures: 0, returns: 0, overdue: 0 });
+  const weekday = mk();
+  const weekend = mk();
+  for (const key of keys) {
+    if (weekendKeys.has(key)) weekend.days += 1;
+    else weekday.days += 1;
+  }
+  for (const r of db.requests) {
+    if (set && !set.has(r.hostelId)) continue;
+    if (!inWindow(r.submittedAt, fromMs, toMs)) continue;
+    const bucket = weekendKeys.has(dateKeyInTz(r.submittedAt!, tz)) ? weekend : weekday;
+    bucket.requests += 1;
+  }
+  for (const e of db.events) {
+    if (set && !set.has(e.hostelId)) continue;
+    if (!inWindow(e.occurredAt, fromMs, toMs)) continue;
+    const bucket = weekendKeys.has(dateKeyInTz(e.occurredAt, tz)) ? weekend : weekday;
+    if (e.type === "EXIT_VERIFIED") bucket.departures += 1;
+    else if (e.type === "RETURN_VERIFIED") bucket.returns += 1;
+    else if (e.type === "OVERDUE_FLAGGED") bucket.overdue += 1;
+  }
+  return {
+    weekday,
+    weekend,
+    weekdayRequestsPerDay: weekday.days ? Math.round((weekday.requests / weekday.days) * 10) / 10 : 0,
+    weekendRequestsPerDay: weekend.days ? Math.round((weekend.requests / weekend.days) * 10) / 10 : 0,
+  };
+}
+
+export interface RoomPatternRow {
+  roomId: string;
+  roomNumber: string;
+  hostelId: string;
+  hostelName: string;
+  students: number;
+  requests: number;
+  overdue: number;
+}
+
+export function getRoomPatterns(
+  db: DemoDb,
+  from: Date,
+  to: Date,
+  hostelIds?: string[],
+  limit = 10,
+): RoomPatternRow[] {
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  const byRoom = new Map<string, { requests: number; overdue: number; students: Set<string> }>();
+  for (const r of db.requests) {
+    if (set && !set.has(r.hostelId)) continue;
+    if (!inWindow(r.submittedAt, fromMs, toMs)) continue;
+    const student = db.students.find((s) => s.id === r.studentId);
+    if (!student?.roomId) continue;
+    const entry = byRoom.get(student.roomId) ?? { requests: 0, overdue: 0, students: new Set<string>() };
+    entry.requests += 1;
+    if (r.overdueFlaggedAt || r.state === "OVERDUE") entry.overdue += 1;
+    entry.students.add(student.id);
+    byRoom.set(student.roomId, entry);
+  }
+  const rows: RoomPatternRow[] = [];
+  for (const [roomId, entry] of byRoom) {
+    const room = db.rooms.find((x) => x.id === roomId);
+    if (!room) continue;
+    if (set && !set.has(room.hostelId)) continue;
+    rows.push({
+      roomId,
+      roomNumber: room.number,
+      hostelId: room.hostelId,
+      hostelName: db.hostels.find((h) => h.id === room.hostelId)?.name ?? "Hostel",
+      students: entry.students.size,
+      requests: entry.requests,
+      overdue: entry.overdue,
+    });
+  }
+  return rows.sort((a, b) => b.requests - a.requests || b.overdue - a.overdue || a.roomNumber.localeCompare(b.roomNumber)).slice(0, limit);
+}
+
+export interface DepartmentRangeRow {
+  departmentId: string;
+  code: string;
+  name: string;
+  students: number;
+  requests: number;
+  overdue: number;
+}
+
+export function getDepartmentRange(
+  db: DemoDb,
+  from: Date,
+  to: Date,
+  hostelIds?: string[],
+): DepartmentRangeRow[] {
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  return db.departments
+    .map((dept) => {
+      const students = db.students.filter(
+        (s) => s.departmentId === dept.id && s.status === "active" && (!set || set.has(s.hostelId)),
+      );
+      const ids = new Set(students.map((s) => s.id));
+      const reqs = db.requests.filter(
+        (r) => ids.has(r.studentId) && inWindow(r.submittedAt, fromMs, toMs),
+      );
+      return {
+        departmentId: dept.id,
+        code: dept.code,
+        name: dept.name,
+        students: students.length,
+        requests: reqs.length,
+        overdue: reqs.filter((r) => !!r.overdueFlaggedAt || r.state === "OVERDUE").length,
+      };
+    })
+    .filter((row) => row.students > 0 || row.requests > 0)
+    .sort((a, b) => b.requests - a.requests || a.name.localeCompare(b.name));
+}
+
+/** Emergency counts by type for a date range. */
+export function getEmergencyTypeDistribution(
+  db: DemoDb,
+  from: Date,
+  to: Date,
+  hostelIds?: string[],
+): { type: EmergencyType; count: number }[] {
+  const set = hostelIds ? new Set(hostelIds) : null;
+  const fromMs = from.getTime();
+  const toMs = to.getTime();
+  const counts = new Map<EmergencyType, number>();
+  for (const ev of db.emergencyEvents ?? []) {
+    if (set && !set.has(ev.hostelId)) continue;
+    if (!inWindow(ev.createdAt, fromMs, toMs)) continue;
+    counts.set(ev.type, (counts.get(ev.type) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([type, count]) => ({ type, count }))
+    .sort((a, b) => b.count - a.count);
 }
