@@ -1,0 +1,217 @@
+# HOSTELOS — API Documentation
+
+HOSTELOS exposes two API surfaces:
+
+1. **Demo backend (client-side, default):** a typed command/query layer in
+   `src/lib/data/commands.ts` (pure reducers over `DemoDb`) consumed through
+   `src/lib/data/store.ts`. Used when `NEXT_PUBLIC_DATA_BACKEND=demo`.
+2. **Supabase backend (production):** PostgreSQL tables via PostgREST (RLS
+   filtered, read-mostly) + security-definer **RPC functions** for every
+   mutation, invoked with the browser Supabase client (`src/lib/supabase/backend.ts`).
+
+There are no custom Next.js REST endpoints for business data. `/api/health`
+is the only route handler (liveness/readiness for deployment checks).
+
+## 1. Common conventions
+
+- **Auth:** Supabase JWT (anon key + user session) in `Authorization: Bearer`
+  header; `auth.uid()` resolves to `profiles.id`.
+- **Time:** all timestamps are ISO-8601 UTC (`timestamptz`); clients render in
+  `institutions.timezone` (default `Asia/Kolkata`).
+- **Errors:** RPCs raise SQLSTATE `P0001` with a stable machine-readable
+  message prefix:
+
+| Code | Meaning | UI behaviour |
+| --- | --- | --- |
+| `FORBIDDEN` | actor lacks permission for this resource/transition | "You don't have permission" |
+| `INVALID_TRANSITION` | state does not allow this action | Refresh sheet, show current state |
+| `VERSION_CONFLICT` | request changed since it was loaded | "This request was just updated" + refresh |
+| `DUPLICATE_ACTIVE_REQUEST` | student already has an active request | Link to active request |
+| `VALIDATION: <field>` | invalid/missing field | Inline field error |
+| `NOT_AUTHENTICATED` | no valid active profile | Redirect to `/login` |
+| `NOT_FOUND` | missing or out of scope | Generic not-found (no existence leak) |
+
+Demo layer throws `DomainError` with the same `code` values.
+
+## 2. Route handler
+
+### `GET /api/health`
+Returns `200 {"status":"ok","service":"hostelos","time":"<iso>","backend":"demo|supabase"}`.
+No secrets. Used by uptime checks and deployment validation.
+
+## 3. Supabase RPC reference
+
+All functions are `security definer`, `set search_path = ''`, granted to
+`authenticated` only. `p_expected_version` is mandatory for transitions.
+
+### 3.1 `submit_exit_request`
+```
+submit_exit_request(
+  p_destination text,
+  p_reason_category reason_category,   -- medical|personal|family|shopping|academic|official|other
+  p_reason_text text,
+  p_expected_return_at timestamptz,
+  p_notes text default null,
+  p_has_photo boolean default false,
+  p_notes_private text default null,   -- reserved; unused
+  p_is_emergency boolean default false
+) returns exit_requests
+```
+Student only. Validates: destination 1–200, reason_text 3–1000, category valid,
+`expected_return_at > now()`, notes ≤ 500, emergency requires explanation. On
+success: row `PENDING`, version 1, `submitted_at = now()`; audit
+`request.submit`; notification to every active warden of `student.hostel_id`
+(title "New exit request: <name>"). Unique violation on the active index →
+`DUPLICATE_ACTIVE_REQUEST`.
+
+### 3.2 `save_exit_draft` (same fields, `returns exit_requests`)
+Creates or updates the student's single DRAFT (destination may be empty in
+draft). Audit `request.save_draft`.
+
+### 3.3 `resubmit_exit_request`
+```
+resubmit_exit_request(p_request_id uuid, p_expected_version int,
+  p_destination text, p_reason_category reason_category, p_reason_text text,
+  p_expected_return_at timestamptz, p_notes text default null,
+  p_has_photo boolean default false, p_is_emergency boolean default false)
+returns exit_requests
+```
+Student owner only; `NEEDS_CLARIFICATION → PENDING`; fields updated, version+1;
+audit `request.resubmit`; notify wardens.
+
+### 3.4 `cancel_exit_request`
+`cancel_exit_request(p_request_id uuid, p_expected_version int, p_reason text default null)`
+Student owner; allowed from `DRAFT`, `PENDING`, `NEEDS_CLARIFICATION`,
+`APPROVED`; → `CANCELLED` with `cancelled_at`, `cancel_reason`; audit
+`request.cancel`; notify wardens.
+
+### 3.5 `decide_exit_request`
+`decide_exit_request(p_request_id uuid, p_expected_version int, p_decision text, p_note text default null)`
+Warden assigned to the request's hostel, active. `p_decision ∈
+'approve' | 'reject' | 'clarify'`.
+- approve → `APPROVED`, `decided_by`, `decided_at`, optional note.
+- reject → `REJECTED`, note **required** (≥ 3 chars).
+- clarify → `NEEDS_CLARIFICATION`, note **required**; sets
+  `clarification_requested_at`.
+Audit `request.approve|reject|clarify`; notify student with note. Returns row.
+
+### 3.6 `verify_exit`
+`verify_exit(p_request_id uuid, p_expected_version int)`
+Assigned active warden; `APPROVED → EXIT_VERIFIED`; sets `exited_at = now()`,
+`exited_verified_by`; inserts `movement_events(EXIT_VERIFIED)`; audit
+`movement.verify_exit`; notification "You have left the hostel — expected back
+by …" to student; alert notification to super admins. Returns row.
+
+### 3.7 `confirm_return`
+`confirm_return(p_request_id uuid, p_expected_version int)`
+Owner student; `EXIT_VERIFIED | OVERDUE → RETURN_PENDING`; sets
+`return_confirmed_at`; inserts `movement_events(RETURN_CONFIRMED,
+metadata.lateReturn = previous state = 'OVERDUE')`; audit
+`request.confirm_return`; notify wardens "Arjun says he has returned — confirm
+at gate". **Never** sets `RETURNED`.
+
+### 3.8 `verify_return`
+`verify_return(p_request_id uuid, p_expected_version int)`
+Assigned active warden; from `RETURN_PENDING | EXIT_VERIFIED | OVERDUE` →
+`RETURNED`; sets `returned_at = now()`, `return_verified_by`; event
+`RETURN_VERIFIED` with metadata `earlyReturn = (now() < expected_return_at)`,
+`lateReturn = (state = 'OVERDUE' or overdue_flagged_at is not null)`; audit
+`movement.verify_return`; notify student "Your return has been verified".
+Returns row.
+
+### 3.9 `sweep_overdue`
+`sweep_overdue() returns integer`
+Moves all `EXIT_VERIFIED` rows with `expected_return_at < now()` to `OVERDUE`
+(`overdue_flagged_at = now()`, version+1); each gets `OVERDUE_FLAGGED` event
+(actor null/system), audit `system.overdue_sweep`, notifications to wardens of
+hostel + super admins. Idempotent. Intended for `pg_cron`/Vercel cron and lazy
+client call.
+
+### 3.10 Corrections
+- `request_correction(p_request_id uuid, p_reason text, p_proposed_changes jsonb)`
+  — owner student, assigned warden, or super admin. Allow-listed keys only
+  (`destination`, `reason_text`, `expected_return_at`, `notes`); reason 10–1000
+  chars. Inserts `pending` correction + audit `correction.request`.
+- `review_correction(p_correction_id uuid, p_approve boolean, p_note text)`
+  — super admin only. Sets status `approved|rejected`, `reviewed_by`,
+  `reviewed_at`, `review_note`; if approved, merges allow-listed keys into
+  `exit_requests.corrected_fields` (never touches state, timestamps, events,
+  or original historical values); audit `correction.approve|reject`.
+
+### 3.11 Administration (via RLS direct writes for super admin, audited)
+
+| Operation | Mechanism | Audit action |
+| --- | --- | --- |
+| Create/update/archive hostel | `INSERT/UPDATE hostels` (super admin policy) | trigger `admin_audit_trigger` or RPC wrapper writes audit |
+| Buildings/floors/rooms | direct super-admin writes | `private.audit_row_change` trigger |
+| Create warden/student profile | Supabase Auth admin invite (server-side) + `profiles`/`wardens`/`students` inserts | RPC `admin_create_warden` / `admin_create_student` (MVP: documented SQL) |
+| Assign warden to hostel | `hostel_wardens` super-admin policy | trigger audit |
+| Activate/deactivate profile | `profiles.status` update (guard trigger allows super admin) | trigger audit |
+| Update settings | `system_settings` update | trigger audit |
+| Record announcement | `hostel_announcements` insert | — (Phase 3 UI) |
+
+## 4. Read queries (PostgREST + RLS)
+
+Snapshot loader (`src/lib/supabase/backend.ts`) issues parallel `select`s scoped
+by RLS:
+
+| View need | Query |
+| --- | --- |
+| Session profile + preferences | `profiles` + `user_preferences` by `id = auth.uid()` |
+| Hostels/campuses/departments/settings | full tables (RLS-scoped, reference data) |
+| Student snapshot | own `students` row, own `exit_requests` (with events/notifications) |
+| Warden snapshot | `hostel_wardens` for self → hostels; `students`, `exit_requests`, `movement_events`, `notifications` filtered by `hostel_id in (...)`; own `wardens` row |
+| Owner snapshot | full institutional tables (`exit_requests`, `movement_events`, `students`, `wardens`, `hostels`, `correction_requests`, `notifications` for self, `administrative_audit_logs`) |
+
+Realtime (Phase 3): subscribe to `exit_requests`, `movement_events`,
+`notifications` filtered by hostel/recipient and refetch the snapshot.
+
+## 5. Demo backend command catalogue
+
+`applyCommand(db, actorProfileId, command, now)` (see
+`src/lib/data/commands.ts`) implements identical semantics:
+
+```ts
+type Command =
+  | { type: 'request.submit'; input: ExitRequestInput }
+  | { type: 'request.saveDraft'; input: Partial<ExitRequestInput> }
+  | { type: 'request.resubmit'; requestId: string; expectedVersion: number; input: ExitRequestInput }
+  | { type: 'request.cancel'; requestId: string; expectedVersion: number; reason?: string }
+  | { type: 'request.approve'; requestId: string; expectedVersion: number; note?: string }
+  | { type: 'request.reject'; requestId: string; expectedVersion: number; note: string }
+  | { type: 'request.clarify'; requestId: string; expectedVersion: number; note: string }
+  | { type: 'movement.verifyExit'; requestId: string; expectedVersion: number }
+  | { type: 'movement.confirmReturn'; requestId: string; expectedVersion: number }
+  | { type: 'movement.verifyReturn'; requestId: string; expectedVersion: number }
+  | { type: 'system.sweepOverdue' }
+  | { type: 'correction.request'; requestId: string; reason: string; proposedChanges: CorrectionPatch }
+  | { type: 'correction.review'; correctionId: string; approve: boolean; note?: string }
+  | { type: 'admin.createHostel' | 'admin.updateHostel' | 'admin.archiveHostel'; ... }
+  | { type: 'admin.createWarden' | 'admin.updateWarden' | 'admin.setWardenHostels'; ... }
+  | { type: 'admin.createStudent' | 'admin.updateStudent' | 'admin.assignRoom'; ... }
+  | { type: 'admin.updateSettings'; patch: Partial<Settings> }
+  | { type: 'admin.announce'; title: string; body: string; hostelId?: string }
+  | { type: 'notification.markRead'; notificationId: string }
+  | { type: 'notification.markAllRead' }
+  | { type: 'emergency.report'; note?: string };
+```
+
+Each returns a new `DemoDb` (immutable update) or throws `DomainError`. Tests
+in `src/lib/data/__tests__/commands.test.ts` cover the semantics shared with
+the SQL RPCs.
+
+## 6. Rate limiting & abuse controls (production)
+
+- Supabase Auth built-in rate limits for sign-in; optional CAPTCHA.
+- Request submission: one active request per student (partial unique index) +
+  client cooldown (2s) to damp double taps.
+- RPCs are idempotent per version; retries safe.
+- Storage uploads (Phase 3): signed upload URLs, 5 MB max, `image/jpeg|png|webp`
+  only, EXIF stripped server-side, private bucket.
+
+## 7. Versioning
+
+No external API is published in v1 (internal RPC contract only). Any breaking
+RPC signature change requires: new migration, updated `API_DOCUMENTATION.md`,
+updated adapter, SQL + unit + E2E tests green. Future public API will be
+versioned under `/api/v1` with service keys and OpenAPI.

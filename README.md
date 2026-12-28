@@ -1,0 +1,126 @@
+# HOSTELOS — Smart Hostel Operations Management System
+
+> **Demo data notice:** The default build runs on a deterministic, clearly
+> labelled **DEMO** data backend (browser `localStorage`). Nothing shown in
+> demo mode is live institutional information.
+
+HOSTELOS gives a college three purpose-built experiences on one secure
+platform:
+
+- **Owner Console** — institutional KPIs, live movement, hostel/student/warden
+  administration, analytics, reports, corrections and an append-only audit log.
+- **Warden Easy Mode** (default) + Advanced Mode — four giant actions in
+  Telugu / English / Hindi, optional voice guidance, illustrated tutorials, and
+  one-tap **Approve**, **Confirm Student Went Outside**, **Confirm Student
+  Returned**.
+- **Student App** — mobile-native exit requests (voice-to-text, reason
+  categories, optional photo evidence), live status tracking, return
+  confirmation and personal history.
+
+The core workflow treats **permission**, **physical departure** and **physical
+return** as separate, attributed, append-only events — with a state machine
+enforced in TypeScript and mirrored in PostgreSQL RPCs + Row Level Security.
+
+## Quick start
+
+```bash
+npm ci
+npm run dev          # http://localhost:3000 (demo backend)
+```
+
+```bash
+npm run typecheck    # tsc --noEmit
+npm run lint         # eslint
+npm test             # vitest unit tests
+npm run build        # production build
+npm run test:e2e     # Playwright end-to-end (builds + starts app on :3100)
+npm run test:sql     # Postgres 17 (Docker) migrations + RLS/RPC tests
+npm run verify       # lint + typecheck + unit + build + sql
+```
+
+## Demo accounts
+
+Open `/login` and use a one-tap demo card (or the listed email with the demo
+password `demo1234`; demo mode accepts the demo accounts only).
+
+| Role | Email | Notes |
+| --- | --- | --- |
+| Owner (Super Admin) | `owner@hostelos.demo` | Dr. Rajeshwari Prasad — full institutional console |
+| Warden — Kaveri Boys Hostel | `warden@hostelos.demo` | Lakshmi Devi — Easy Mode default, Telugu |
+| Warden — Godavari Boys Hostel | `warden2@hostelos.demo` | Srinivas Rao — tests hostel isolation |
+| Student — Kaveri (A-204) | `student@hostelos.demo` | Arjun Reddy, CSE 3rd year |
+| Student — Godavari | `student2@hostelos.demo` | Rohit Sharma, ECE 2nd year |
+
+## What is implemented
+
+See `docs/FEATURE_REGISTRY.md` (statuses + evidence) and
+`docs/PROJECT_STATUS.md` for the current, verified state of the build.
+Highlights:
+
+- Full exit request lifecycle: `DRAFT → PENDING → NEEDS_CLARIFICATION ↔
+  PENDING → APPROVED → EXIT_VERIFIED → RETURN_PENDING → RETURNED`, plus
+  `REJECTED`, `CANCELLED`, `OVERDUE`.
+- Warden Easy Mode (four large actions, no tables, ≥64px targets, large text,
+  high contrast, reduced motion, audio feedback, read-aloud, tutorials,
+  voice assistant with confirmation gate) and Advanced Mode.
+- Student mobile app with category chips, voice-to-text, optional camera
+  evidence preview, live tracker, return confirmation, history, alerts.
+- Owner console with KPIs, charts, hostel/student/warden management, movement
+  monitor, analytics, reports with CSV + print PDF, corrections, audit log,
+  settings.
+- i18n: English, Telugu, Hindi (engineering translations — institutional
+  review pending before production).
+- Supabase backend artefacts: schema, RPCs, RLS, append-only triggers, SQL test
+  suite (`supabase/`), adapter (`src/lib/supabase/`), docs.
+
+## Architecture at a glance
+
+- **Next.js 16 App Router**, React 19, TypeScript strict, Tailwind CSS v4,
+  Radix primitives, Lucide icons, Recharts, Motion.
+- `src/lib/domain/` — pure domain: state machine, policies, zod validation,
+  timezone, analytics, CSV.
+- `src/lib/data/` — deterministic demo seed + pure command reducers + store.
+- `src/lib/supabase/` — Supabase client + backend adapter.
+- `supabase/migrations/` — SQL schema, functions, RLS (source of truth for
+  production). `supabase/tests/` — SQL assertions.
+- `src/i18n/` — typed en/te/hi dictionaries.
+- Detailed docs: `docs/SYSTEM_ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md`,
+  `docs/API_DOCUMENTATION.md`, `docs/AUTHORIZATION_MATRIX.md`,
+  `docs/SECURITY_POLICY.md`, `docs/DEPLOYMENT_GUIDE.md`.
+
+## Documentation index (`docs/`)
+
+`PRODUCT_VISION.md` · `PRODUCT_REQUIREMENTS.md` · `FEATURE_REGISTRY.md` ·
+`FEATURE_ROADMAP.md` · `USER_PERSONAS.md` · `USER_JOURNEYS.md` ·
+`ACCESSIBILITY_GUIDELINES.md` · `DESIGN_SYSTEM.md` · `SYSTEM_ARCHITECTURE.md` ·
+`DATABASE_SCHEMA.md` · `API_DOCUMENTATION.md` · `AUTHORIZATION_MATRIX.md` ·
+`SECURITY_POLICY.md` · `PRIVACY_POLICY_DRAFT.md` · `DATA_RETENTION_POLICY.md` ·
+`DEPLOYMENT_GUIDE.md` · `TESTING_STRATEGY.md` · `TEST_CASES.md` ·
+`RELEASE_NOTES.md` · `DECISIONS.md` · `KNOWN_ISSUES.md` · `PROJECT_STATUS.md` ·
+`SESSION_HANDOFF.md`
+
+Contributor/AI-agent contract: **`AGENTS.md`**.
+
+## Environment variables
+
+Copy `.env.example` to `.env.local` only if you want Supabase mode:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_DATA_BACKEND` | `demo` | `demo` or `supabase` |
+| `NEXT_PUBLIC_SUPABASE_URL` | — | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | — | Supabase anon (public) key |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical URL |
+
+Never put a service-role key in `NEXT_PUBLIC_*` or commit `.env*` files.
+
+## Branching & contribution
+
+`main` (production) ← `develop` (integration) ← `feature/*` branches. See
+`AGENTS.md` for commit conventions, session-start checklist, testing gates and
+the handoff format (`docs/SESSION_HANDOFF.md`). Every new AI session must start
+by reading `AGENTS.md` and `docs/SESSION_HANDOFF.md`.
+
+## License
+
+Proprietary — © 2026. Demo identities, institutions and data are fictional.

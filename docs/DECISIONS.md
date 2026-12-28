@@ -1,0 +1,223 @@
+# HOSTELOS — Architecture & Product Decisions (ADR log)
+
+Each entry: decision · reason · alternatives considered · consequences ·
+date · status. Future models must read this before changing architecture.
+
+---
+
+### D-001 — One Next.js App Router application with role route groups
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** All three experiences live in one Next.js 16 app under route
+  groups: landing/login, `/owner/*`, `/warden/*`, `/student/*`. Shared domain,
+  design system, i18n and data adapters.
+- **Reason:** One deploy target (Vercel), one domain model, no duplicated auth
+  or schema logic; role layouts enforce different UX shells.
+- **Alternatives:** Separate apps per role (3 deploys, shared package
+  overhead); single dashboard with role toggles (worse UX isolation).
+- **Consequences:** Must keep route-group bundles lean (charts only in owner
+  routes); guards are UX-only, real security in backend.
+
+### D-002 — Explicit swappable data backend: `demo` (default) vs `supabase`
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** `NEXT_PUBLIC_DATA_BACKEND=demo` uses a deterministic seed +
+  pure command reducers + localStorage store, with a persistent `DEMO DATA`
+  banner. `supabase` mode uses Supabase Auth, RLS-scoped selects and RPCs.
+- **Reason:** Allows a complete, testable Phase 1 prototype without hosted
+  credentials while the production backend contract (SQL) is built and
+  verified independently; adapter swap does not touch UI.
+- **Alternatives:** Fake API route handlers mimicking REST (extra layer, still
+  fake); in-memory only (loses state on reload, poor demo).
+- **Consequences:** Demo authorization is client-side only (documented);
+  demo data must never be presented as live; seed version bumps reset state.
+
+### D-003 — Workflow writes only through security-definer RPCs + RLS
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** `authenticated` role has SELECT-only access to workflow
+  tables. Every mutation is a `security definer` PostgreSQL function in
+  `public` with `set search_path = ''`, explicit actor/hostel/state/version
+  checks, and transactional audit + event + notification inserts. RLS is
+  deny-by-default on every table.
+- **Reason:** Single enforcement point, immune to client tampering, enables
+  atomic multi-table state changes and consistent error codes.
+- **Alternatives:** Direct table writes with RLS only (cannot enforce
+  transition logic or multi-table invariants atomically); Next.js API routes
+  with service-role key (more moving parts, secret handling risk).
+- **Consequences:** New workflow actions require SQL functions + adapter
+  mapping; SQL tests are mandatory; RPC errors map to UI codes.
+
+### D-004 — One canonical state machine, mirrored in TypeScript and SQL
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** States `DRAFT, PENDING, NEEDS_CLARIFICATION, APPROVED,
+  REJECTED, CANCELLED, EXIT_VERIFIED, RETURN_PENDING, RETURNED, OVERDUE`.
+  Physical departure (`EXIT_VERIFIED` event) and verified return
+  (`RETURN_VERIFIED` event) are separate actions from approval and student
+  return confirmation. Direct warden return verification from
+  `EXIT_VERIFIED`/`OVERDUE` is allowed (student may not have a phone).
+- **Reason:** Matches real gate operations; approval ≠ exit; prevents false
+  "returned" records.
+- **Alternatives:** Single "approved = left" flag (unsafe); forbidding direct
+  verification (unworkable for students without phones).
+- **Consequences:** Two implementation points (TS `workflow.ts`,
+  SQL RPCs) — exhaustive tests on both; doc table is canonical.
+
+### D-005 — Warden Easy Mode is the default and a separate layout, not a skin
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** Wardens land on `/warden` Easy Mode (4 giant actions, no
+  sidebar, base 18px text, ≥64px targets). Advanced mode is an opt-in
+  alternative layout under `/warden/overview` etc., switched in settings.
+- **Reason:** Target persona has low digital confidence/limited English;
+  hiding Easy Mode behind settings would defeat the purpose.
+- **Consequences:** Two warden shells; both share data/actions; E2E covers
+  both; preferences persist `warden_mode`.
+
+### D-006 — Custom typed i18n dictionary (en/te/hi), no runtime i18n library
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** `src/i18n/{en,te,hi}.ts` typed against the English keys,
+  `translate(lang, key, vars)` with fallback; persisted language preference.
+- **Reason:** Zero runtime dependency, compile-time missing-key detection
+  between locales, trivially testable completeness, works in client
+  components/providers.
+- **Alternatives:** next-intl / i18next (URL routing/plurals not needed for a
+  role-gated app; extra config).
+- **Consequences:** Must maintain three files; tests assert key parity;
+  translations are engineering drafts requiring institutional review.
+
+### D-007 — Deterministic voice intents; confirm gate; no LLM in privileged paths
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** Voice assistant parses en/te/hi phrases with a rule-based
+  parser returning typed intents; UI displays "I understood: …". Mutation
+  intents only navigate/open a confirmation sheet requiring a tap. Speech
+  recognition/synthesis use Web Speech API with graceful fallbacks.
+- **Reason:** Safety, predictability, privacy, offline-capable, testable.
+- **Alternatives:** LLM function-calling (non-deterministic, privacy risk,
+  cannot execute DB ops anyway); server STT (cost/complexity; deferred).
+- **Consequences:** Vocabulary limited; suggestion chips and typed input
+  cover unknown phrases; Phase 3 can add optional server STT behind an adapter.
+
+### D-008 — Tailwind CSS v4 CSS-first tokens + Radix primitives (shadcn-style)
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** Tailwind v4 via `@tailwindcss/postcss`, semantic tokens as CSS
+  variables in `globals.css` with `@theme inline`, data-attribute themes for
+  large text, high contrast and reduced motion. UI primitives in
+  `src/components/ui` built with Radix (Dialog, Tabs, Switch, Slot) and
+  `class-variance-authority`.
+- **Reason:** Accessible primitives without heavy UI kits; consistent tokens
+  across three experiences; no tailwind.config.js.
+- **Alternatives:** shadcn CLI (network-dependent generation, still same
+  primitives); MUI/Chakra (heavier, opinionated visual language).
+- **Consequences:** We own small primitive code; must keep focus management
+  and ARIA right (covered by axe/keyboard E2E).
+
+### D-009 — Demo seed is relative to "now" and deterministic per version
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** `generateDemoDb(now)` uses a mulberry32 PRNG with fixed seed
+  and offsets from `now` so dashboards always show today's activity, pending
+  requests, outside/overdue students. `DEMO_DB_VERSION` guards localStorage
+  shape changes.
+- **Reason:** Static dated fixtures look dead within days and break demos;
+  randomness breaks tests.
+- **Consequences:** E2E asserts deltas/relationships, not absolute counts or
+  dates; unit tests pass fixed `now`.
+
+### D-010 — Timezone: store UTC, display institution timezone (default Asia/Kolkata)
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** All timestamps ISO-8601 UTC / `timestamptz`. Date+time inputs
+  are interpreted in `institutions.timezone`; helpers convert using
+  `Intl.DateTimeFormat` offset math (no date library).
+- **Reason:** Correct DST-safe conversion without dependency; institution
+  configuration rather than hard-coded IST.
+- **Consequences:** "Today" KPIs and date filters computed with timezone-aware
+  boundaries; unit tests cover boundary cases.
+
+### D-011 — Demo photo evidence stays in memory; no upload
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** Camera capture uses `getUserMedia` only after an explicit tap;
+  preview/retake/remove; demo stores only `hasPhotoEvidence=true` plus a
+  session object URL (not persisted); no face recognition. Production storage
+  (private bucket + signed URLs) is Phase 3.
+- **Reason:** Privacy by design + no storage infrastructure in demo.
+- **Consequences:** Photo lost on reload in demo (documented); production
+  upload adapter needed before enabling in prod.
+
+### D-012 — PDF export via print stylesheet, CSV client-side
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** Reports export CSV via Blob download and PDF via a print-optimised
+  report view (`window.print()`).
+- **Reason:** No heavy PDF dependency; browser print-to-PDF is reliable; CSV is
+  exact and testable.
+- **Consequences:** PDF layout depends on browser print engine (manual check
+  M-04); server-side PDF generation is a future option.
+
+### D-013 — SQL verified on Postgres 17 with an auth shim; hosted Supabase pending credentials
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** `scripts/test-sql.sh` runs migrations and SQL tests in Docker
+  `postgres:17-alpine` with `supabase/tests/00_auth_shim.sql` emulating
+  Supabase's `auth` schema, roles and `auth.uid()`. Hosted Supabase wiring is
+  documented and switched by env vars.
+- **Reason:** No hosted Supabase credentials available in this environment;
+  verifying SQL on real Postgres is still meaningful and catches RLS/RPC bugs.
+- **Consequences:** Must keep the shim aligned with Supabase semantics
+  (`request.jwt.claims`); hosted integration test remains a tracked task.
+
+### D-014 — Free-text explanation is required for every category
+- **Date:** 2026-12-28 · **Status:** Provisional (open decision O-01)
+- **Decision:** `reasonText` (3–1000 chars) is mandatory regardless of
+  category, so wardens always have context; category is structured metadata.
+- **Reason:** Warden persona needs a human reason; "Other" is not the only case
+  needing explanation.
+- **Consequences:** Slightly higher student effort; mitigated by voice input
+  and short text; institution can relax via policy later.
+
+### D-015 — Overdue is a factual flag, never a disciplinary score
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** `OVERDUE` state + `OVERDUE_FLAGGED` event + `overdueFlaggedAt`
+  timestamp only. No risk scoring, no automated accusations, no punitive copy.
+- **Reason:** Product principle + privacy-by-design; institutional due process
+  stays human.
+- **Consequences:** Analytics report late-return counts factually; copy avoids
+  judgmental language (verified in E2E text).
+
+### D-016 — Super admin is read-all but excluded from workflow decisions
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** Owner cannot approve/reject/verify/cancel requests; corrections
+  only via the correction workflow; all admin changes audited.
+- **Reason:** Separation of duties, trustworthy event attribution, protects
+  wardens and students.
+- **Consequences:** Owner sees "no actions available" hints; support scenarios
+  use warden accounts or documented admin procedures.
+
+### D-017 — Demo mode stores state in localStorage under versioned key
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** `hostelos.demo.db.v1` + `hostelos.demo.session.v1`; store
+  created from seed on first load, reset via login page "Reset demo data".
+- **Reason:** Persistent demo across reloads/pages; easy reset for testing.
+- **Consequences:** Multi-tab sync via `storage` event is optional; E2E clears
+  storage before each test.
+
+### D-018 — CI on GitHub Actions + Vercel Git integration
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** `.github/workflows/ci.yml` runs quality (lint/typecheck/unit/
+  build), e2e (Playwright) and sql (Postgres 17 service) jobs. Vercel deploys
+  previews/production from GitHub. Manual CLI deploy allowed for initial setup.
+- **Reason:** Standard, auditable gates; avoids storing deployment tokens when
+  Git integration is available.
+- **Consequences:** CI runtime ~5–8 min; e2e needs Playwright browsers install.
+
+### D-019 — Public GitHub repository with branch protection on main
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** Repository `chavansrikar/hostelos` (public), `main` protected
+  (PR + checks, admins may merge hotfixes), `develop` integration branch,
+  features merged via `--no-ff` merges.
+- **Reason:** Public repo enables free branch protection and portfolio
+  visibility; no secrets or real student data are ever committed.
+- **Consequences:** Must ensure no demo secrets/PII beyond invented demo
+  identities; `.env*` ignored.
+
+### D-020 — Seed identities are fictional; translations flagged for review
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Decision:** All demo names/institutions/phone numbers are invented (phone
+  numbers use non-real-looking patterns). Telugu/Hindi strings are engineering
+  drafts marked for native/institutional review before production.
+- **Reason:** Privacy and honesty.
+- **Consequences:** Documented in KNOWN_ISSUES; review checklist in
+  `ACCESSIBILITY_GUIDELINES.md`.
