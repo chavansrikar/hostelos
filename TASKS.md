@@ -4,11 +4,11 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- SQL backend phase 2: `0004_geofence_emergency.sql` + `supabase/tests/07_geofence_emergency.sql`
+- UI phase: student geofence return + emergency page + reasons; warden manual verify + emergencies; owner intelligence/geofence/responsibilities/reports
 
 ## Next
 - [x] Domain: `ranges.ts`, `insights.ts`, extend `analytics.ts` + `reports.ts` (kind reports, PDF), unit tests — 109/109 vitest, tsc + lint clean
-- [ ] SQL: `0004_geofence_emergency.sql` + `supabase/tests/07_geofence_emergency.sql`, run `npm run test:sql`
+- [x] SQL: `0004_geofence_emergency.sql` + `supabase/tests/07_geofence_emergency.sql`, run `npm run test:sql` — 12/12 steps PASS (migrations 00-0004 + suites 01-07), fixed trigger order, status constraint name, legacy/geofence verify_return parity, 07 test suite DB-19..DB-24
 - [ ] UI: student geofence return + emergency page + reasons; warden manual verify + emergencies; owner intelligence/geofence/responsibilities/reports
 - [ ] Integration API `/api/v1/integration/*` + `src/lib/integration/*` + docs + tests
 - [ ] E2E Playwright + smoke updates + load test script + CI workflow
@@ -17,7 +17,8 @@
 
 ## Done (new this session)
 - [x] Domain/data phase 2: geofence, emergency lifecycle, expanded reasons, settings, responsibilities; 95/95 vitest, tsc + lint clean — commit `fc28263`
-- [x] Domain phase 3: date ranges, owner intelligence, range analytics, 9 report kinds, PDF; 109/109 vitest, tsc + lint clean — commit `37b9fc8` + lint cleanup
+- [x] Domain phase 3: date ranges, owner intelligence, range analytics, 9 report kinds, PDF; 109/109 vitest, tsc + lint clean — commit `37b9fc8` + lint cleanup `671ae93`
+- [x] SQL backend phase 2: `0004_geofence_emergency.sql` + `supabase/tests/07_geofence_emergency.sql` (DB-19..DB-24: geofence validation/confirm/verify/manual/gps_only/legacy, academic subcategories, emergency report/ack/resolve/escalation/legacy shim, responsibilities, settings, reminders, grants/RLS); `npm run test:sql` = 12/12 PASS; domain verifyReturn legacy parity fix (`!config` → legacy for any verified state)
 
 ## Done
 - [x] Phase 0 docs (23 docs + AGENTS.md) — committed on `develop`/`main`

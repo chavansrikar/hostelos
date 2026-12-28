@@ -871,7 +871,7 @@ export function applyCommand(
         resolvedMethod = "manual_override";
       } else if (hasGeofenceEvidence) {
         resolvedMethod = "geofence";
-      } else if (!config && req.state === "RETURN_PENDING" && (!prevEvidence || prevEvidence.method === "legacy")) {
+      } else if (!config) {
         // Legacy hostel with no geofence configured keeps the simple confirm flow.
         resolvedMethod = "legacy";
       } else {

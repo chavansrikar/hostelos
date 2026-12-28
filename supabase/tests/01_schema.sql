@@ -9,7 +9,8 @@ declare
     'profiles','user_preferences','wardens','hostel_wardens','students','student_guardians',
     'hostels','hostel_buildings','hostel_floors','hostel_rooms',
     'exit_requests','movement_events','correction_requests','administrative_audit_logs',
-    'notifications','hostel_announcements','visitor_records','complaints','maintenance_requests'
+    'notifications','hostel_announcements','visitor_records','complaints','maintenance_requests',
+    'emergency_events'
   ];
   v_t text;
   v_missing text[];
@@ -59,8 +60,16 @@ begin
   end if;
   if (select count(*) from pg_enum e join pg_type t on t.oid = e.enumtypid
        join pg_namespace n on n.oid = t.typnamespace
-      where n.nspname = 'public' and t.typname = 'reason_category') <> 7 then
-    raise exception 'ASSERT FAILED: reason_category enum mismatch';
+      where n.nspname = 'public' and t.typname = 'reason_category') <> 11 then
+    raise exception 'ASSERT FAILED: reason_category enum mismatch (expected 11 values after 0004)';
+  end if;
+  if not exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+       join pg_namespace n on n.oid = t.typnamespace
+      where n.nspname = 'public' and t.typname = 'reason_category' and e.enumlabel = 'college')
+     or not exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+       join pg_namespace n on n.oid = t.typnamespace
+      where n.nspname = 'public' and t.typname = 'reason_category' and e.enumlabel = 'exam') then
+    raise exception 'ASSERT FAILED: reason_category new values missing';
   end if;
   if (select count(*) from pg_enum e join pg_type t on t.oid = e.enumtypid
        join pg_namespace n on n.oid = t.typnamespace
@@ -172,7 +181,8 @@ begin
     'admin_update_settings','admin_update_institution','admin_add_holiday',
     'admin_remove_holiday','admin_announce',
     'notification_mark_read','notification_mark_all_read','preferences_update',
-    'emergency_report','record_sign_in'
+    'emergency_report','record_sign_in','submit_exit_request_v2',
+    'emergency_acknowledge','emergency_resolve','admin_set_warden_responsibilities'
   ] loop
     if not exists (
       select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
