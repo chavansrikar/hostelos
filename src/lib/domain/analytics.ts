@@ -850,7 +850,6 @@ export function getActiveDays(db: DemoDb, from: Date, to: Date, hostelIds?: stri
   const fromMs = from.getTime();
   const toMs = to.getTime();
   const keys = eachDateKeyInRange({ fromKey: dateKeyInTz(from, tz), toKey: dateKeyInTz(to, tz) });
-  const daySet = new Set(keys);
   const active = new Set<string>();
   for (const r of db.requests) {
     if (set && !set.has(r.hostelId)) continue;

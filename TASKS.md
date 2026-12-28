@@ -4,10 +4,10 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- Phase 3 (production intelligence): owner date ranges, insights, analytics, reports (domain layer)
+- SQL backend phase 2: `0004_geofence_emergency.sql` + `supabase/tests/07_geofence_emergency.sql`
 
 ## Next
-- [ ] Domain: `ranges.ts`, `insights.ts`, extend `analytics.ts` + `reports.ts` (kind reports, PDF), unit tests
+- [x] Domain: `ranges.ts`, `insights.ts`, extend `analytics.ts` + `reports.ts` (kind reports, PDF), unit tests — 109/109 vitest, tsc + lint clean
 - [ ] SQL: `0004_geofence_emergency.sql` + `supabase/tests/07_geofence_emergency.sql`, run `npm run test:sql`
 - [ ] UI: student geofence return + emergency page + reasons; warden manual verify + emergencies; owner intelligence/geofence/responsibilities/reports
 - [ ] Integration API `/api/v1/integration/*` + `src/lib/integration/*` + docs + tests
@@ -17,6 +17,7 @@
 
 ## Done (new this session)
 - [x] Domain/data phase 2: geofence, emergency lifecycle, expanded reasons, settings, responsibilities; 95/95 vitest, tsc + lint clean — commit `fc28263`
+- [x] Domain phase 3: date ranges, owner intelligence, range analytics, 9 report kinds, PDF; 109/109 vitest, tsc + lint clean — commit `37b9fc8` + lint cleanup
 
 ## Done
 - [x] Phase 0 docs (23 docs + AGENTS.md) — committed on `develop`/`main`

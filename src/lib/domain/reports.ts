@@ -6,13 +6,7 @@ import {
   minutesBetween,
   startOfZonedDayUtc,
 } from "./time";
-import {
-  ACADEMIC_CATEGORIES,
-  type AcademicSubcategory,
-  type DemoDb,
-  type EmergencyType,
-  type ReasonCategory,
-} from "./types";
+import { ACADEMIC_CATEGORIES, type DemoDb, type ReasonCategory } from "./types";
 import { formatRangeSpan, resolveDateRange, type DateRange } from "./ranges";
 import { computeHistoricalStats } from "./analytics";
 import { toCsv } from "./csv";
@@ -355,7 +349,6 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
           )
         : 0;
       return {
-        hostelId: h.id,
         hostel: h.name,
         code: h.code,
         students: db.students.filter((s) => s.hostelId === h.id && s.status === "active").length,
@@ -368,7 +361,7 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
         avgApprovalMinutes,
       };
     });
-    rows = built.map(({ hostelId: _hostelId, ...row }) => row);
+    rows = built;
     const decidedTotal = built.reduce((s, r) => s + r.approved + r.rejected, 0);
     totals = {
       students: built.reduce((s, r) => s + r.students, 0),
