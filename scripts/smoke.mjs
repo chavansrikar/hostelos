@@ -69,10 +69,20 @@ async function dismissTutorial(page) {
 }
 
 async function signInDemo(page, key) {
-  await page.goto(`${base}/login`, { waitUntil: "domcontentloaded" });
-  await page.getByTestId("reset-demo").waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
-  await page.getByTestId(`demo-account-${key}`).click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 15000 });
+  // Wait for hydration on cold CDN loads — a click before React attaches is a lost click.
+  await page.goto(`${base}/login`, { waitUntil: "networkidle" });
+  const button = page.getByTestId(`demo-account-${key}`);
+  await button.waitFor({ state: "visible", timeout: 10000 });
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await button.click();
+    try {
+      await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 4000 });
+      break;
+    } catch {
+      if (attempt === 3) throw new Error(`sign-in as ${key} did not leave /login`);
+      await page.waitForTimeout(400);
+    }
+  }
   await page.waitForLoadState("networkidle").catch(() => {});
 }
 
