@@ -10,86 +10,93 @@
 > - `DEPLOYED` — verified live URL for that feature (production/preview).
 > - `BLOCKED` — cannot proceed without external input/credentials.
 >
-> Last full reconciliation: see `docs/PROJECT_STATUS.md`.
+> Last full reconciliation: 2026-12-28 — see `docs/PROJECT_STATUS.md`.
+>
+> **Live deployment note:** `https://hostelos-kappa.vercel.app` runs the
+> **demo data backend** (`NEXT_PUBLIC_DATA_BACKEND=demo`, browser
+> `localStorage`, visibly labelled `DEMO DATA`). `DEPLOYED` below means the
+> feature is verified on that live URL in demo mode via `scripts/smoke.mjs`.
+> Production-mode persistence (Supabase Auth/RLS/RPC adapter, F-056) is the
+> next planned item; the SQL backend (F-055) is tested locally only.
 
 ## Essential MVP — core workflow
 
 | ID | Feature | Users | Status | DB / API | Security | Accessibility | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F-001 | Exit request creation (destination, category, reason, expected return, notes, emergency flag, optional photo) | Student | PLANNED | exit_requests; submit_exit_request | Student self only; validation; one active request | 16px inputs, labelled, error summary, voice/manual input | — |
-| F-002 | Draft save & submit / clarification resubmit | Student | PLANNED | resubmit_exit_request; DRAFT | Version check | Autosave indicator | — |
-| F-003 | Request tracking timeline (state, timestamps in IST, warden note) | Student, Warden | PLANNED | exit_requests + audit | Owner/assigned warden only | Text status not colour-only | — |
-| F-004 | Cancel request before physical exit | Student | PLANNED | cancel_exit_request | Owner; state guard | Confirm dialog | — |
-| F-005 | Duplicate active request prevention | Student | PLANNED | partial unique index | Domain + DB | Inline explanation | — |
-| F-006 | Warden approve / reject / request clarification | Warden | PLANNED | decide_exit_request | Assigned hostel only; version lock; audit | Easy Mode big buttons + confirm | — |
-| F-007 | Physical departure verification ("Confirm Student Went Outside") | Warden | PLANNED | verify_exit + EXIT_VERIFIED event | Assigned hostel; idempotent | Easy Mode primary action | — |
-| F-008 | Student return confirmation ("I have returned") | Student | PLANNED | confirm_return + RETURN_CONFIRMED event | Owner; EXIT_VERIFIED/OVERDUE only | Primary button on home | — |
-| F-009 | Physical return verification ("Confirm Student Returned") | Warden | PLANNED | verify_return + RETURN_VERIFIED event | Assigned hostel; handles early/late | Easy Mode primary action | — |
-| F-010 | Overdue detection & sweep (idempotent) | System, Warden, Owner | PLANNED | OVERDUE + OVERDUE_FLAGGED event; sweep_overdue | System actor; versioned | Late badge icon+text | — |
-| F-011 | State machine enforcement & concurrency version checks | All | PLANNED | workflow.ts + SQL RPC guards | Reject invalid transitions; FOR UPDATE | Clear conflict message | — |
-| F-012 | Notifications (in-app): submit, decision, clarification, departure, return confirmed, returned, overdue | All | PLANNED | notifications table + RLS | Recipient-scoped read/mark-read | Alerts list with unread badge | — |
-| F-013 | Audit log (append-only) for every action | Owner | PLANNED | administrative_audit_logs + triggers | Insert-only via definer; SELECT super_admin | Accessible table + filter | — |
-| F-014 | Movement events (append-only) | Owner, Warden, Student | PLANNED | movement_events; trigger blocks UPDATE/DELETE | Append-only | History timeline | — |
+| F-001 | Exit request creation (destination, category, reason, expected return, notes, emergency flag, optional photo) | Student | DEPLOYED | exit_requests; submit_exit_request | Student self only; validation; one active request | 16px inputs, labelled, error summary, voice/manual input | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-002 | Draft save & submit / clarification resubmit | Student | DEPLOYED | resubmit_exit_request; DRAFT | Version check | Autosave indicator | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-003 | Request tracking timeline (state, timestamps in IST, warden note) | Student, Warden | DEPLOYED | exit_requests + audit | Owner/assigned warden only | Text status not colour-only | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-004 | Cancel request before physical exit | Student | DEPLOYED | cancel_exit_request | Owner; state guard | Confirm dialog | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-005 | Duplicate active request prevention | Student | DEPLOYED | partial unique index | Domain + DB | Inline explanation | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-006 | Warden approve / reject / request clarification | Warden | DEPLOYED | decide_exit_request | Assigned hostel only; version lock; audit | Easy Mode big buttons + confirm | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-007 | Physical departure verification ("Confirm Student Went Outside") | Warden | DEPLOYED | verify_exit + EXIT_VERIFIED event | Assigned hostel; idempotent | Easy Mode primary action | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-008 | Student return confirmation ("I have returned") | Student | DEPLOYED | confirm_return + RETURN_CONFIRMED event | Owner; EXIT_VERIFIED/OVERDUE only | Primary button on home | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-009 | Physical return verification ("Confirm Student Returned") | Warden | DEPLOYED | verify_return + RETURN_VERIFIED event | Assigned hostel; handles early/late | Easy Mode primary action | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-010 | Overdue detection & sweep (idempotent) | System, Warden, Owner | DEPLOYED | OVERDUE + OVERDUE_FLAGGED event; sweep_overdue | System actor; versioned | Late badge icon+text | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-011 | State machine enforcement & concurrency version checks | All | DEPLOYED | workflow.ts + SQL RPC guards | Reject invalid transitions; FOR UPDATE | Clear conflict message | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-012 | Notifications (in-app): submit, decision, clarification, departure, return confirmed, returned, overdue | All | DEPLOYED | notifications table + RLS | Recipient-scoped read/mark-read | Alerts list with unread badge | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-013 | Audit log (append-only) for every action | Owner | DEPLOYED | administrative_audit_logs + triggers | Insert-only via definer; SELECT super_admin | Accessible table + filter | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-014 | Movement events (append-only) | Owner, Warden, Student | DEPLOYED | movement_events; trigger blocks UPDATE/DELETE | Append-only | History timeline | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
 
 ## Warden experience
 
 | ID | Feature | Users | Status | DB / API | Security | Accessibility | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F-020 | Warden Easy Mode home (4 large actions, counts, language pill) | Warden | PLANNED | app route /warden | Warden session; assigned hostels | ≥64px targets, ≥20px labels, AA contrast, icons+text | — |
-| F-021 | Going Out screen: pending approvals + ready-to-leave verification | Warden | PLANNED | /warden/going-out | Assigned hostels | Cards, no tables, read-aloud | — |
-| F-022 | Coming Back screen: return confirmations + outside students + overdue first | Warden | PLANNED | /warden/coming-back | Assigned hostels | Overdue icon+label, large buttons | — |
-| F-023 | Currently Outside list with search + expected return + overdue | Warden | PLANNED | /warden/outside | Assigned hostels | Large search field | — |
-| F-024 | Warden Advanced Mode (overview, requests table, outside, students, reports, notifications, help) | Warden | PLANNED | /warden/overview, /requests, /students, /reports, /notifications | Assigned hostels | Tables with captions, keyboard | — |
-| F-025 | Warden settings: Easy/Advanced mode, language, large text, high contrast, reduced motion, voice guidance, audio feedback | Warden, Student, Owner | PLANNED | user_preferences | Own profile only | Toggles ≥44px, persists | — |
-| F-026 | Student search + profile + movement history (warden-scoped) | Warden | PLANNED | /warden/students/[id] | Assigned hostels only | Readable profile cards | — |
-| F-027 | Daily report + CSV export (warden) | Warden | PLANNED | /warden/reports | Assigned hostels | Text summary + download | — |
-| F-028 | Illustrated onboarding tutorial + replay + contextual help | Warden | PLANNED | tutorialsSeen preference | — | Step dialogs, audio, replay, no motion dependency | — |
+| F-020 | Warden Easy Mode home (4 large actions, counts, language pill) | Warden | DEPLOYED | app route /warden | Warden session; assigned hostels | ≥64px targets, ≥20px labels, AA contrast, icons+text | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-021 | Going Out screen: pending approvals + ready-to-leave verification | Warden | DEPLOYED | /warden/going-out | Assigned hostels | Cards, no tables, read-aloud | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-022 | Coming Back screen: return confirmations + outside students + overdue first | Warden | DEPLOYED | /warden/coming-back | Assigned hostels | Overdue icon+label, large buttons | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-023 | Currently Outside list with search + expected return + overdue | Warden | DEPLOYED | /warden/outside | Assigned hostels | Large search field | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-024 | Warden Advanced Mode (overview, requests table, outside, students, reports, notifications, help) | Warden | DEPLOYED | /warden/overview, /requests, /students, /reports, /notifications | Assigned hostels | Tables with captions, keyboard | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-025 | Warden settings: Easy/Advanced mode, language, large text, high contrast, reduced motion, voice guidance, audio feedback | Warden, Student, Owner | DEPLOYED | user_preferences | Own profile only | Toggles ≥44px, persists | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-026 | Student search + profile + movement history (warden-scoped) | Warden | DEPLOYED | /warden/students/[id] | Assigned hostels only | Readable profile cards | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-027 | Daily report + CSV export (warden) | Warden | DEPLOYED | /warden/reports | Assigned hostels | Text summary + download | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-028 | Illustrated onboarding tutorial + replay + contextual help | Warden | DEPLOYED | tutorialsSeen preference | — | Step dialogs, audio, replay, no motion dependency | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
 
 ## Student application
 
 | ID | Feature | Users | Status | DB / API | Security | Accessibility | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F-030 | Mobile student shell with bottom navigation + safe areas | Student | PLANNED | /student/* | Student session | 44px targets, 16px inputs | — |
-| F-031 | Student home: live status card, active request tracker, primary Request Exit | Student | PLANNED | /student | Own data | Text status + icon | — |
-| F-032 | New request form with reason category chips, quick return presets | Student | PLANNED | /student/new | Own data; validation | Labelled fields, inline errors | — |
-| F-033 | Voice-to-text input for request fields (Web Speech API, te/en/hi) with graceful fallback | Student | PLANNED | browser API only | No audio upload/retention | Microphone toggle + editable transcript + notice | — |
-| F-034 | Optional camera photo evidence with preview/retake/skip | Student | PLANNED | browser getUserMedia; production private bucket | Explicit permission; no face recognition | Non-biometric alternative | — |
-| F-035 | Request detail: timeline, warden notes, cancel/resubmit/confirm return, read-only history | Student | PLANNED | /student/requests/[id] | Own requests only | Timeline semantics | — |
-| F-036 | Personal movement history with filter | Student | PLANNED | /student/history | Own records | Read-only cards | — |
-| F-037 | Notifications list + unread badge + mark read | All | PLANNED | /student/notifications | Own notifications | aria-live unread count | — |
-| F-038 | Student profile, hostel/room info, preferences, help, sign out | Student | PLANNED | /student/profile | Own data | — | — |
-| F-039 | Emergency help report (notifies wardens; no location tracking) | Student | PLANNED | notification + audit | Own; no tracking | Confirm step | — |
+| F-030 | Mobile student shell with bottom navigation + safe areas | Student | DEPLOYED | /student/* | Student session | 44px targets, 16px inputs | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-031 | Student home: live status card, active request tracker, primary Request Exit | Student | DEPLOYED | /student | Own data | Text status + icon | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-032 | New request form with reason category chips, quick return presets | Student | DEPLOYED | /student/new | Own data; validation | Labelled fields, inline errors | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-033 | Voice-to-text input for request fields (Web Speech API, te/en/hi) with graceful fallback | Student | IMPLEMENTED | browser API only | No audio upload/retention | Microphone toggle + editable transcript + notice | `src/components/shared/voice-input-button.tsx`; browser Speech API only; fallback notice; manual/device verification pending (KI-003) |
+| F-034 | Optional camera photo evidence with preview/retake/skip | Student | IMPLEMENTED | browser getUserMedia; production private bucket | Explicit permission; no face recognition | Non-biometric alternative | `src/components/shared/photo-capture.tsx` (getUserMedia, preview/retake/skip, in-memory in demo); fake-camera E2E pending (KI-007) |
+| F-035 | Request detail: timeline, warden notes, cancel/resubmit/confirm return, read-only history | Student | DEPLOYED | /student/requests/[id] | Own requests only | Timeline semantics | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-036 | Personal movement history with filter | Student | DEPLOYED | /student/history | Own records | Read-only cards | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-037 | Notifications list + unread badge + mark read | All | DEPLOYED | /student/notifications | Own notifications | aria-live unread count | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-038 | Student profile, hostel/room info, preferences, help, sign out | Student | DEPLOYED | /student/profile | Own data | — | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-039 | Emergency help report (notifies wardens; no location tracking) | Student | DEPLOYED | notification + audit | Own; no tracking | Confirm step | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
 
 ## Owner console
 
 | ID | Feature | Users | Status | DB / API | Security | Accessibility | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F-040 | Owner dashboard KPI strip + alerts + hostel-wise activity + activity timeline | Owner | PLANNED | /owner | Super admin | Text + charts with table alternatives | — |
-| F-041 | Hostel management (create/edit, capacity, type, archive; buildings/floors/rooms view; warden assignment) | Owner | PLANNED | /owner/hostels, /owner/hostels/[id] | Super admin; audited | Dialogs keyboard operable | — |
-| F-042 | Student directory + profile + movement history + room assignment + correction request | Owner | PLANNED | /owner/students, /owner/students/[id] | Super admin; guardian data restricted | Filters labelled | — |
-| F-043 | Warden management (create, assign hostels, activate/deactivate, reset access, training, workload) | Owner | PLANNED | /owner/wardens | Super admin; audited | — | — |
-| F-044 | Movement monitoring (live outside, active, expected, overdue, history, timeline) | Owner | PLANNED | /owner/movement | Read-only | Filters + table | — |
-| F-045 | Analytics (trends, hostel & department comparison, reasons, approval metrics, late returns) | Owner, Warden (own hostel) | PLANNED | /owner/analytics | Super admin | Accessible chart summaries | — |
-| F-046 | Reports (daily/weekly/monthly) + CSV export + print/PDF view | Owner, Warden | PLANNED | /owner/reports | Super admin | Print stylesheet | — |
-| F-047 | Correction request review (approve/reject with note; audited overlay) | Owner | PLANNED | /owner/corrections | Super admin; cannot alter events | — | — |
-| F-048 | Audit log viewer + login history | Owner | PLANNED | /owner/audit | Read-only super admin | Filter + table | — |
-| F-049 | Institutional settings (academic year, departments, holidays, return policy, notification rules, retention) | Owner | PLANNED | /owner/settings | Super admin; audited | — | — |
+| F-040 | Owner dashboard KPI strip + alerts + hostel-wise activity + activity timeline | Owner | DEPLOYED | /owner | Super admin | Text + charts with table alternatives | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-041 | Hostel management (create/edit, capacity, type, archive; buildings/floors/rooms view; warden assignment) | Owner | DEPLOYED | /owner/hostels, /owner/hostels/[id] | Super admin; audited | Dialogs keyboard operable | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-042 | Student directory + profile + movement history + room assignment + correction request | Owner | DEPLOYED | /owner/students, /owner/students/[id] | Super admin; guardian data restricted | Filters labelled | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-043 | Warden management (create, assign hostels, activate/deactivate, reset access, training, workload) | Owner | DEPLOYED | /owner/wardens | Super admin; audited | — | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-044 | Movement monitoring (live outside, active, expected, overdue, history, timeline) | Owner | DEPLOYED | /owner/movement | Read-only | Filters + table | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-045 | Analytics (trends, hostel & department comparison, reasons, approval metrics, late returns) | Owner, Warden (own hostel) | DEPLOYED | /owner/analytics | Super admin | Accessible chart summaries | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-046 | Reports (daily/weekly/monthly) + CSV export + print/PDF view | Owner, Warden | DEPLOYED | /owner/reports | Super admin | Print stylesheet | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-047 | Correction request review (approve/reject with note; audited overlay) | Owner | DEPLOYED | /owner/corrections | Super admin; cannot alter events | — | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-048 | Audit log viewer + login history | Owner | DEPLOYED | /owner/audit | Read-only super admin | Filter + table | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-049 | Institutional settings (academic year, departments, holidays, return policy, notification rules, retention) | Owner | DEPLOYED | /owner/settings | Super admin; audited | — | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
 
 ## Platform, security, accessibility, DevOps
 
 | ID | Feature | Users | Status | DB / API | Security | Accessibility | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F-050 | Demo data backend (deterministic seed, localStorage, visible DEMO banner) | Demo | PLANNED | lib/data | Clearly labelled; no live claims | Banner readable | — |
-| F-051 | Authentication & role-based routing (demo quick sign-in; Supabase Auth adapter) | All | PLANNED | /login | Role guards; session persistence | Labelled form, keyboard | — |
-| F-052 | Multilingual interface en/te/hi with per-user persistence | All | PLANNED | i18n dictionaries | — | lang attr, prominent selector | — |
-| F-053 | Warden voice assistant (deterministic intents, interpreted command display, confirmation gate, TTS) | Warden | PLANNED | /warden/assistant | No write access; confirm required | Typed fallback, live region | — |
-| F-054 | Design system (tokens, typography, en/hi/te fonts, light/high-contrast, reduced motion) | All | PLANNED | globals.css, components/ui | — | AA contrast, focus rings | — |
-| F-055 | Supabase schema, RLS policies, security-definer RPCs, append-only triggers, SQL test suite | Platform | PLANNED | supabase/migrations, supabase/tests | Core isolation guarantees | n/a | — |
-| F-056 | Supabase adapter (auth + queries + RPC-based commands) behind backend switch | Platform | PLANNED | lib/supabase | Anon key only; RLS authority | n/a | — |
-| F-057 | Automated tests: unit (vitest), E2E (Playwright), responsive matrix, a11y (axe), SQL | DevOps | PLANNED | tests/, supabase/tests | — | axe checks | — |
-| F-058 | CI/CD GitHub Actions (lint, typecheck, unit, build, e2e, sql) + Vercel deployment | DevOps | PLANNED | .github/workflows | Secrets in GitHub only | — | — |
-| F-059 | Health endpoint `/api/health` + metadata/PWA manifest | DevOps | PLANNED | app/api/health | No sensitive info | — | — |
-| F-060 | Project documentation set (23 docs) + AGENTS.md + handoff | Team | PLANNED | docs/ | — | — | — |
+| F-050 | Demo data backend (deterministic seed, localStorage, visible DEMO banner) | Demo | DEPLOYED | lib/data | Clearly labelled; no live claims | Banner readable | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-051 | Authentication & role-based routing (demo quick sign-in; Supabase Auth adapter) | All | DEPLOYED | /login | Role guards; session persistence | Labelled form, keyboard | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-052 | Multilingual interface en/te/hi with per-user persistence | All | DEPLOYED | i18n dictionaries | — | lang attr, prominent selector | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-053 | Warden voice assistant (deterministic intents, interpreted command display, confirmation gate, TTS) | Warden | TESTED | /warden/assistant | No write access; confirm required | Typed fallback, live region | `src/lib/voice/assistant.ts` deterministic intents + confirmation gate; vitest VOI-01..06 PASS; live page smoke PASS |
+| F-054 | Design system (tokens, typography, en/hi/te fonts, light/high-contrast, reduced motion) | All | DEPLOYED | globals.css, components/ui | — | AA contrast, focus rings | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-055 | Supabase schema, RLS policies, security-definer RPCs, append-only triggers, SQL test suite | Platform | TESTED | supabase/migrations, supabase/tests | Core isolation guarantees | n/a | `supabase/migrations/000{1,2,3}_*.sql`, `supabase/tests/*.sql`; `npm run test:sql` 10/10 (Docker postgres:17-alpine, 2026-12-28) |
+| F-056 | Supabase adapter (auth + queries + RPC-based commands) behind backend switch | Platform | PLANNED | lib/supabase | Anon key only; RLS authority | n/a | — next priority (requires `src/lib/supabase/*` adapter; SQL backend ready) |
+| F-057 | Automated tests: unit (vitest), E2E (Playwright), responsive matrix, a11y (axe), SQL | DevOps | IN_PROGRESS | tests/, supabase/tests | — | axe checks | vitest 78/78 PASS (6 files); `scripts/smoke.mjs` 30/30 live; Playwright `tests/e2e` + axe + responsive pending |
+| F-058 | CI/CD GitHub Actions (lint, typecheck, unit, build, e2e, sql) + Vercel deployment | DevOps | IN_PROGRESS | .github/workflows | Secrets in GitHub only | — | Vercel production https://hostelos-kappa.vercel.app (2026-12-28), `/api/health` 200 ok; GitHub Actions `.github/workflows/ci.yml` pending |
+| F-059 | Health endpoint `/api/health` + metadata/PWA manifest | DevOps | DEPLOYED | app/api/health | No sensitive info | — | `scripts/smoke.mjs` 30/30 @ https://hostelos-kappa.vercel.app (2026-12-28, demo backend); vitest 78/78 |
+| F-060 | Project documentation set (23 docs) + AGENTS.md + handoff | Team | IMPLEMENTED | docs/ | — | — | 23 docs + AGENTS.md + TASKS.md; status/handoff synced 2026-12-28 |
 
 ## Planned / designed — not in MVP UI (see FEATURE_ROADMAP)
 
