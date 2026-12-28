@@ -1,5 +1,5 @@
 import { DomainError } from "./errors";
-import type { DemoDb, EntityStatus, Role } from "./types";
+import type { DemoDb, EmergencyStatus, EntityStatus, Role } from "./types";
 import type { ExitRequestState } from "./workflow";
 
 /** Minimal actor context used by the policy engine (built from the DB snapshot). */
@@ -34,7 +34,11 @@ export type PolicyAction =
   | "student.manage"
   | "warden.manage"
   | "settings.manage"
-  | "announcement.create";
+  | "announcement.create"
+  | "emergency.report"
+  | "emergency.read"
+  | "emergency.acknowledge"
+  | "emergency.resolve";
 
 export interface ResourceScope {
   hostelId?: string;
@@ -44,6 +48,9 @@ export interface ResourceScope {
   requestStudentId?: string;
   requestState?: ExitRequestState;
   correctionRequestedBy?: string;
+  emergencyHostelId?: string;
+  emergencyStudentId?: string;
+  emergencyStatus?: EmergencyStatus;
 }
 
 export function isActive(actor: Actor | null | undefined): actor is Actor {
@@ -170,6 +177,24 @@ export function can(
         return scope.hostelId ? isAssignedWarden(actor, scope.hostelId) : false;
       }
       return false;
+
+    case "emergency.report":
+      // Any active student with a student record can report an emergency.
+      return actor.role === "student" && !!actor.studentId;
+
+    case "emergency.read":
+      if (actor.role === "super_admin") return true;
+      if (actor.role === "warden") return isAssignedWarden(actor, scope.emergencyHostelId);
+      return isOwnerStudent(actor, scope.emergencyStudentId);
+
+    case "emergency.acknowledge":
+      // Status transitions (e.g. already acknowledged) are enforced in the command
+      // layer as INVALID_TRANSITION; this policy only decides role + hostel scope.
+      return isAssignedWarden(actor, scope.emergencyHostelId);
+
+    case "emergency.resolve":
+      if (actor.role === "super_admin") return true;
+      return isAssignedWarden(actor, scope.emergencyHostelId);
 
     default:
       return false;

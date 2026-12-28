@@ -6,6 +6,13 @@ export type ErrorCode =
   | "VALIDATION"
   | "NOT_FOUND"
   | "NOT_AUTHENTICATED"
+  | "GEOFENCE_REQUIRED"
+  | "OUTSIDE_GEOFENCE"
+  | "LOW_ACCURACY"
+  | "STALE_LOCATION"
+  | "INVALID_LOCATION"
+  | "MANUAL_VERIFICATION_BLOCKED"
+  | "REASON_REQUIRED"
   | "INTERNAL";
 
 /** Typed domain error shared by the demo backend and the Supabase adapter. */
@@ -44,6 +51,13 @@ export function domainErrorFromRpc(message: string): DomainError {
     "VALIDATION",
     "NOT_FOUND",
     "NOT_AUTHENTICATED",
+    "GEOFENCE_REQUIRED",
+    "OUTSIDE_GEOFENCE",
+    "LOW_ACCURACY",
+    "STALE_LOCATION",
+    "INVALID_LOCATION",
+    "MANUAL_VERIFICATION_BLOCKED",
+    "REASON_REQUIRED",
   ];
   if (known.includes(code)) {
     return new DomainError(code, detail || message, code === "VALIDATION" ? detail : undefined);

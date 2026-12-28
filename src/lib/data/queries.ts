@@ -2,6 +2,7 @@ import type {
   AppNotification,
   CorrectionRequest,
   DemoDb,
+  EmergencyEvent,
   ExitRequest,
   Hostel,
   MovementEvent,
@@ -225,30 +226,67 @@ export interface WardenWorkload {
   outside: number;
   overdue: number;
   verifiedToday: number;
+  /** Decisions (approve/reject/clarify) made by this warden in the last 30 days. */
+  decisions30d: number;
+  approvals30d: number;
+  /** Average minutes from submission to decision for this warden's decisions (30 days). */
+  avgResponseMinutes: number;
+  /** Active requests in assigned hostels still awaiting any closure (unresolved). */
+  unresolved: number;
+  /** Open/acknowledged emergency reports in assigned hostels. */
+  openEmergencies: number;
+  /** Floor/block labels if configured. */
+  floorResponsibilities: { hostelName: string; floors: string[] }[];
 }
 
 export function wardensWithWorkload(db: DemoDb, now: Date): WardenWorkload[] {
   const tz = db.institution.timezone;
-  const dayKey = new Intl.DateTimeFormat("en-CA", {
+  const fmtDay = new Intl.DateTimeFormat("en-CA", {
     timeZone: tz,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(now);
+  });
+  const dayKey = fmtDay.format(now);
+  const cutoff30 = now.getTime() - 30 * 24 * 3600 * 1000;
   return db.wardens.map((warden) => {
     const set = new Set(warden.hostelIds);
     const reqs = db.requests.filter((r) => set.has(r.hostelId));
     const verifiedToday = db.events.filter((e) => {
       if (!set.has(e.hostelId)) return false;
       if (e.type !== "EXIT_VERIFIED" && e.type !== "RETURN_VERIFIED") return false;
-      const key = new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date(e.occurredAt));
-      return key === dayKey;
+      return fmtDay.format(new Date(e.occurredAt)) === dayKey;
     }).length;
+    const decidedByWarden = reqs.filter(
+      (r) =>
+        r.decidedBy === warden.profileId &&
+        !!r.decidedAt &&
+        new Date(r.decidedAt).getTime() >= cutoff30,
+    );
+    const timed = decidedByWarden.filter((r) => !!r.submittedAt && !!r.decidedAt);
+    const avgResponseMinutes = timed.length
+      ? Math.round(
+          timed.reduce(
+            (sum, r) =>
+              sum +
+              Math.max(0, (new Date(r.decidedAt!).getTime() - new Date(r.submittedAt!).getTime()) / 60000),
+            0,
+          ) / timed.length,
+        )
+      : 0;
+    const approvals30d = decidedByWarden.filter((r) => r.state !== "REJECTED").length;
+    const unresolved = reqs.filter(
+      (r) => !["RETURNED", "REJECTED", "CANCELLED"].includes(r.state),
+    ).length;
+    const openEmergencies = db.emergencyEvents.filter(
+      (e) => set.has(e.hostelId) && e.status !== "resolved",
+    ).length;
+    const floorResponsibilities = (warden.responsibilities ?? [])
+      .filter((x) => x.floors.length > 0)
+      .map((x) => ({
+        hostelName: db.hostels.find((h) => h.id === x.hostelId)?.name ?? x.hostelId,
+        floors: x.floors,
+      }));
     return {
       warden,
       profile: db.profiles.find((p) => p.id === warden.profileId) ?? null,
@@ -257,8 +295,83 @@ export function wardensWithWorkload(db: DemoDb, now: Date): WardenWorkload[] {
       outside: reqs.filter((r) => isOutsideState(r.state)).length,
       overdue: reqs.filter((r) => r.state === "OVERDUE").length,
       verifiedToday,
+      decisions30d: decidedByWarden.length,
+      approvals30d,
+      avgResponseMinutes,
+      unresolved,
+      openEmergencies,
+      floorResponsibilities,
     };
   });
+}
+
+// ───────────────────────────── Emergency reports ─────────────────────────────
+
+export interface EmergencyView {
+  emergency: EmergencyEvent;
+  studentName: string;
+  rollNo: string;
+  roomNumber: string;
+  hostelName: string;
+  acknowledgedByName: string | null;
+  resolvedByName: string | null;
+}
+
+export function enrichEmergency(db: DemoDb, emergency: EmergencyEvent): EmergencyView {
+  const student = db.students.find((s) => s.id === emergency.studentId) ?? null;
+  const profile = student ? db.profiles.find((p) => p.id === student.profileId) ?? null : null;
+  const room = student?.roomId ? db.rooms.find((r) => r.id === student.roomId) ?? null : null;
+  const hostel = db.hostels.find((h) => h.id === emergency.hostelId) ?? null;
+  return {
+    emergency,
+    studentName: profile?.fullName ?? "Student",
+    rollNo: student?.rollNo ?? "—",
+    roomNumber: room?.number ?? "Unassigned",
+    hostelName: hostel?.name ?? "Hostel",
+    acknowledgedByName: emergency.acknowledgedBy ? profileName(db, emergency.acknowledgedBy) : null,
+    resolvedByName: emergency.resolvedBy ? profileName(db, emergency.resolvedBy) : null,
+  };
+}
+
+/** Emergency reports visible to a profile id, scoped by role + hostel assignment. */
+export function emergencyEventsForProfile(db: DemoDb, profileId: string | null): EmergencyEvent[] {
+  if (!profileId) return [];
+  const profile = db.profiles.find((p) => p.id === profileId);
+  if (!profile || profile.status !== "active") return [];
+  let list: EmergencyEvent[];
+  if (profile.role === "super_admin") {
+    list = [...(db.emergencyEvents ?? [])];
+  } else if (profile.role === "warden") {
+    const warden = wardenByProfileId(db, profileId);
+    if (!warden || warden.status !== "active") return [];
+    const set = new Set(warden.hostelIds);
+    list = (db.emergencyEvents ?? []).filter((e) => set.has(e.hostelId));
+  } else {
+    const student = studentByProfileId(db, profileId);
+    if (!student) return [];
+    list = (db.emergencyEvents ?? []).filter((e) => e.studentId === student.id);
+  }
+  const rank = (s: EmergencyEvent["status"]) => (s === "open" ? 0 : s === "acknowledged" ? 1 : 2);
+  return list.sort(
+    (a, b) => rank(a.status) - rank(b.status) || b.createdAt.localeCompare(a.createdAt),
+  );
+}
+
+export function emergencyViewsForProfile(db: DemoDb, profileId: string | null): EmergencyView[] {
+  return emergencyEventsForProfile(db, profileId).map((e) => enrichEmergency(db, e));
+}
+
+export function activeEmergencyOfStudent(db: DemoDb, studentId: string): EmergencyEvent | null {
+  return (
+    (db.emergencyEvents ?? []).find((e) => e.studentId === studentId && e.status !== "resolved") ?? null
+  );
+}
+
+export function openEmergencyCount(db: DemoDb, hostelIds?: string[]): number {
+  const set = hostelIds ? new Set(hostelIds) : null;
+  return (db.emergencyEvents ?? []).filter(
+    (e) => e.status !== "resolved" && (!set || set.has(e.hostelId)),
+  ).length;
 }
 
 export interface StudentFilters {

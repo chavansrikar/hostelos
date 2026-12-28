@@ -12,8 +12,10 @@ import {
   correctionPatchSchema,
   correctionRequestSchema,
   draftInputSchema,
+  emergencyReportSchema,
   hostelCreateSchema,
   hostelPatchSchema,
+  locationEvidenceInputSchema,
   parseOrThrow,
   preferencesPatchSchema,
   settingsPatchSchema,
@@ -24,6 +26,11 @@ import {
   type ExitRequestInput,
 } from "@/lib/domain/validation";
 import {
+  evaluateReturnLocation,
+  geofenceConfigOf,
+  geofenceErrorCode,
+} from "@/lib/domain/geofence";
+import {
   ACTIVE_STATES,
   canTransition,
   type WorkflowAction,
@@ -33,12 +40,19 @@ import type {
   AuditLog,
   CorrectionPatch,
   DemoDb,
+  EmergencyEvent,
+  EmergencyType,
   ExitRequest,
+  LocationEvidence,
+  LocationEvidenceInput,
   MovementEvent,
   NotificationType,
+  ReturnVerificationMethod,
   Settings,
   UserPreferences,
+  WardenResponsibility,
 } from "@/lib/domain/types";
+import type { ErrorCode } from "@/lib/domain/errors";
 import { defaultPreferences } from "./seed";
 
 /** Discriminated union of every mutation the demo backend understands. */
@@ -51,8 +65,20 @@ export type Command =
   | { type: "request.reject"; requestId: string; expectedVersion: number; note: string }
   | { type: "request.clarify"; requestId: string; expectedVersion: number; note: string }
   | { type: "movement.verifyExit"; requestId: string; expectedVersion: number }
-  | { type: "movement.confirmReturn"; requestId: string; expectedVersion: number }
-  | { type: "movement.verifyReturn"; requestId: string; expectedVersion: number }
+  | {
+      type: "movement.confirmReturn";
+      requestId: string;
+      expectedVersion: number;
+      location?: LocationEvidenceInput;
+    }
+  | {
+      type: "movement.verifyReturn";
+      requestId: string;
+      expectedVersion: number;
+      method?: ReturnVerificationMethod;
+      reason?: string;
+      note?: string;
+    }
   | { type: "system.sweepOverdue" }
   | { type: "correction.request"; requestId: string; reason: string; proposedChanges: CorrectionPatch }
   | { type: "correction.review"; correctionId: string; approve: boolean; note?: string }
@@ -69,6 +95,7 @@ export type Command =
         hostelIds?: string[];
         status?: "active" | "inactive";
         trainingCompleted?: boolean;
+        responsibilities?: WardenResponsibility[];
       };
     }
   | { type: "admin.setWardenHostels"; wardenId: string; hostelIds: string[] }
@@ -100,7 +127,9 @@ export type Command =
   | { type: "notification.markRead"; notificationId: string }
   | { type: "notification.markAllRead" }
   | { type: "preferences.update"; patch: Partial<UserPreferences> }
-  | { type: "emergency.report"; note?: string }
+  | { type: "emergency.report"; emergencyType?: EmergencyType; note?: string }
+  | { type: "emergency.acknowledge"; emergencyId: string; note?: string }
+  | { type: "emergency.resolve"; emergencyId: string; note?: string }
   | { type: "auth.recordSignIn" };
 
 export type CommandType = Command["type"];
@@ -124,6 +153,15 @@ const wardenPatchSchema = z.object({
   hostelIds: z.array(z.string()).optional(),
   status: z.enum(["active", "inactive"]).optional(),
   trainingCompleted: z.boolean().optional(),
+  responsibilities: z
+    .array(
+      z.object({
+        hostelId: z.string().min(1),
+        floors: z.array(z.string().trim().min(1).max(60)).max(20),
+      }),
+    )
+    .max(20)
+    .optional(),
 });
 
 const studentPatchSchema = z.object({
@@ -348,6 +386,7 @@ function activeRequestFor(db: DemoDb, studentId: string): ExitRequest | undefine
 function applyRequestFields(req: ExitRequest, data: ExitRequestInput): void {
   req.destination = data.destination;
   req.reasonCategory = data.reasonCategory as ExitRequest["reasonCategory"];
+  req.academicSubcategory = (data.academicSubcategory ?? null) as ExitRequest["academicSubcategory"];
   req.reasonText = data.reasonText;
   req.expectedReturnAt = data.expectedReturnAt;
   req.notes = data.notes ?? "";
@@ -437,6 +476,9 @@ export function applyCommand(
         if (input.reasonCategory !== undefined) {
           existingDraft.reasonCategory = input.reasonCategory as ExitRequest["reasonCategory"];
         }
+        if (input.academicSubcategory !== undefined) {
+          existingDraft.academicSubcategory = (input.academicSubcategory ?? null) as ExitRequest["academicSubcategory"];
+        }
         if (input.reasonText !== undefined) existingDraft.reasonText = input.reasonText;
         if (input.expectedReturnAt !== undefined) existingDraft.expectedReturnAt = input.expectedReturnAt;
         if (input.notes !== undefined) existingDraft.notes = input.notes;
@@ -452,6 +494,7 @@ export function applyCommand(
         hostelId: student.hostelId,
         destination: input.destination ?? "",
         reasonCategory: (input.reasonCategory as ExitRequest["reasonCategory"]) ?? "other",
+        academicSubcategory: (input.academicSubcategory ?? null) as ExitRequest["academicSubcategory"],
         reasonText: input.reasonText ?? "",
         expectedReturnAt: input.expectedReturnAt ?? fallbackReturn,
         notes: input.notes ?? "",
@@ -510,11 +553,13 @@ export function applyCommand(
           hostelId: student.hostelId,
           destination: data.destination,
           reasonCategory: data.reasonCategory as ExitRequest["reasonCategory"],
+          academicSubcategory: (data.academicSubcategory ?? null) as ExitRequest["academicSubcategory"],
           reasonText: data.reasonText,
           expectedReturnAt: data.expectedReturnAt,
           notes: data.notes ?? "",
           hasPhotoEvidence: data.hasPhotoEvidence ?? false,
           isEmergency: data.isEmergency ?? false,
+          returnEvidence: null,
           state: "PENDING",
           version: 1,
           createdAt: at,
@@ -719,21 +764,78 @@ export function applyCommand(
       requireStudentOwner(actor, req);
       requireVersion(req, command.expectedVersion);
       requireTransition(req, "confirm_return");
+      const hostel = db.hostels.find((h) => h.id === req.hostelId) ?? null;
+      const config = geofenceConfigOf(hostel);
+      let locationEvidence: LocationEvidence | null = null;
+      if (config) {
+        // Geofence is configured: independently validate a fresh location fix.
+        if (!command.location) {
+          throw new DomainError(
+            "GEOFENCE_REQUIRED",
+            "Turn on location and capture your current position to confirm your return.",
+            "location",
+          );
+        }
+        const parsed = locationEvidenceInputSchema.safeParse(command.location);
+        if (!parsed.success) {
+          throw new DomainError("INVALID_LOCATION", "The location reading is not valid. Refresh and try again.", "location");
+        }
+        const evaluation = evaluateReturnLocation(hostel, parsed.data, now);
+        const code = geofenceErrorCode(evaluation.reason);
+        if (code) {
+          throw new DomainError(code as ErrorCode, evaluation.message, "location");
+        }
+        locationEvidence = {
+          latitude: parsed.data.latitude,
+          longitude: parsed.data.longitude,
+          accuracyM: Math.round(parsed.data.accuracyM),
+          capturedAt: parsed.data.capturedAt,
+          distanceM: evaluation.distanceM,
+          radiusM: evaluation.radiusM,
+          eligible: true,
+          reason: "eligible",
+          submittedAt: at,
+          attempt: 1,
+        };
+      }
       const wasLate = req.state === "OVERDUE" || req.overdueFlaggedAt !== null;
       req.state = "RETURN_PENDING";
       req.returnConfirmedAt = at;
+      req.returnEvidence = {
+        location: locationEvidence,
+        method: config ? "geofence" : "legacy",
+      };
       bump(req, at);
       writeEvent(db, req, "RETURN_CONFIRMED", actor, at, null, {
         lateReturn: wasLate,
         source: "student-app",
+        geofence: config
+          ? {
+              configured: true,
+              eligible: true,
+              distanceM: locationEvidence?.distanceM ?? null,
+              radiusM: locationEvidence?.radiusM ?? null,
+              accuracyM: locationEvidence?.accuracyM ?? null,
+              capturedAt: locationEvidence?.capturedAt ?? null,
+              reason: "eligible",
+            }
+          : { configured: false, reason: "not_configured" },
       });
-      writeAudit(db, actor, "request.confirm_return", "exit_request", req.id, `${actor.fullName} confirmed they have returned`, at, { hostelId: req.hostelId, lateReturn: wasLate });
+      writeAudit(db, actor, "request.confirm_return", "exit_request", req.id, `${actor.fullName} confirmed they have returned`, at, {
+        hostelId: req.hostelId,
+        lateReturn: wasLate,
+        geofence: locationEvidence
+          ? { eligible: true, distanceM: locationEvidence.distanceM, accuracyM: locationEvidence.accuracyM }
+          : { configured: false },
+      });
       notifyWardens(
         db,
         req.hostelId,
         "return_confirmed",
         `${actor.fullName} says they have returned`,
-        "Please confirm the return at the gate.",
+        locationEvidence
+          ? `Location check passed (about ${locationEvidence.distanceM} m from the hostel). Please confirm the physical return at the gate.`
+          : "Please confirm the return at the gate.",
         at,
         { link: "/warden/coming-back", requestId: req.id },
       );
@@ -746,6 +848,54 @@ export function applyCommand(
       requireAssignedWarden(actor, req.hostelId);
       requireVersion(req, command.expectedVersion);
       requireTransition(req, "verify_return");
+      const hostel = db.hostels.find((h) => h.id === req.hostelId) ?? null;
+      const config = geofenceConfigOf(hostel);
+      const prevEvidence = req.returnEvidence;
+      const hasGeofenceEvidence =
+        req.state === "RETURN_PENDING" &&
+        prevEvidence?.method === "geofence" &&
+        prevEvidence.location?.eligible === true;
+
+      let resolvedMethod: ReturnVerificationMethod;
+      let manualReason: string | null = null;
+
+      if (command.method === "geofence") {
+        if (!hasGeofenceEvidence) {
+          throw new DomainError(
+            "GEOFENCE_REQUIRED",
+            "The student must first confirm their return with a valid location check.",
+          );
+        }
+        resolvedMethod = "geofence";
+      } else if (command.method === "manual_override") {
+        resolvedMethod = "manual_override";
+      } else if (hasGeofenceEvidence) {
+        resolvedMethod = "geofence";
+      } else if (!config && req.state === "RETURN_PENDING" && (!prevEvidence || prevEvidence.method === "legacy")) {
+        // Legacy hostel with no geofence configured keeps the simple confirm flow.
+        resolvedMethod = "legacy";
+      } else {
+        resolvedMethod = "manual_override";
+      }
+
+      if (resolvedMethod === "manual_override") {
+        if (config?.manualVerificationPolicy === "gps_only") {
+          throw new DomainError(
+            "MANUAL_VERIFICATION_BLOCKED",
+            "This hostel requires a location-verified student return before the warden can confirm. Manual override is disabled by hostel policy.",
+          );
+        }
+        const reason = (command.reason ?? "").trim();
+        if (reason.length < 5) {
+          throw new DomainError(
+            "REASON_REQUIRED",
+            "Enter a reason (at least 5 characters) for manual return verification.",
+            "reason",
+          );
+        }
+        manualReason = reason.slice(0, 500);
+      }
+
       const prevState = req.state;
       const returnedMs = req.exitedAt ? Math.max(now.getTime(), new Date(req.exitedAt).getTime()) : now.getTime();
       const returnedIso = new Date(returnedMs).toISOString();
@@ -754,19 +904,54 @@ export function applyCommand(
       req.state = "RETURNED";
       req.returnedAt = returnedIso;
       req.returnVerifiedBy = actor.profileId;
+      const note = (command.note ?? "").trim().slice(0, 500);
+      req.returnEvidence = {
+        ...(prevEvidence ?? {}),
+        method: resolvedMethod,
+        verifiedAt: at,
+        verifiedBy: actor.profileId,
+        verificationNote: manualReason
+          ? note
+            ? `${manualReason} — ${note}`
+            : manualReason
+          : note || null,
+      };
       bump(req, at);
-      writeEvent(db, req, "RETURN_VERIFIED", actor, at, null, {
+      writeEvent(db, req, "RETURN_VERIFIED", actor, at, manualReason, {
         earlyReturn: early,
         lateReturn: late,
         source: "warden-gate",
+        verificationMethod: resolvedMethod,
+        manualOverride: resolvedMethod === "manual_override",
+        manualReason,
+        geofenceDistanceM: prevEvidence?.location?.distanceM ?? null,
       });
-      writeAudit(db, actor, "movement.verify_return", "exit_request", req.id, `${actor.fullName} confirmed ${studentName(db, req.studentId)} returned`, at, { hostelId: req.hostelId, lateReturn: late });
+      writeAudit(
+        db,
+        actor,
+        "movement.verify_return",
+        "exit_request",
+        req.id,
+        resolvedMethod === "manual_override"
+          ? `${actor.fullName} manually verified ${studentName(db, req.studentId)}'s return: ${manualReason}`
+          : `${actor.fullName} confirmed ${studentName(db, req.studentId)} returned`,
+        at,
+        {
+          hostelId: req.hostelId,
+          lateReturn: late,
+          method: resolvedMethod,
+          manualOverride: resolvedMethod === "manual_override",
+          manualReason,
+        },
+      );
       writeNotification(
         db,
         studentOf(db, req.studentId).profileId,
         "return_verified",
         "Return verified",
-        "Your warden confirmed your return. Movement closed.",
+        resolvedMethod === "manual_override"
+          ? `Your warden confirmed your return (manual verification: ${manualReason}). Movement closed.`
+          : "Your warden confirmed your return. Movement closed.",
         at,
         { link: `/student/requests/${req.id}`, hostelId: req.hostelId, requestId: req.id },
       );
@@ -806,6 +991,70 @@ export function applyCommand(
             { link: "/owner/movement", hostelId: req.hostelId, requestId: req.id },
           );
         }
+      }
+
+      // Expected-return reminders (sent once per request, inside the configured lead window).
+      if (db.settings.notificationRules.overdueAlerts !== false) {
+        const leadMs = db.settings.returnReminderLeadMinutes * 60000;
+        for (const req of db.requests) {
+          if (req.state !== "EXIT_VERIFIED") continue;
+          const until = new Date(req.expectedReturnAt).getTime() - now.getTime();
+          if (until <= 0 || until > leadMs) continue;
+          const alreadySent = db.notifications.some(
+            (n) => n.type === "return_reminder" && n.requestId === req.id,
+          );
+          if (alreadySent) continue;
+          const student = db.students.find((s) => s.id === req.studentId);
+          if (!student) continue;
+          writeNotification(
+            db,
+            student.profileId,
+            "return_reminder",
+            "Return reminder",
+            `Expected back at the hostel by ${req.expectedReturnAt}. Please confirm your return when you are back.`,
+            at,
+            { link: `/student/requests/${req.id}`, hostelId: req.hostelId, requestId: req.id },
+          );
+        }
+      }
+
+      // Emergency escalation: open emergencies unacknowledged beyond the policy window.
+      const escalationMs = db.settings.emergencyEscalationMinutes * 60000;
+      for (const ev of db.emergencyEvents) {
+        if (ev.status !== "open" || ev.escalatedAt) continue;
+        if (now.getTime() - new Date(ev.createdAt).getTime() < escalationMs) continue;
+        ev.escalatedAt = at;
+        const hostelName = db.hostels.find((h) => h.id === ev.hostelId)?.name ?? "Hostel";
+        writeAudit(
+          db,
+          null,
+          "emergency.escalate",
+          "emergency",
+          ev.id,
+          `Emergency ${ev.id} escalated — not acknowledged within ${db.settings.emergencyEscalationMinutes} min`,
+          at,
+          { hostelId: ev.hostelId, emergencyType: ev.type },
+        );
+        for (const ownerId of ownerProfileIds(db)) {
+          writeNotification(
+            db,
+            ownerId,
+            "emergency_escalated",
+            `Emergency not acknowledged: ${studentName(db, ev.studentId)}`,
+            `${hostelName} · ${ev.type} · raised more than ${db.settings.emergencyEscalationMinutes} min ago`,
+            at,
+            { link: "/owner/emergencies", hostelId: ev.hostelId },
+          );
+        }
+        notifyWardens(
+          db,
+          ev.hostelId,
+          "emergency_escalated",
+          `Emergency still open: ${studentName(db, ev.studentId)}`,
+          "Please acknowledge and respond now. The owner has been notified.",
+          at,
+          { link: "/warden/emergencies" },
+        );
       }
       return db;
     }
@@ -908,32 +1157,175 @@ export function applyCommand(
       if (actor.role !== "student" || !actor.studentId) {
         throw new DomainError("FORBIDDEN", "Only students can raise an emergency report.");
       }
-      const note = (command.note ?? "").trim().slice(0, 500);
+      const input = parseOrThrow(emergencyReportSchema, {
+        type: command.emergencyType ?? "contact_warden",
+        note: command.note ?? "",
+      });
       const student = studentOf(db, actor.studentId);
+      const existingOpen = db.emergencyEvents.find(
+        (e) => e.studentId === student.id && e.status !== "resolved",
+      );
+      if (existingOpen) {
+        throw new DomainError(
+          "DUPLICATE_ACTIVE_REQUEST",
+          "You already have an active emergency report. The warden has been alerted — please wait for a response.",
+        );
+      }
+      const note = (input.note ?? "").trim().slice(0, 500);
+      const emergency: EmergencyEvent = {
+        id: newId("emg"),
+        studentId: student.id,
+        hostelId: student.hostelId,
+        type: input.type as EmergencyType,
+        note,
+        status: "open",
+        createdAt: at,
+        acknowledgedAt: null,
+        acknowledgedBy: null,
+        resolvedAt: null,
+        resolvedBy: null,
+        resolutionNote: null,
+        escalatedAt: null,
+        source: "student-app",
+      };
+      db.emergencyEvents.push(emergency);
+      const hostelName = db.hostels.find((h) => h.id === student.hostelId)?.name ?? "Hostel";
+      const portalPhone = "the hostel warden office";
+      const body = note || "The student requested emergency help. Please contact them immediately.";
+      writeAudit(db, actor, "emergency.report", "emergency", emergency.id, `${actor.fullName} raised a ${emergency.type} emergency`, at, {
+        hostelId: student.hostelId,
+        studentId: student.id,
+        emergencyType: emergency.type,
+        note: note || null,
+      });
       notifyWardens(
         db,
         student.hostelId,
         "emergency",
-        `Emergency help requested: ${actor.fullName}`,
-        note || "The student requested emergency help. Please contact them immediately.",
+        `EMERGENCY (${emergency.type}): ${actor.fullName}`,
+        body,
         at,
-        { link: "/warden/coming-back" },
+        { link: "/warden/emergencies" },
+      );
+      if (db.settings.notificationRules.emergencyAlerts !== false) {
+        for (const ownerId of ownerProfileIds(db)) {
+          writeNotification(
+            db,
+            ownerId,
+            "emergency",
+            `Emergency report (${emergency.type}): ${actor.fullName}`,
+            `${hostelName} · ${body}`,
+            at,
+            { link: "/owner/emergencies", hostelId: student.hostelId },
+          );
+        }
+      }
+      // Reassure the student with in-app guidance. No external emergency service is contacted automatically.
+      writeNotification(
+        db,
+        actor.profileId,
+        "emergency",
+        "Emergency report sent",
+        `Your warden has been alerted. If you are in immediate danger, call local emergency services or ${portalPhone} directly. HOSTELOS does not contact external emergency services automatically.`,
+        at,
+        { link: "/student/emergency", hostelId: student.hostelId },
+      );
+      return db;
+    }
+
+    case "emergency.acknowledge": {
+      const actor = requireActor(db, profileId);
+      const emergency = db.emergencyEvents.find((e) => e.id === command.emergencyId);
+      if (!emergency) throw new DomainError("NOT_FOUND", "Emergency report not found.");
+      if (
+        !can(actor, "emergency.acknowledge", {
+          emergencyHostelId: emergency.hostelId,
+          emergencyStatus: emergency.status,
+        })
+      ) {
+        throw new DomainError("FORBIDDEN", "You cannot acknowledge this emergency report.");
+      }
+      if (emergency.status !== "open") {
+        throw new DomainError("INVALID_TRANSITION", "This emergency report has already been acknowledged.");
+      }
+      emergency.status = "acknowledged";
+      emergency.acknowledgedAt = at;
+      emergency.acknowledgedBy = actor.profileId;
+      const student = studentOf(db, emergency.studentId);
+      writeAudit(
+        db,
+        actor,
+        "emergency.acknowledge",
+        "emergency",
+        emergency.id,
+        `${actor.fullName} acknowledged ${studentName(db, emergency.studentId)}'s ${emergency.type} emergency`,
+        at,
+        { hostelId: emergency.hostelId, emergencyType: emergency.type, note: command.note ?? null },
+      );
+      writeNotification(
+        db,
+        student.profileId,
+        "emergency_acknowledged",
+        "Warden acknowledged your emergency",
+        `${actor.fullName} has seen your report and is responding. Keep your phone reachable.`,
+        at,
+        { link: "/student/emergency", hostelId: emergency.hostelId },
+      );
+      return db;
+    }
+
+    case "emergency.resolve": {
+      const actor = requireActor(db, profileId);
+      const emergency = db.emergencyEvents.find((e) => e.id === command.emergencyId);
+      if (!emergency) throw new DomainError("NOT_FOUND", "Emergency report not found.");
+      if (
+        !can(actor, "emergency.resolve", {
+          emergencyHostelId: emergency.hostelId,
+          emergencyStatus: emergency.status,
+        })
+      ) {
+        throw new DomainError("FORBIDDEN", "You cannot resolve this emergency report.");
+      }
+      if (emergency.status === "resolved") {
+        throw new DomainError("INVALID_TRANSITION", "This emergency report is already resolved.");
+      }
+      const note = (command.note ?? "").trim().slice(0, 500);
+      emergency.status = "resolved";
+      emergency.resolvedAt = at;
+      emergency.resolvedBy = actor.profileId;
+      emergency.resolutionNote = note || null;
+      const student = studentOf(db, emergency.studentId);
+      writeAudit(
+        db,
+        actor,
+        "emergency.resolve",
+        "emergency",
+        emergency.id,
+        `${actor.fullName} resolved ${studentName(db, emergency.studentId)}'s ${emergency.type} emergency`,
+        at,
+        { hostelId: emergency.hostelId, emergencyType: emergency.type, note: note || null },
+      );
+      writeNotification(
+        db,
+        student.profileId,
+        "emergency_resolved",
+        "Emergency resolved",
+        note ? `Your warden marked this emergency as resolved: ${note}` : "Your warden marked this emergency as resolved. Stay safe.",
+        at,
+        { link: "/student/emergency", hostelId: emergency.hostelId },
       );
       for (const ownerId of ownerProfileIds(db)) {
+        if (ownerId === actor.profileId) continue;
         writeNotification(
           db,
           ownerId,
-          "emergency",
-          `Emergency report: ${actor.fullName}`,
-          `${db.hostels.find((h) => h.id === student.hostelId)?.name ?? "Hostel"} · ${note || "Student requested help"}`,
+          "emergency_resolved",
+          `Emergency resolved: ${studentName(db, emergency.studentId)}`,
+          `${db.hostels.find((h) => h.id === emergency.hostelId)?.name ?? "Hostel"} · ${emergency.type}${note ? ` · ${note}` : ""}`,
           at,
-          { link: "/owner/movement", hostelId: student.hostelId },
+          { link: "/owner/emergencies", hostelId: emergency.hostelId },
         );
       }
-      writeAudit(db, actor, "emergency.report", "student", student.id, `${actor.fullName} raised an emergency help report`, at, {
-        hostelId: student.hostelId,
-        note: note || null,
-      });
       return db;
     }
 
@@ -975,15 +1367,49 @@ export function applyCommand(
       if (patch.code && db.hostels.some((h) => h.id !== hostel.id && h.code.toLowerCase() === patch.code!.toLowerCase())) {
         throw new DomainError("VALIDATION", "A hostel with this code already exists.", "code");
       }
+      const nextLat = patch.latitude !== undefined ? patch.latitude : (hostel.latitude ?? null);
+      const nextLng = patch.longitude !== undefined ? patch.longitude : (hostel.longitude ?? null);
+      if ((nextLat === null) !== (nextLng === null)) {
+        throw new DomainError(
+          "VALIDATION",
+          "Set both latitude and longitude to enable the geofence (or clear both).",
+          nextLat === null ? "latitude" : "longitude",
+        );
+      }
       if (patch.name !== undefined) hostel.name = patch.name;
       if (patch.code !== undefined) hostel.code = patch.code.toUpperCase();
       if (patch.type !== undefined) hostel.type = patch.type;
       if (patch.capacity !== undefined) hostel.capacity = patch.capacity;
       if (patch.address !== undefined) hostel.address = patch.address;
       if (patch.status !== undefined) hostel.status = patch.status;
+      if (patch.latitude !== undefined) hostel.latitude = patch.latitude;
+      if (patch.longitude !== undefined) hostel.longitude = patch.longitude;
+      if (patch.geofenceRadiusM !== undefined) hostel.geofenceRadiusM = patch.geofenceRadiusM;
+      if (patch.accuracyThresholdM !== undefined) hostel.accuracyThresholdM = patch.accuracyThresholdM;
+      if (patch.freshnessThresholdS !== undefined) hostel.freshnessThresholdS = patch.freshnessThresholdS;
+      if (patch.manualVerificationPolicy !== undefined) {
+        hostel.manualVerificationPolicy = patch.manualVerificationPolicy;
+      }
       writeAudit(db, actor, "hostel.update", "hostel", hostel.id, `Hostel updated: ${hostel.name} (${hostel.code})`, at, {
         fields: Object.keys(patch),
       });
+      if (
+        patch.latitude !== undefined ||
+        patch.longitude !== undefined ||
+        patch.geofenceRadiusM !== undefined ||
+        patch.accuracyThresholdM !== undefined ||
+        patch.freshnessThresholdS !== undefined ||
+        patch.manualVerificationPolicy !== undefined
+      ) {
+        writeAudit(db, actor, "hostel.geofence_update", "hostel", hostel.id, `Geofence configuration updated for ${hostel.name}`, at, {
+          latitude: hostel.latitude ?? null,
+          longitude: hostel.longitude ?? null,
+          geofenceRadiusM: hostel.geofenceRadiusM ?? null,
+          accuracyThresholdM: hostel.accuracyThresholdM ?? null,
+          freshnessThresholdS: hostel.freshnessThresholdS ?? null,
+          manualVerificationPolicy: hostel.manualVerificationPolicy ?? null,
+        });
+      }
       return db;
     }
 
@@ -1078,6 +1504,21 @@ export function applyCommand(
         if (profile) profile.status = patch.status === "active" ? "active" : "inactive";
       }
       if (patch.trainingCompleted !== undefined) warden.trainingCompleted = patch.trainingCompleted;
+      if (patch.responsibilities !== undefined) {
+        const allowed = new Set(warden.hostelIds);
+        const cleaned: WardenResponsibility[] = [];
+        for (const item of patch.responsibilities) {
+          if (!allowed.has(item.hostelId)) {
+            throw new DomainError("VALIDATION", "Floor/block responsibilities must belong to a hostel assigned to this warden.", "responsibilities");
+          }
+          const floors = Array.from(new Set(item.floors.map((f) => f.trim()).filter(Boolean)));
+          if (floors.length > 0) cleaned.push({ hostelId: item.hostelId, floors });
+        }
+        warden.responsibilities = cleaned;
+      }
+      if (!patch.hostelIds && patch.responsibilities === undefined && warden.responsibilities) {
+        // keep as-is
+      }
       writeAudit(db, actor, "warden.update", "warden", warden.id, `Warden updated: ${profile?.fullName ?? warden.employeeId}`, at, {
         fields: Object.keys(patch),
         status: warden.status,
@@ -1249,6 +1690,8 @@ export function applyCommand(
       if (patch.emergencyRequiresApproval !== undefined) next.emergencyRequiresApproval = patch.emergencyRequiresApproval;
       if (patch.retentionDays !== undefined) next.retentionDays = patch.retentionDays;
       if (patch.approvalSlaMinutes !== undefined) next.approvalSlaMinutes = patch.approvalSlaMinutes;
+      if (patch.emergencyEscalationMinutes !== undefined) next.emergencyEscalationMinutes = patch.emergencyEscalationMinutes;
+      if (patch.returnReminderLeadMinutes !== undefined) next.returnReminderLeadMinutes = patch.returnReminderLeadMinutes;
       if (patch.notificationRules) {
         next.notificationRules = { ...next.notificationRules, ...patch.notificationRules };
       }
@@ -1340,11 +1783,28 @@ export function applyCommand(
   }
 }
 
-/** Convenience helper: run an idempotent overdue sweep on a snapshot. */
+/**
+ * Convenience helper: run the idempotent system sweep (overdue flags,
+ * expected-return reminders, emergency escalations) on a snapshot.
+ */
 export function withOverdueSweep(db: DemoDb, now: Date = new Date()): DemoDb {
-  const hasEligible = db.requests.some(
+  const leadMs = db.settings.returnReminderLeadMinutes * 60000;
+  const escalationMs = db.settings.emergencyEscalationMinutes * 60000;
+  const hasOverdue = db.requests.some(
     (r) => r.state === "EXIT_VERIFIED" && new Date(r.expectedReturnAt).getTime() < now.getTime(),
   );
-  if (!hasEligible) return db;
+  const hasReminder = db.requests.some((r) => {
+    if (r.state !== "EXIT_VERIFIED") return false;
+    const until = new Date(r.expectedReturnAt).getTime() - now.getTime();
+    if (until <= 0 || until > leadMs) return false;
+    return !db.notifications.some((n) => n.type === "return_reminder" && n.requestId === r.id);
+  });
+  const hasEscalation = db.emergencyEvents.some(
+    (e) =>
+      e.status === "open" &&
+      !e.escalatedAt &&
+      now.getTime() - new Date(e.createdAt).getTime() >= escalationMs,
+  );
+  if (!hasOverdue && !hasReminder && !hasEscalation) return db;
   return applyCommand(db, null, { type: "system.sweepOverdue" }, now);
 }

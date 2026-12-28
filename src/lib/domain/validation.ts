@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DomainError } from "./errors";
-import { REASON_CATEGORIES } from "./types";
+import { ACADEMIC_SUBCATEGORIES, EMERGENCY_TYPES, REASON_CATEGORIES } from "./types";
 
 const trimmedString = (min: number, max: number, label: string) =>
   z
@@ -13,9 +13,12 @@ const isoDateString = z
   .string()
   .refine((v) => !Number.isNaN(new Date(v).getTime()), "Enter a valid date and time");
 
+const academicSubcategorySchema = z.enum(ACADEMIC_SUBCATEGORIES as [string, ...string[]]).nullable().optional();
+
 export const exitRequestInputSchema = z.object({
   destination: trimmedString(1, 200, "Destination"),
   reasonCategory: z.enum(REASON_CATEGORIES as [string, ...string[]]),
+  academicSubcategory: academicSubcategorySchema,
   reasonText: trimmedString(3, 1000, "Reason"),
   expectedReturnAt: isoDateString,
   notes: z.string().trim().max(500, "Notes must be at most 500 characters").default(""),
@@ -27,6 +30,7 @@ export type ExitRequestInput = z.infer<typeof exitRequestInputSchema>;
 export const draftInputSchema = z.object({
   destination: z.string().trim().max(200).optional(),
   reasonCategory: z.enum(REASON_CATEGORIES as [string, ...string[]]).optional(),
+  academicSubcategory: academicSubcategorySchema,
   reasonText: z.string().trim().max(1000).optional(),
   expectedReturnAt: isoDateString.optional(),
   notes: z.string().trim().max(500).optional(),
@@ -34,6 +38,35 @@ export const draftInputSchema = z.object({
   isEmergency: z.boolean().optional(),
 });
 export type DraftInput = z.infer<typeof draftInputSchema>;
+
+/** Location fix sent with a return confirmation (validated again server-side/domain). */
+export const locationEvidenceInputSchema = z.object({
+  latitude: z.number().finite().min(-90, "Latitude must be between -90 and 90").max(90, "Latitude must be between -90 and 90"),
+  longitude: z.number().finite().min(-180, "Longitude must be between -180 and 180").max(180, "Longitude must be between -180 and 180"),
+  accuracyM: z.number().finite().min(0, "Accuracy must be non-negative").max(100000, "Accuracy reading is not realistic"),
+  capturedAt: isoDateString,
+});
+export type LocationEvidenceInputParsed = z.infer<typeof locationEvidenceInputSchema>;
+
+/** Manual warden verification override (requires a reason). */
+export const manualReturnVerificationSchema = z.object({
+  method: z.enum(["geofence", "manual_override", "legacy"]).optional(),
+  reason: z.string().trim().max(500).optional(),
+  note: z.string().trim().max(500).optional(),
+});
+
+export const emergencyReportSchema = z.object({
+  type: z.enum(EMERGENCY_TYPES as [string, ...string[]]).default("contact_warden"),
+  note: z.string().trim().max(500).optional(),
+});
+
+export const emergencyResolveSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
+
+export const geofenceRadiusSchema = z.coerce.number().min(20, "Radius must be at least 20 m").max(5000, "Radius must be at most 5000 m");
+export const accuracyThresholdSchema = z.coerce.number().min(10, "Accuracy threshold must be at least 10 m").max(2000, "Accuracy threshold must be at most 2000 m");
+export const freshnessThresholdSchema = z.coerce.number().int().min(30, "Freshness threshold must be at least 30 s").max(3600, "Freshness threshold must be at most 3600 s");
 
 export const CORRECTION_FIELDS = [
   "destination",
@@ -75,14 +108,32 @@ export const hostelCreateSchema = z.object({
   address: z.string().trim().max(200).default(""),
 });
 
-export const hostelPatchSchema = z.object({
-  name: trimmedString(2, 100, "Hostel name").optional(),
-  code: trimmedString(2, 12, "Code").optional(),
-  type: z.enum(["boys", "girls", "pg", "staff"]).optional(),
-  capacity: z.coerce.number().int().min(1).max(5000).optional(),
-  address: z.string().trim().max(200).optional(),
-  status: z.enum(["active", "archived"]).optional(),
-});
+export const hostelPatchSchema = z
+  .object({
+    name: trimmedString(2, 100, "Hostel name").optional(),
+    code: trimmedString(2, 12, "Code").optional(),
+    type: z.enum(["boys", "girls", "pg", "staff"]).optional(),
+    capacity: z.coerce.number().int().min(1).max(5000).optional(),
+    address: z.string().trim().max(200).optional(),
+    status: z.enum(["active", "archived"]).optional(),
+    latitude: z.number().finite().min(-90, "Latitude must be between -90 and 90").max(90, "Latitude must be between -90 and 90").nullable().optional(),
+    longitude: z.number().finite().min(-180, "Longitude must be between -180 and 180").max(180, "Longitude must be between -180 and 180").nullable().optional(),
+    geofenceRadiusM: geofenceRadiusSchema.optional(),
+    accuracyThresholdM: accuracyThresholdSchema.optional(),
+    freshnessThresholdS: freshnessThresholdSchema.optional(),
+    manualVerificationPolicy: z.enum(["allow_with_reason", "gps_only"]).optional(),
+  })
+  .superRefine((value, ctx) => {
+    const hasLat = value.latitude !== undefined && value.latitude !== null;
+    const hasLng = value.longitude !== undefined && value.longitude !== null;
+    if (hasLat !== hasLng) {
+      ctx.addIssue({
+        code: "custom",
+        path: [hasLat ? "longitude" : "latitude"],
+        message: "Set both latitude and longitude to enable the geofence (or clear both).",
+      });
+    }
+  });
 
 export const studentCreateSchema = z.object({
   fullName: trimmedString(2, 100, "Name"),
@@ -100,6 +151,8 @@ export const settingsPatchSchema = z.object({
   emergencyRequiresApproval: z.boolean().optional(),
   retentionDays: z.coerce.number().int().min(30).max(3650).optional(),
   approvalSlaMinutes: z.coerce.number().int().min(5).max(1440).optional(),
+  emergencyEscalationMinutes: z.coerce.number().int().min(1).max(240).optional(),
+  returnReminderLeadMinutes: z.coerce.number().int().min(1).max(240).optional(),
 });
 
 export const preferencesPatchSchema = z.object({

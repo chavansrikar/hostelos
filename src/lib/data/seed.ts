@@ -8,6 +8,9 @@ import type {
   CorrectionRequest,
   DemoDb,
   Department,
+  EmergencyEvent,
+  EmergencyStatus,
+  EmergencyType,
   ExitRequest,
   Floor,
   Guardian,
@@ -33,7 +36,7 @@ import type {
  * show live-looking activity; the data is NEVER presented as real.
  * Bump DEMO_DB_VERSION whenever the shape changes (resets stale localStorage).
  */
-export const DEMO_DB_VERSION = 1;
+export const DEMO_DB_VERSION = 2;
 
 type Rng = () => number;
 
@@ -113,6 +116,10 @@ const DESTINATIONS: Record<ReasonCategory, string[]> = {
   shopping: ["Kothapet Market", "City Centre Mall", "Lifestyle Store, MG Road", "Book stall, Main Bazaar"],
   academic: ["State Central Library", "College exam cell, Admin Block", "Research lab, Block C", "Project guide's office, Vijayawada"],
   official: ["District Collectorate", "Internship office, Hyderabad", "Scholarship verification office", "Campus placement drive, Hyderabad"],
+  college: ["College main block, exam cell", "Department office, Block C", "Placement cell, Admin Block"],
+  library: ["State Central Library", "College central library", "Department reading room"],
+  lab: ["Research lab, Block C", "Central instrumentation lab", "Project lab, Block D"],
+  exam: ["Exam cell, Admin Block", "Examination centre, Guntur", "Viva voce centre, Block A"],
   other: ["Railway station (receive cousin)", "Friend's house, Tenali", "Post office, Kothapet", "Temple, Amaravati"],
 };
 
@@ -127,17 +134,35 @@ const REASON_TEXT: Record<ReasonCategory, string[]> = {
   shopping: ["Need to buy textbooks and stationery for semester exams.", "Buy a new pair of shoes for the lab test.", "Festival shopping with family."],
   academic: ["Reference books at the state library for the mini project.", "Submit the scholarship form at the exam cell.", "Meet the project guide at the city lab."],
   official: ["Scholarship verification at the district office.", "Aadhaar update at the service centre.", "Internship onboarding formalities at the company office."],
+  college: ["Collect my hall ticket from the exam cell.", "Meet the department coordinator about attendance.", "Submit forms at the college office."],
+  library: ["Return reference books and renew library membership.", "Study at the central library for exams.", "Collect a reserved book from the state library."],
+  lab: ["Complete the lab project demo with the guide.", "Collect lab equipment from the department store.", "Attend an extra lab session in Block C."],
+  exam: ["Viva voce for the mini project.", "Practical exam at the examination centre.", "Collect the revaluation result from the exam cell."],
   other: ["Receive my cousin at the railway station.", "Deliver documents to my uncle's office.", "Visit the post office for a parcel."],
 };
 
 const REASON_WEIGHTS: readonly [ReasonCategory, number][] = [
-  ["personal", 24],
-  ["medical", 20],
-  ["family", 18],
-  ["shopping", 12],
-  ["academic", 10],
-  ["official", 9],
-  ["other", 7],
+  ["personal", 22],
+  ["medical", 18],
+  ["family", 15],
+  ["shopping", 10],
+  ["academic", 12],
+  ["official", 8],
+  ["college", 4],
+  ["library", 3],
+  ["lab", 3],
+  ["exam", 3],
+  ["other", 6],
+];
+
+const ACADEMIC_SUBS: readonly import("@/lib/domain/types").AcademicSubcategory[] = [
+  "classes",
+  "project",
+  "internship",
+  "workshop",
+  "exam",
+  "faculty",
+  "library_research",
 ];
 
 const DEPT_CODE: Record<string, string> = Object.fromEntries(DEPARTMENTS.map((d) => [d.id, d.code]));
@@ -192,6 +217,8 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     emergencyRequiresApproval: true,
     retentionDays: 1095,
     approvalSlaMinutes: 60,
+    emergencyEscalationMinutes: 10,
+    returnReminderLeadMinutes: 30,
     notificationRules: {
       overdueAlerts: true,
       pendingAlerts: true,
@@ -207,17 +234,26 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     code: string;
     type: Hostel["type"];
     address: string;
+    latitude: number;
+    longitude: number;
     buildings: string[];
     levels: number[];
     roomsPerFloor: number;
     roomCapacity: number;
     studentCount: number;
   }[] = [
-    { id: "h-kaveri", name: "Kaveri Boys Hostel", code: "KVR", type: "boys", address: "North Campus, Blocks A & B", buildings: ["A", "B"], levels: [0, 1, 2, 3], roomsPerFloor: 5, roomCapacity: 3, studentCount: 52 },
-    { id: "h-godavari", name: "Godavari Boys Hostel", code: "GDR", type: "boys", address: "East Campus, Blocks A & B", buildings: ["A", "B"], levels: [0, 1, 2], roomsPerFloor: 4, roomCapacity: 3, studentCount: 30 },
-    { id: "h-krishna", name: "Krishna Girls Hostel", code: "KRS", type: "girls", address: "South Campus, Blocks A & B", buildings: ["A", "B"], levels: [0, 1, 2], roomsPerFloor: 5, roomCapacity: 3, studentCount: 36 },
-    { id: "h-narmada", name: "Narmada PG Hostel", code: "NRM", type: "pg", address: "West Campus, Block A", buildings: ["A"], levels: [0, 1], roomsPerFloor: 6, roomCapacity: 3, studentCount: 12 },
+    // Fictional campus gates near Guntur, Andhra Pradesh (demo coordinates only).
+    { id: "h-kaveri", name: "Kaveri Boys Hostel", code: "KVR", type: "boys", address: "North Campus, Blocks A & B", latitude: 16.3067, longitude: 80.4365, buildings: ["A", "B"], levels: [0, 1, 2, 3], roomsPerFloor: 5, roomCapacity: 3, studentCount: 52 },
+    { id: "h-godavari", name: "Godavari Boys Hostel", code: "GDR", type: "boys", address: "East Campus, Blocks A & B", latitude: 16.3092, longitude: 80.44, buildings: ["A", "B"], levels: [0, 1, 2], roomsPerFloor: 4, roomCapacity: 3, studentCount: 30 },
+    { id: "h-krishna", name: "Krishna Girls Hostel", code: "KRS", type: "girls", address: "South Campus, Blocks A & B", latitude: 16.3035, longitude: 80.432, buildings: ["A", "B"], levels: [0, 1, 2], roomsPerFloor: 5, roomCapacity: 3, studentCount: 36 },
+    { id: "h-narmada", name: "Narmada PG Hostel", code: "NRM", type: "pg", address: "West Campus, Block A", latitude: 16.312, longitude: 80.445, buildings: ["A"], levels: [0, 1], roomsPerFloor: 6, roomCapacity: 3, studentCount: 12 },
   ];
+  const GEO_DEFAULTS = {
+    geofenceRadiusM: 250,
+    accuracyThresholdM: 150,
+    freshnessThresholdS: 300,
+    manualVerificationPolicy: "allow_with_reason" as const,
+  };
 
   const hostels: Hostel[] = [];
   const buildings: Building[] = [];
@@ -236,6 +272,9 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
       address: layout.address,
       status: "active",
       createdAt: isoMinus(now, 60 * 24 * 400),
+      latitude: layout.latitude,
+      longitude: layout.longitude,
+      ...GEO_DEFAULTS,
     });
     for (const b of layout.buildings) {
       const buildingId = `bld-${layout.code.toLowerCase()}-${b.toLowerCase()}`;
@@ -493,6 +532,8 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
 
   // ───────────────────────── Request/event/audit/notification helpers ─────────────────────────
   const requests: ExitRequest[] = [];
+  const emergencyEvents: EmergencyEvent[] = [];
+  let emergencySeq = 0;
   const events: MovementEvent[] = [];
   const notifications: AppNotification[] = [];
   const auditLogs: AuditLog[] = [];
@@ -618,17 +659,24 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     const submittedAt = isoMinus(now, spec.submittedMinAgo);
     const destination = spec.destination ?? pick(rng, DESTINATIONS[spec.category]);
     const reasonText = spec.reasonText ?? pick(rng, REASON_TEXT[spec.category]);
+    const category = spec.category;
+    const academicSubcategory =
+      category === "academic" || category === "college" || category === "library" || category === "lab" || category === "exam"
+        ? ACADEMIC_SUBS[Math.floor(rng() * ACADEMIC_SUBS.length)]
+        : null;
     const req: ExitRequest = {
       id,
       studentId: student.id,
       hostelId: student.hostelId,
       destination,
-      reasonCategory: spec.category,
+      reasonCategory: category,
+      academicSubcategory,
       reasonText,
       expectedReturnAt: isoPlus(now, spec.expectedInMin),
       notes: spec.notes ?? "",
       hasPhotoEvidence: spec.hasPhoto ?? false,
       isEmergency: spec.isEmergency ?? false,
+      returnEvidence: null,
       state: "PENDING",
       version: 1,
       createdAt: isoMinus(now, spec.submittedMinAgo + 3),
@@ -880,6 +928,98 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     addAudit("p-warden-2", "correction.request", "exit_request", pendingCorrectionTarget.id, "Srinivas Rao requested a correction to expected return time", isoMinus(now, 180), { correctionId: "corr-0002" });
   }
 
+  // Attach geofence evidence to the seeded return confirmations so the warden
+  // verification screens can show realistic evidence without any live GPS.
+  for (const r of requests) {
+    if (r.state !== "RETURN_PENDING" || !r.returnConfirmedAt) continue;
+    const hostel = hostels.find((h) => h.id === r.hostelId);
+    if (!hostel || typeof hostel.latitude !== "number" || typeof hostel.longitude !== "number") continue;
+    const offset = 0.0004; // ~45 m north of the gate
+    r.returnEvidence = {
+      method: "geofence",
+      location: {
+        latitude: hostel.latitude + offset,
+        longitude: hostel.longitude,
+        accuracyM: 24,
+        capturedAt: r.returnConfirmedAt,
+        distanceM: 44,
+        radiusM: hostel.geofenceRadiusM ?? 250,
+        eligible: true,
+        reason: "eligible",
+        submittedAt: r.returnConfirmedAt,
+        attempt: 1,
+      },
+    };
+  }
+
+  // ───────────────────────── Emergency events (fictional demo records) ─────────────────────────
+  function seedEmergency(spec: {
+    studentId: string;
+    type: EmergencyType;
+    note: string;
+    status: EmergencyStatus;
+    createdMinAgo: number;
+    ackMinAgo?: number;
+    acknowledgedBy?: string;
+    resolvedMinAgo?: number;
+    resolvedBy?: string;
+    resolutionNote?: string;
+    escalatedMinAgo?: number;
+  }): EmergencyEvent {
+    emergencySeq += 1;
+    const student = studentById.get(spec.studentId);
+    if (!student) throw new Error(`Seed student missing: ${spec.studentId}`);
+    const createdAt = isoMinus(now, spec.createdMinAgo);
+    const ev: EmergencyEvent = {
+      id: `emg-${String(emergencySeq).padStart(4, "0")}`,
+      studentId: student.id,
+      hostelId: student.hostelId,
+      type: spec.type,
+      note: spec.note,
+      status: spec.status,
+      createdAt,
+      acknowledgedAt: spec.ackMinAgo !== undefined ? isoMinus(now, spec.ackMinAgo) : null,
+      acknowledgedBy: spec.acknowledgedBy ?? null,
+      resolvedAt: spec.resolvedMinAgo !== undefined ? isoMinus(now, spec.resolvedMinAgo) : null,
+      resolvedBy: spec.resolvedBy ?? null,
+      resolutionNote: spec.resolutionNote ?? null,
+      escalatedAt: spec.escalatedMinAgo !== undefined ? isoMinus(now, spec.escalatedMinAgo) : null,
+      source: "student-app",
+    };
+    emergencyEvents.push(ev);
+    addAudit(student.profileId, "emergency.report", "emergency", ev.id, `${studentName(student.id)} raised an emergency (${spec.type})`, createdAt, { hostelId: student.hostelId, type: spec.type });
+    return ev;
+  }
+
+  seedEmergency({
+    studentId: "stu-012",
+    type: "medical",
+    note: "Feeling dizzy at the gate after returning; need the warden to check on me.",
+    status: "acknowledged",
+    createdMinAgo: 22,
+    ackMinAgo: 18,
+    acknowledgedBy: "p-warden-1",
+  });
+  seedEmergency({
+    studentId: "stu-058",
+    type: "contact_warden",
+    note: "Need to speak to the warden about an urgent family call.",
+    status: "open",
+    createdMinAgo: 4,
+  });
+  seedEmergency({
+    studentId: "stu-014",
+    type: "safety",
+    note: "Unsafe lighting near the back gate while returning at night.",
+    status: "resolved",
+    createdMinAgo: 60 * 26,
+    ackMinAgo: 60 * 26 - 4,
+    acknowledgedBy: "p-warden-1",
+    resolvedMinAgo: 60 * 25,
+    resolvedBy: "p-warden-1",
+    resolutionNote: "Security informed; student escorted back safely.",
+  });
+
   // ───────────────────────── Announcements, complaints, maintenance, visitors ─────────────────────────
   const announcements: Announcement[] = [
     {
@@ -968,6 +1108,7 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     students,
     wardens,
     requests,
+    emergencyEvents,
     events,
     notifications,
     auditLogs,

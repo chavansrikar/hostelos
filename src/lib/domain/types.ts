@@ -18,6 +18,10 @@ export type ReasonCategory =
   | "shopping"
   | "academic"
   | "official"
+  | "college"
+  | "library"
+  | "lab"
+  | "exam"
   | "other";
 
 export const REASON_CATEGORIES: ReasonCategory[] = [
@@ -27,8 +31,80 @@ export const REASON_CATEGORIES: ReasonCategory[] = [
   "shopping",
   "academic",
   "official",
+  "college",
+  "library",
+  "lab",
+  "exam",
   "other",
 ];
+
+/** Sub-categories used when the reason category is academic. */
+export type AcademicSubcategory =
+  | "classes"
+  | "project"
+  | "internship"
+  | "workshop"
+  | "exam"
+  | "faculty"
+  | "library_research";
+
+export const ACADEMIC_SUBCATEGORIES: AcademicSubcategory[] = [
+  "classes",
+  "project",
+  "internship",
+  "workshop",
+  "exam",
+  "faculty",
+  "library_research",
+];
+
+/** Categories treated as academic for analytics (academic vs personal split). */
+export const ACADEMIC_CATEGORIES: ReasonCategory[] = [
+  "academic",
+  "college",
+  "library",
+  "lab",
+  "exam",
+];
+
+export type ManualVerificationPolicy = "allow_with_reason" | "gps_only";
+
+export type GeofenceReason =
+  | "eligible"
+  | "not_configured"
+  | "location_missing"
+  | "outside_geofence"
+  | "low_accuracy"
+  | "stale_location"
+  | "invalid_location";
+
+/** Raw location fix captured once (explicit student action) for return confirmation. */
+export interface LocationEvidenceInput {
+  latitude: number;
+  longitude: number;
+  accuracyM: number;
+  capturedAt: string;
+}
+
+/** Location + eligibility evidence stored with the return confirmation. */
+export interface LocationEvidence extends LocationEvidenceInput {
+  distanceM: number | null;
+  radiusM: number | null;
+  eligible: boolean;
+  reason: GeofenceReason;
+  submittedAt: string;
+  attempt: number;
+}
+
+export type ReturnVerificationMethod = "geofence" | "manual_override" | "legacy";
+
+export interface ReturnEvidence {
+  location?: LocationEvidence | null;
+  method: ReturnVerificationMethod;
+  verifiedAt?: string;
+  verifiedBy?: string;
+  verificationNote?: string | null;
+}
 
 export type HostelType = "boys" | "girls" | "pg" | "staff";
 export type EntityStatus = "active" | "inactive";
@@ -77,6 +153,10 @@ export interface Settings {
   emergencyRequiresApproval: boolean;
   retentionDays: number;
   approvalSlaMinutes: number;
+  /** Minutes an unacknowledged emergency waits before escalation to the owner. */
+  emergencyEscalationMinutes: number;
+  /** Minutes before expected return when the student gets a reminder. */
+  returnReminderLeadMinutes: number;
   notificationRules: NotificationRules;
 }
 
@@ -111,6 +191,13 @@ export interface Hostel {
   address: string;
   status: HostelStatus;
   createdAt: string;
+  /** Geofence centre (WGS84). Optional for legacy / unconfigured hostels. */
+  latitude?: number | null;
+  longitude?: number | null;
+  geofenceRadiusM?: number;
+  accuracyThresholdM?: number;
+  freshnessThresholdS?: number;
+  manualVerificationPolicy?: ManualVerificationPolicy;
 }
 
 export interface Building {
@@ -157,6 +244,12 @@ export interface Student {
   guardian: Guardian | null;
 }
 
+/** Optional floor/block responsibility within a hostel (labels match floor/building names). */
+export interface WardenResponsibility {
+  hostelId: string;
+  floors: string[];
+}
+
 export interface Warden {
   id: string;
   profileId: string;
@@ -165,6 +258,7 @@ export interface Warden {
   hostelIds: string[];
   trainingCompleted: boolean;
   createdAt: string;
+  responsibilities?: WardenResponsibility[];
 }
 
 /** Audited overlay; never replaces original history. All keys optional. */
@@ -181,11 +275,14 @@ export interface ExitRequest {
   hostelId: string;
   destination: string;
   reasonCategory: ReasonCategory;
+  academicSubcategory?: AcademicSubcategory | null;
   reasonText: string;
   expectedReturnAt: string;
   notes: string;
   hasPhotoEvidence: boolean;
   isEmergency: boolean;
+  /** Evidence from the student's return confirmation + warden verification. */
+  returnEvidence?: ReturnEvidence | null;
   state: ExitRequestState;
   version: number;
   createdAt: string;
@@ -240,7 +337,11 @@ export type NotificationType =
   | "return_verified"
   | "overdue_alert"
   | "overdue_student"
+  | "return_reminder"
   | "emergency"
+  | "emergency_acknowledged"
+  | "emergency_resolved"
+  | "emergency_escalated"
   | "correction"
   | "admin"
   | "announcement";
@@ -318,6 +419,32 @@ export interface MaintenanceRequest {
   createdAt: string;
 }
 
+export type EmergencyType = "medical" | "family" | "safety" | "contact_warden";
+export const EMERGENCY_TYPES: EmergencyType[] = ["medical", "family", "safety", "contact_warden"];
+export type EmergencyStatus = "open" | "acknowledged" | "resolved";
+
+/**
+ * Emergency event raised from the student app. Independent of the normal exit
+ * approval workflow: it is never blocked by an active/pending request and
+ * does not automatically contact any external emergency service.
+ */
+export interface EmergencyEvent {
+  id: string;
+  studentId: string;
+  hostelId: string;
+  type: EmergencyType;
+  note: string;
+  status: EmergencyStatus;
+  createdAt: string;
+  acknowledgedAt: string | null;
+  acknowledgedBy: string | null;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  resolutionNote: string | null;
+  escalatedAt: string | null;
+  source: "student-app";
+}
+
 export interface VisitorRecord {
   id: string;
   hostelId: string;
@@ -347,6 +474,7 @@ export interface DemoDb {
   students: Student[];
   wardens: Warden[];
   requests: ExitRequest[];
+  emergencyEvents: EmergencyEvent[];
   events: MovementEvent[];
   notifications: AppNotification[];
   auditLogs: AuditLog[];

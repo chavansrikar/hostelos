@@ -13,6 +13,17 @@ function fresh(): DemoDb {
   return structuredClone(generateDemoDb(NOW));
 }
 
+/** Default test location: inside the Kaveri hostel geofence (seed coords). */
+function kvrFix(now: Date = NOW, overrides: Partial<{ latitude: number; longitude: number; accuracyM: number; capturedAt: string }> = {}) {
+  return {
+    latitude: 16.3067,
+    longitude: 80.4365,
+    accuracyM: 20,
+    capturedAt: now.toISOString(),
+    ...overrides,
+  };
+}
+
 function expectCode(fn: () => unknown, code: string) {
   try {
     fn();
@@ -266,7 +277,7 @@ describe("cancel and movement verification (CM-10..CM-16)", () => {
   it("CM-12 confirm return moves to RETURN_PENDING (never RETURNED) and flags late returns", () => {
     const db0 = fresh();
     const outside = db0.requests.find((r) => r.studentId === "stu-010" && r.state === "EXIT_VERIFIED")!;
-    const db = run(db0, "p-stu-010", { type: "movement.confirmReturn", requestId: outside.id, expectedVersion: outside.version });
+    const db = run(db0, "p-stu-010", { type: "movement.confirmReturn", requestId: outside.id, expectedVersion: outside.version, location: kvrFix() });
     const r = req(db, outside.id);
     expect(r.state).toBe("RETURN_PENDING");
     expect(r.returnConfirmedAt).toBe(NOW.toISOString());
@@ -276,7 +287,7 @@ describe("cancel and movement verification (CM-10..CM-16)", () => {
     expect(db.notifications.some((n) => n.type === "return_confirmed" && n.recipientProfileId === "p-warden-1")).toBe(true);
 
     const overdue = db.requests.find((r) => r.studentId === "stu-012" && r.state === "OVERDUE")!;
-    const db2 = run(db, "p-stu-012", { type: "movement.confirmReturn", requestId: overdue.id, expectedVersion: overdue.version });
+    const db2 = run(db, "p-stu-012", { type: "movement.confirmReturn", requestId: overdue.id, expectedVersion: overdue.version, location: kvrFix() });
     const lateEv = db2.events.find((e) => e.requestId === overdue.id && e.type === "RETURN_CONFIRMED")!;
     expect(lateEv.metadata.lateReturn).toBe(true);
     expect(req(db2, overdue.id).state).toBe("RETURN_PENDING");
@@ -303,8 +314,16 @@ describe("cancel and movement verification (CM-10..CM-16)", () => {
     expect(db.notifications.some((n) => n.type === "return_verified" && n.recipientProfileId === `p-${rp.studentId}`)).toBe(true);
 
     const outside = db0.requests.find((r) => r.studentId === "stu-011" && r.state === "EXIT_VERIFIED")!;
-    const db2 = run(db0, "p-warden-1", { type: "movement.verifyReturn", requestId: outside.id, expectedVersion: outside.version });
+    expectCode(() => run(db0, "p-warden-1", { type: "movement.verifyReturn", requestId: outside.id, expectedVersion: outside.version }), "REASON_REQUIRED");
+    const db2 = run(db0, "p-warden-1", {
+      type: "movement.verifyReturn",
+      requestId: outside.id,
+      expectedVersion: outside.version,
+      method: "manual_override",
+      reason: "Student was verified at the gate register after app issue",
+    });
     expect(req(db2, outside.id).state).toBe("RETURNED");
+    expect(req(db2, outside.id).returnEvidence?.method).toBe("manual_override");
   });
 
   it("CM-14 double verify return with stale version raises VERSION_CONFLICT and creates one event only", () => {
@@ -346,7 +365,7 @@ describe("cancel and movement verification (CM-10..CM-16)", () => {
   it("CM-16 overdue → confirm → verify keeps overdueFlaggedAt and marks lateReturn", () => {
     const db0 = fresh();
     const overdue = db0.requests.find((r) => r.studentId === "stu-012" && r.state === "OVERDUE")!;
-    const db1 = run(db0, "p-stu-012", { type: "movement.confirmReturn", requestId: overdue.id, expectedVersion: overdue.version });
+    const db1 = run(db0, "p-stu-012", { type: "movement.confirmReturn", requestId: overdue.id, expectedVersion: overdue.version, location: kvrFix() });
     const r1 = req(db1, overdue.id);
     const db2 = run(db1, "p-warden-1", { type: "movement.verifyReturn", requestId: overdue.id, expectedVersion: r1.version });
     const r2 = req(db2, overdue.id);
@@ -493,7 +512,8 @@ describe("corrections, admin and notifications (CM-17..CM-24)", () => {
     const p = pendingOf(db, "stu-004");
     db = run(db, "p-warden-1", { type: "request.approve", requestId: p.id, expectedVersion: p.version });
     db = run(db, "p-warden-1", { type: "movement.verifyExit", requestId: p.id, expectedVersion: req(db, p.id).version }, new Date(NOW.getTime() + 60000));
-    db = run(db, "p-stu-004", { type: "movement.confirmReturn", requestId: p.id, expectedVersion: req(db, p.id).version }, new Date(NOW.getTime() + 120000));
+    const t120 = new Date(NOW.getTime() + 120000);
+    db = run(db, "p-stu-004", { type: "movement.confirmReturn", requestId: p.id, expectedVersion: req(db, p.id).version, location: kvrFix(t120) }, t120);
     db = run(db, "p-warden-1", { type: "movement.verifyReturn", requestId: p.id, expectedVersion: req(db, p.id).version }, new Date(NOW.getTime() + 180000));
     db = run(db, "p-owner", { type: "admin.updateSettings", patch: { graceMinutes: 25 } });
     expect(db.events.length).toBeGreaterThan(db0.events.length);
