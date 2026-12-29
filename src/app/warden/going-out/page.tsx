@@ -55,7 +55,7 @@ function GoingOutContent() {
       >
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex items-start gap-3">
-            <Avatar name={view.studentName} size="md" />
+            <Avatar name={view.studentName} src={view.profile?.avatarUrl} size="md" />
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-bold leading-tight text-foreground sm:text-xl">{view.studentName}</h3>
               <p className="mt-0.5 text-sm text-muted-foreground">
@@ -89,6 +89,11 @@ function GoingOutContent() {
               </dt>
               <dd className="mt-0.5 font-semibold leading-snug text-foreground">
                 {t(`reason.${r.reasonCategory}`)}
+                {r.academicSubcategory ? (
+                  <Badge tone="info" className="ml-1.5 align-middle" data-testid={`subcategory-${r.id}`}>
+                    {t(`subcategory.${r.academicSubcategory}` as Parameters<typeof t>[0])}
+                  </Badge>
+                ) : null}
                 {!r.isEmergency ? <span className="block text-sm font-normal text-muted-foreground">{r.reasonText}</span> : null}
               </dd>
             </div>

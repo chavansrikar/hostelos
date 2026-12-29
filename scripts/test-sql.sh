@@ -6,8 +6,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MIGRATIONS_DIR="$ROOT_DIR/supabase/migrations"
-TESTS_DIR="$ROOT_DIR/supabase/tests"
+MIGRATIONS_DIR="$ROOT_DIR/db/migrations"
+TESTS_DIR="$ROOT_DIR/db/tests"
 
 CONTAINER_NAME=""
 DOCKER_PORT=""
@@ -134,10 +134,28 @@ fi
 if [ "$setup_failed" -eq 0 ]; then
   run_step "0004_geofence_emergency.sql" "$MIGRATIONS_DIR/0004_geofence_emergency.sql" || setup_failed=1
 fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0005_platform.sql" "$MIGRATIONS_DIR/0005_platform.sql" || setup_failed=1
+fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0006_rpc_parity.sql" "$MIGRATIONS_DIR/0006_rpc_parity.sql" || setup_failed=1
+fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0007_correction_keys.sql" "$MIGRATIONS_DIR/0007_correction_keys.sql" || setup_failed=1
+fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0008_monitor_role.sql" "$MIGRATIONS_DIR/0008_monitor_role.sql" || setup_failed=1
+fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0009_profile_avatar.sql" "$MIGRATIONS_DIR/0009_profile_avatar.sql" || setup_failed=1
+fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0010_issue_reports.sql" "$MIGRATIONS_DIR/0010_issue_reports.sql" || setup_failed=1
+fi
 
 if [ "$setup_failed" -eq 0 ]; then
   echo "== Running SQL assertion suites =="
-  for t in 01_schema.sql 02_workflow.sql 03_rls_isolation.sql 04_concurrency_authz.sql 05_append_only_audit.sql 06_corrections.sql 07_geofence_emergency.sql; do
+  for t in 01_schema.sql 02_workflow.sql 03_rls_isolation.sql 04_concurrency_authz.sql 05_append_only_audit.sql 06_corrections.sql 07_geofence_emergency.sql 08_profile_avatar.sql 09_issue_reports.sql; do
     # Each suite is independent; RLS/assertion failures must not stop later suites from reporting.
     run_step "$t" "$TESTS_DIR/$t" || true
   done

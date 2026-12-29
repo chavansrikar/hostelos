@@ -21,6 +21,8 @@ interface WardenFormState {
   employeeId: string;
   hostelIds: string[];
   trainingCompleted: boolean;
+  /** hostelId → comma-separated floor/block labels */
+  responsibilities: Record<string, string>;
 }
 
 export default function OwnerWardensPage() {
@@ -35,7 +37,7 @@ export default function OwnerWardensPage() {
   const rows = wardensWithWorkload(db, now);
 
   const openCreate = () => {
-    setForm({ id: null, fullName: "", email: "", employeeId: "", hostelIds: [], trainingCompleted: false });
+    setForm({ id: null, fullName: "", email: "", employeeId: "", hostelIds: [], trainingCompleted: false, responsibilities: {} });
     setFormError(null);
   };
 
@@ -47,6 +49,9 @@ export default function OwnerWardensPage() {
       employeeId: row.warden.employeeId,
       hostelIds: [...row.warden.hostelIds],
       trainingCompleted: row.warden.trainingCompleted,
+      responsibilities: Object.fromEntries(
+        (row.warden.responsibilities ?? []).map((r) => [r.hostelId, r.floors.join(", ")]),
+      ),
     });
     setFormError(null);
   };
@@ -65,6 +70,16 @@ export default function OwnerWardensPage() {
     e.preventDefault();
     if (!form) return;
     setFormError(null);
+    const responsibilities = Object.entries(form.responsibilities)
+      .filter(([hostelId]) => form.hostelIds.includes(hostelId))
+      .map(([hostelId, value]) => ({
+        hostelId,
+        floors: value
+          .split(",")
+          .map((f) => f.trim())
+          .filter(Boolean),
+      }))
+      .filter((r) => r.floors.length > 0);
     let result;
     if (form.id) {
       result = perform(
@@ -76,6 +91,7 @@ export default function OwnerWardensPage() {
             ...(form.employeeId.trim() ? { employeeId: form.employeeId.trim() } : {}),
             hostelIds: form.hostelIds,
             trainingCompleted: form.trainingCompleted,
+            responsibilities,
           },
         },
         { success: t("owner.wardens.updated"), suppressError: true },
@@ -188,6 +204,41 @@ export default function OwnerWardensPage() {
                     {t("owner.wardens.outsideCount", { count: row.outside })} ·{" "}
                     {t("owner.wardens.verifiedTodayCount", { count: row.verifiedToday })}
                   </p>
+                  <div className="rounded-xl border border-border bg-surface-2/50 p-2.5" data-testid={`warden-performance-${w.id}`}>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {t("owner.wardens.performance")}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-foreground">
+                      {t("owner.wardens.workloadLine", {
+                        pending: row.pending,
+                        unresolved: row.unresolved,
+                        avg: row.avgResponseMinutes,
+                        decisions: row.decisions30d,
+                        emergencies: row.openEmergencies,
+                      })}
+                    </p>
+                  </div>
+                  <div data-testid={`warden-floors-${w.id}`}>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {t("owner.wardens.responsibilities")}
+                    </p>
+                    {row.floorResponsibilities.length > 0 ? (
+                      <ul className="mt-1 space-y-1">
+                        {row.floorResponsibilities.map((resp) => (
+                          <li key={resp.hostelName} className="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span className="font-medium text-foreground">{resp.hostelName}:</span>
+                            {resp.floors.map((floor) => (
+                              <Badge key={floor} tone="info">
+                                {floor}
+                              </Badge>
+                            ))}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-xs text-muted-foreground">{t("owner.wardens.floorsNone")}</p>
+                    )}
+                  </div>
                   {!active ? <p className="text-xs font-medium text-danger">{t("owner.wardens.inactive")}</p> : null}
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     <Button type="button" variant="secondary" size="sm" data-testid={`warden-edit-${w.id}`} onClick={() => openEdit(row)}>
@@ -287,6 +338,42 @@ export default function OwnerWardensPage() {
                 ))}
               </div>
             </fieldset>
+            {form.id ? (
+              <fieldset className="rounded-xl border border-border p-3">
+                <legend className="px-1 text-sm font-semibold text-foreground">
+                  {t("owner.wardens.responsibilities")}
+                </legend>
+                <p className="mb-2 text-xs leading-relaxed text-muted-foreground">
+                  {t("owner.wardens.responsibilitiesHint")}
+                </p>
+                {form.hostelIds.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">{t("owner.wardens.noHostels")}</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {form.hostelIds.map((hostelId) => {
+                      const h = db.hostels.find((x) => x.id === hostelId);
+                      return (
+                        <TextField
+                          key={hostelId}
+                          id={`warden-floors-${hostelId}`}
+                          label={t("owner.wardens.floorsFor", { hostel: h?.name ?? hostelId })}
+                          value={form.responsibilities[hostelId] ?? ""}
+                          placeholder="Ground floor, 1st floor"
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              responsibilities: { ...form.responsibilities, [hostelId]: e.target.value },
+                            })
+                          }
+                          maxLength={300}
+                          data-testid={`warden-floors-input-${hostelId}`}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </fieldset>
+            ) : null}
             {form.id ? (
               <Switch
                 id="warden-training"

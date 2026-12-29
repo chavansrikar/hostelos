@@ -1,25 +1,38 @@
 import { NextResponse } from "next/server";
+import { hasDatabase, withServiceDb } from "@/lib/db/client";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 /**
  * Liveness/readiness probe used by CI smoke checks and deployment verification.
  * Deliberately exposes no secrets — only backend mode and configuration presence.
  */
-export function GET() {
-  const backend = process.env.NEXT_PUBLIC_DATA_BACKEND === "supabase" ? "supabase" : "demo";
-  const supabaseConfigured = Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  );
+export async function GET() {
+  const neonMode = process.env.NEXT_PUBLIC_DATA_BACKEND === "neon";
+  const backend = neonMode ? "neon" : "demo";
+  let databaseOk = false;
+  if (neonMode && hasDatabase()) {
+    try {
+      await withServiceDb((client) => client.query("select 1"));
+      databaseOk = true;
+    } catch {
+      databaseOk = false;
+    }
+  }
+  const backendReady = backend === "demo" || databaseOk;
   return NextResponse.json(
     {
-      status: "ok",
+      status: backendReady ? "ok" : "degraded",
       service: "hostelos",
-      version: "0.1.0",
+      version: "0.2.0",
       backend,
-      backendReady: backend === "demo" || supabaseConfigured,
+      backendReady,
+      database: hasDatabase() ? "configured" : "missing",
+      demoData: true,
+      integrationApi: Boolean(process.env.INTEGRATION_API_KEYS),
       timestamp: new Date().toISOString(),
     },
-    { headers: { "Cache-Control": "no-store" } },
+    { status: backendReady ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

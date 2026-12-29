@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BookOpen, Building2, LogOut, MonitorSmartphone } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { PreferencesPanel } from "@/components/shared/preferences";
+import { ProfilePhotoCard } from "@/components/shared/profile-photo";
 import { EasyPageHeader } from "@/components/shared/shell";
 import { TutorialDialog, type TutorialKind } from "@/components/shared/tutorial-dialog";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,12 @@ export default function WardenSettingsPage() {
   return (
     <div>
       <EasyPageHeader title={t("warden.settings.title")} subtitle={t("warden.settings.subtitle")} />
+
+      <Card className="mb-5">
+        <CardContent>
+          <ProfilePhotoCard testId="profile-photo" />
+        </CardContent>
+      </Card>
 
       <Card className="mb-5">
         <CardHeader>

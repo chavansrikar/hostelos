@@ -6,8 +6,9 @@
  *   SMOKE_BASE_URL=http://localhost:3100 node scripts/smoke.mjs
  *
  * Signs in through the demo accounts on /login, walks every primary page for
- * all three roles, and drives one full request lifecycle
- * (submit → approve → verify exit → confirm return → verify return).
+ * owner, warden, student and read-only monitor, and drives one full request
+ * lifecycle (submit → approve → verify exit → geofence-confirmed return →
+ * verify return).
  * Exits non-zero on any failure. Requires Playwright Chromium to be installed.
  */
 import fs from "node:fs";
@@ -74,9 +75,13 @@ async function signInDemo(page, key) {
   const button = page.getByTestId(`demo-account-${key}`);
   await button.waitFor({ state: "visible", timeout: 10000 });
   for (let attempt = 0; attempt < 4; attempt++) {
-    await button.click();
+    // Only click while the card is enabled: a slow (cold) Neon login disables
+    // the buttons while the request is in flight.
+    if (await button.isEnabled().catch(() => false)) {
+      await button.click({ timeout: 5000 }).catch(() => {});
+    }
     try {
-      await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 4000 });
+      await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 10000 });
       break;
     } catch {
       if (attempt === 3) throw new Error(`sign-in as ${key} did not leave /login`);
@@ -84,6 +89,21 @@ async function signInDemo(page, key) {
     }
   }
   await page.waitForLoadState("networkidle").catch(() => {});
+}
+
+/** Wait until the optimistic command queue has been persisted to the backend. */
+async function waitSynced(page, timeout = 30000) {
+  // Give React a tick to paint the pending state after a mutation, then wait
+  // for the queue to drain (the indicator is hidden from view when idle).
+  await page.waitForTimeout(120);
+  await page.waitForFunction(
+    () => {
+      const els = Array.from(document.querySelectorAll('[data-testid="sync-state"]'));
+      return els.length > 0 && els.every((el) => el.getAttribute("data-pending") === "0");
+    },
+    null,
+    { timeout },
+  );
 }
 
 async function visit(page, path, readyTestId) {
@@ -114,7 +134,12 @@ function findChromium() {
 
 const executablePath = findChromium();
 const browser = await chromium.launch({ headless: !headed, ...(executablePath ? { executablePath } : {}) });
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const context = await browser.newContext({
+  viewport: { width: 1280, height: 900 },
+  // Geofenced return confirmation: the seeded Kaveri Boys Hostel geofence centre.
+  permissions: ["geolocation"],
+  geolocation: { latitude: 16.3067, longitude: 80.4365, accuracy: 8 },
+});
 const page = await context.newPage();
 const pageErrors = [];
 const consoleErrors = [];
@@ -130,13 +155,11 @@ page.on("console", (m) => {
 page.setDefaultTimeout(12000);
 
 // ── 0. Public pages + health ────────────────────────────────────────────────
-await step("health endpoint ok (backend demo)", async () => {
+await step("health endpoint ok (backend ready)", async () => {
   const resp = await page.request.get(`${base}/api/health`);
   const json = await resp.json();
   if (!resp.ok() || json.status !== "ok" || !json.backendReady) throw new Error(JSON.stringify(json));
-  if (json.backend === "demo") {
-    // demo backend is fine — provenance visible on pages
-  }
+  if (!["demo", "neon"].includes(json.backend)) throw new Error(`unexpected backend: ${json.backend}`);
 });
 
 await step("landing renders with DEMO DATA pill", async () => {
@@ -189,12 +212,47 @@ await step("owner movement ?filter=overdue shows overdue tab", async () => {
   }
 });
 
+// ── 1b. Read-only monitor (semi-admin) ─────────────────────────────────────
+await step("monitor signs in and sees read-only cross-hostel overview", async () => {
+  await signOut(page);
+  await signInDemo(page, "monitor");
+  if (!new URL(page.url()).pathname.startsWith("/monitor")) throw new Error(`landed on ${page.url()}`);
+  await expectVisible(page, "monitor-page");
+  await expectVisible(page, "monitor-readonly-notice");
+  await expectVisible(page, "monitor-hostels");
+  await expectVisible(page, "monitor-audit");
+  const body = await page.locator("body").innerText();
+  for (const hostel of ["Kaveri Boys Hostel", "Godavari Boys Hostel", "Krishna Girls Hostel"]) {
+    if (!body.includes(hostel)) throw new Error(`monitor overview missing ${hostel}`);
+  }
+  // No write controls: monitor nav should not expose management routes.
+  const writeLinks = await page.locator('a[href^="/owner"], a[href^="/warden"], a[href^="/student"]').count();
+  if (writeLinks > 0) throw new Error(`monitor shell exposes ${writeLinks} write-role links`);
+});
+
 // ── 2. Student lifecycle half 1: submit ────────────────────────────────────
 let requestId = "";
 await step("student signs in and submits a request", async () => {
   await signOut(page);
   await signInDemo(page, "student");
   if (!new URL(page.url()).pathname.startsWith("/student")) throw new Error(`landed on ${page.url()}`);
+  // Self-heal: a previous interrupted run may have left an active request that
+  // blocks new submissions. Cancel it first (the app allows the owner student
+  // to cancel DRAFT / PENDING / NEEDS_CLARIFICATION / APPROVED requests).
+  await visit(page, "/student", "student-home");
+  const activeLink = page.getByTestId("home-view-active");
+  if ((await activeLink.count()) > 0) {
+    await activeLink.first().click();
+    await expectVisible(page, "student-request-detail");
+    const cancelBtn = page.getByTestId("student-detail-cancel");
+    if ((await cancelBtn.count()) > 0) {
+      await cancelBtn.first().click();
+      await expectVisible(page, "confirm-dialog");
+      await page.getByTestId("confirm-action").click();
+      await expectVisible(page, "detail-status-CANCELLED");
+      await waitSynced(page);
+    }
+  }
   await visit(page, "/student/new", "student-new-page");
   await page.getByTestId("input-destination").fill("City Central Library");
   await page.getByTestId("input-reason-text").fill("Group study session for end semester project");
@@ -205,6 +263,8 @@ await step("student signs in and submits a request", async () => {
   requestId = new URL(page.url()).pathname.split("/").filter(Boolean).pop() || "";
   await expectVisible(page, "student-request-detail");
   if (!requestId) throw new Error("no request id in URL");
+  // Make sure the server accepted the request before switching accounts.
+  await waitSynced(page);
 });
 
 // ── 3. Warden half 1: approve + verify exit ────────────────────────────────
@@ -222,6 +282,7 @@ await step("warden approves and verifies exit", async () => {
   await page.getByTestId(`verify-exit-${requestId}`).click();
   await expectVisible(page, "confirm-dialog");
   await page.getByTestId("confirm-action").click();
+  await waitSynced(page);
   // after verifying exit the request leaves "ready to leave" and shows in outside/coming back
   await visit(page, "/warden/outside", null);
   const body = await page.locator("body").innerText();
@@ -237,6 +298,7 @@ await step("warden switches to Advanced mode and browses pages", async () => {
   await visit(page, "/warden/settings", "switch-mode");
   await page.getByTestId("switch-mode").click();
   await page.waitForURL(/\/warden\/overview/, { timeout: 10000 });
+  await waitSynced(page);
   await expectVisible(page, "warden-overview-page").catch(async () => {
     await page.locator("main").waitFor({ state: "visible" });
   });
@@ -247,6 +309,7 @@ await step("warden switches to Advanced mode and browses pages", async () => {
   await visit(page, "/warden/settings", "switch-mode");
   await page.getByTestId("switch-mode").click();
   await page.waitForURL((u) => u.pathname === "/warden", { timeout: 10000 });
+  await waitSynced(page);
 });
 
 // ── 5. Student confirms return ─────────────────────────────────────────────
@@ -256,9 +319,14 @@ await step("student confirms return from request detail", async () => {
   await visit(page, `/student/requests/${requestId}`, "student-request-detail");
   await expectVisible(page, "student-detail-confirm-return");
   await page.getByTestId("student-detail-confirm-return").click();
+  // Geofence configured: in-range GPS fix shows the welcome card with a confirm CTA.
+  await expectVisible(page, "student-return-welcome", 12000);
+  await expectVisible(page, "student-return-confirm");
+  await page.getByTestId("student-return-confirm").click();
   await expectVisible(page, "confirm-dialog");
   await page.getByTestId("confirm-action").click();
   await expectVisible(page, "detail-status-RETURN_PENDING");
+  await waitSynced(page);
 });
 
 // ── 6. Warden verifies return ──────────────────────────────────────────────
@@ -271,7 +339,7 @@ await step("warden verifies return → RETURNED", async () => {
   await page.getByTestId(`verify-return-${requestId}`).click();
   await expectVisible(page, "confirm-dialog");
   await page.getByTestId("confirm-action").click();
-  await page.waitForTimeout(600);
+  await waitSynced(page);
   const body = await page.locator("body").innerText();
   if (!/Returned|తిరిగి|वापस/i.test(body) && body.includes(`verify-return-${requestId}`)) {
     // button should be gone after verification

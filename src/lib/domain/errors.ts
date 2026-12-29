@@ -30,11 +30,13 @@ export class DomainError extends Error {
 
 export function isDomainError(error: unknown): error is DomainError {
   return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    "message" in error &&
-    typeof (error as { code: unknown }).code === "string"
+    error instanceof DomainError ||
+    (typeof error === "object" &&
+      error !== null &&
+      (error as { name?: unknown }).name === "DomainError" &&
+      "code" in error &&
+      "message" in error &&
+      typeof (error as { code: unknown }).code === "string")
   );
 }
 

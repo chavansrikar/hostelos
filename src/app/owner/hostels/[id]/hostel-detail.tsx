@@ -1,12 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BedDouble, Building2, DoorOpen, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, BedDouble, Building2, DoorOpen, LocateFixed, ShieldCheck, Users } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState, PageHeader, StatCard } from "@/components/ui/misc";
+import { SelectField, TextField } from "@/components/ui/form";
+import { Alert, EmptyState, PageHeader, StatCard } from "@/components/ui/misc";
+import type { Hostel, ManualVerificationPolicy } from "@/lib/domain/types";
+import { DEFAULT_ACCURACY_THRESHOLD_M, DEFAULT_FRESHNESS_THRESHOLD_S, DEFAULT_GEOFENCE_RADIUS_M, geofenceConfigOf } from "@/lib/domain/geofence";
 import { Table, TableWrap, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { getHostelSummaries } from "@/lib/domain/analytics";
 import { hostelDetail } from "@/lib/data/queries";
@@ -97,6 +101,8 @@ export default function HostelDetailClient({ hostelId }: { hostelId: string }) {
         </CardContent>
       </Card>
 
+      <GeofenceCard hostel={h} />
+
       <section aria-labelledby="hostel-buildings-heading">
         <h2 id="hostel-buildings-heading" className="mb-3 text-lg font-semibold text-foreground">
           {t("owner.hostels.buildings")}
@@ -153,5 +159,175 @@ export default function HostelDetailClient({ hostelId }: { hostelId: string }) {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Per-hostel return geofence configuration (validated by admin.updateHostel).
+ * Clearing latitude/longitude disables GPS checks for this hostel and falls
+ * back to the legacy confirm flow.
+ */
+function GeofenceCard({ hostel }: { hostel: Hostel }) {
+  const { t, perform } = useApp();
+  const config = geofenceConfigOf(hostel);
+  const [lat, setLat] = useState(hostel.latitude !== undefined && hostel.latitude !== null ? String(hostel.latitude) : "");
+  const [lng, setLng] = useState(hostel.longitude !== undefined && hostel.longitude !== null ? String(hostel.longitude) : "");
+  const [radius, setRadius] = useState(String(hostel.geofenceRadiusM ?? DEFAULT_GEOFENCE_RADIUS_M));
+  const [accuracy, setAccuracy] = useState(String(hostel.accuracyThresholdM ?? DEFAULT_ACCURACY_THRESHOLD_M));
+  const [freshness, setFreshness] = useState(String(hostel.freshnessThresholdS ?? DEFAULT_FRESHNESS_THRESHOLD_S));
+  const [policy, setPolicy] = useState<ManualVerificationPolicy>(hostel.manualVerificationPolicy ?? "allow_with_reason");
+  const [error, setError] = useState<string | null>(null);
+
+  const parseNum = (value: string): number | null => {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  const save = () => {
+    setError(null);
+    const latNum = parseNum(lat);
+    const lngNum = parseNum(lng);
+    const radiusNum = parseNum(radius);
+    const accuracyNum = parseNum(accuracy);
+    const freshnessNum = parseNum(freshness);
+    if ((lat.trim() !== "" && latNum === null) || (lng.trim() !== "" && lngNum === null) ||
+        (latNum === null) !== (lngNum === null) ||
+        radiusNum === null || accuracyNum === null || freshnessNum === null) {
+      setError(t("owner.geofence.invalid"));
+      return;
+    }
+    const result = perform(
+      {
+        type: "admin.updateHostel",
+        hostelId: hostel.id,
+        patch: {
+          latitude: latNum,
+          longitude: lngNum,
+          geofenceRadiusM: radiusNum,
+          accuracyThresholdM: accuracyNum,
+          freshnessThresholdS: freshnessNum,
+          manualVerificationPolicy: policy,
+        },
+      },
+      { success: t("owner.geofence.saved"), suppressError: true },
+    );
+    if (!result.ok) {
+      setError(t(`error.${result.error.code}` as Parameters<typeof t>[0]));
+    }
+  };
+
+  const clear = () => {
+    setError(null);
+    const result = perform(
+      {
+        type: "admin.updateHostel",
+        hostelId: hostel.id,
+        patch: { latitude: null, longitude: null },
+      },
+      { success: t("owner.geofence.cleared"), suppressError: true },
+    );
+    if (result.ok) {
+      setLat("");
+      setLng("");
+    } else {
+      setError(t(`error.${result.error.code}` as Parameters<typeof t>[0]));
+    }
+  };
+
+  return (
+    <Card data-testid="geofence-card">
+      <CardHeader className="flex-row items-start justify-between gap-3">
+        <div className="min-w-0">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <LocateFixed className="size-4 text-brand" aria-hidden="true" />
+            {t("owner.geofence.title")}
+          </CardTitle>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            {t("owner.geofence.subtitle")}
+          </p>
+        </div>
+        <Badge tone={config ? "success" : "neutral"} data-testid="geofence-status">
+          {config ? t("owner.geofence.configured") : t("owner.geofence.notConfigured")}
+        </Badge>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField
+            id="geofence-lat"
+            label={t("owner.geofence.latitude")}
+            value={lat}
+            onChange={(e) => setLat(e.target.value)}
+            inputMode="decimal"
+            placeholder="16.3067"
+            data-testid="geofence-lat"
+          />
+          <TextField
+            id="geofence-lng"
+            label={t("owner.geofence.longitude")}
+            value={lng}
+            onChange={(e) => setLng(e.target.value)}
+            inputMode="decimal"
+            placeholder="80.4365"
+            data-testid="geofence-lng"
+          />
+          <TextField
+            id="geofence-radius"
+            type="number"
+            min={20}
+            max={5000}
+            label={t("owner.geofence.radius")}
+            value={radius}
+            onChange={(e) => setRadius(e.target.value)}
+            data-testid="geofence-radius"
+          />
+          <TextField
+            id="geofence-accuracy"
+            type="number"
+            min={10}
+            max={2000}
+            label={t("owner.geofence.accuracy")}
+            value={accuracy}
+            onChange={(e) => setAccuracy(e.target.value)}
+            data-testid="geofence-accuracy"
+          />
+          <TextField
+            id="geofence-freshness"
+            type="number"
+            min={30}
+            max={3600}
+            label={t("owner.geofence.freshness")}
+            value={freshness}
+            onChange={(e) => setFreshness(e.target.value)}
+            data-testid="geofence-freshness"
+          />
+          <SelectField
+            id="geofence-policy"
+            label={t("owner.geofence.policy")}
+            value={policy}
+            onChange={(e) => setPolicy(e.target.value as ManualVerificationPolicy)}
+            data-testid="geofence-policy"
+          >
+            <option value="allow_with_reason">{t("owner.geofence.policyAllow")}</option>
+            <option value="gps_only">{t("owner.geofence.policyGpsOnly")}</option>
+          </SelectField>
+        </div>
+        <p className="text-xs text-muted-foreground">{t("owner.geofence.rangeHint")}</p>
+        {error ? (
+          <Alert tone="danger" className="py-2 text-sm" data-testid="geofence-error">
+            {error}
+          </Alert>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="primary" size="md" data-testid="geofence-save" onClick={save}>
+            {t("owner.geofence.save")}
+          </Button>
+          <Button type="button" variant="secondary" size="md" data-testid="geofence-clear" onClick={clear}>
+            {t("owner.geofence.clear")}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

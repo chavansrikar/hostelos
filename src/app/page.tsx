@@ -4,10 +4,12 @@ import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
+  Bug,
   Building2,
   CheckCircle2,
   Clock,
   DoorOpen,
+  ExternalLink,
   Languages,
   LifeBuoy,
   LogOut,
@@ -23,6 +25,7 @@ import { LanguageButtons } from "@/components/shared/language";
 import { LogoMark } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { GITHUB_ISSUES_URL } from "@/lib/issues/types";
 
 export default function LandingPage() {
   const { t } = useApp();
@@ -197,9 +200,29 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t border-border bg-surface">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-2 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6">
           <p>{t("landing.footer")}</p>
-          <p className="font-semibold uppercase tracking-wide text-warning">{t("app.demoPill")}</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/report"
+              data-testid="footer-report-link"
+              className="focus-ring inline-flex items-center gap-1.5 rounded-md font-semibold text-brand hover:underline"
+            >
+              <Bug className="size-4" aria-hidden="true" />
+              {t("issues.footerReport")}
+            </Link>
+            <a
+              href={GITHUB_ISSUES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="footer-github-link"
+              className="focus-ring inline-flex items-center gap-1.5 rounded-md font-semibold text-brand hover:underline"
+            >
+              {t("issues.footerGithub")}
+              <ExternalLink className="size-3.5" aria-hidden="true" />
+            </a>
+            <p className="font-semibold uppercase tracking-wide text-warning">{t("app.demoPill")}</p>
+          </div>
         </div>
       </footer>
     </div>

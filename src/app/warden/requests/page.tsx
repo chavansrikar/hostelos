@@ -154,6 +154,11 @@ function WardenRequestsContent() {
                     </TD>
                     <TD>
                       <ReasonBadge category={r.reasonCategory} />
+                      {r.academicSubcategory ? (
+                        <Badge tone="info" className="ml-1.5">
+                          {t(`subcategory.${r.academicSubcategory}` as Parameters<typeof t>[0])}
+                        </Badge>
+                      ) : null}
                     </TD>
                     <TD className="whitespace-nowrap">{formatSmartDateTime(r.expectedReturnAt, now, tz, lang)}</TD>
                     <TD>
@@ -194,6 +199,11 @@ function WardenRequestsContent() {
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge state={selected.request.state} />
               <ReasonBadge category={selected.request.reasonCategory} />
+              {selected.request.academicSubcategory ? (
+                <Badge tone="info" data-testid="request-subcategory">
+                  {t(`subcategory.${selected.request.academicSubcategory}` as Parameters<typeof t>[0])}
+                </Badge>
+              ) : null}
               {selected.request.isEmergency ? (
                 <Badge tone="danger" className="uppercase">
                   {t("warden.goingOut.emergency")}

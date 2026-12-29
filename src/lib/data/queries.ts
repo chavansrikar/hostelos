@@ -79,7 +79,7 @@ export function requestsForProfile(db: DemoDb, profileId: string | null): ExitRe
   if (!profileId) return [];
   const profile = db.profiles.find((p) => p.id === profileId);
   if (!profile || profile.status !== "active") return [];
-  if (profile.role === "super_admin") return [...db.requests];
+  if (profile.role === "super_admin" || profile.role === "monitor") return [...db.requests];
   if (profile.role === "warden") {
     const warden = wardenByProfileId(db, profileId);
     if (!warden || warden.status !== "active") return [];
@@ -188,7 +188,7 @@ export function announcementsForProfile(db: DemoDb, profileId: string | null): D
   if (!profileId) return [];
   const profile = db.profiles.find((p) => p.id === profileId);
   if (!profile) return [];
-  if (profile.role === "super_admin") return db.announcements;
+  if (profile.role === "super_admin" || profile.role === "monitor") return db.announcements;
   let hostelIds: string[] = [];
   if (profile.role === "warden") hostelIds = wardenByProfileId(db, profileId)?.hostelIds ?? [];
   else {
@@ -206,7 +206,7 @@ export function correctionsForProfile(db: DemoDb, profileId: string | null): Cor
   const profile = db.profiles.find((p) => p.id === profileId);
   if (!profile) return [];
   const sorted = [...db.corrections].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  if (profile.role === "super_admin") return sorted;
+  if (profile.role === "super_admin" || profile.role === "monitor") return sorted;
   if (profile.role === "warden") {
     const warden = wardenByProfileId(db, profileId);
     const set = new Set(warden?.hostelIds ?? []);
@@ -309,6 +309,7 @@ export function wardensWithWorkload(db: DemoDb, now: Date): WardenWorkload[] {
 
 export interface EmergencyView {
   emergency: EmergencyEvent;
+  profile: Profile | null;
   studentName: string;
   rollNo: string;
   roomNumber: string;
@@ -324,6 +325,7 @@ export function enrichEmergency(db: DemoDb, emergency: EmergencyEvent): Emergenc
   const hostel = db.hostels.find((h) => h.id === emergency.hostelId) ?? null;
   return {
     emergency,
+    profile,
     studentName: profile?.fullName ?? "Student",
     rollNo: student?.rollNo ?? "—",
     roomNumber: room?.number ?? "Unassigned",
@@ -339,7 +341,7 @@ export function emergencyEventsForProfile(db: DemoDb, profileId: string | null):
   const profile = db.profiles.find((p) => p.id === profileId);
   if (!profile || profile.status !== "active") return [];
   let list: EmergencyEvent[];
-  if (profile.role === "super_admin") {
+  if (profile.role === "super_admin" || profile.role === "monitor") {
     list = [...(db.emergencyEvents ?? [])];
   } else if (profile.role === "warden") {
     const warden = wardenByProfileId(db, profileId);

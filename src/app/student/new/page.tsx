@@ -14,8 +14,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChipGroup, TextAreaField, TextField } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
 import { activeRequestOfStudent, studentByProfileId } from "@/lib/data/queries";
-import type { ExitRequest, ReasonCategory } from "@/lib/domain/types";
-import { REASON_CATEGORIES } from "@/lib/domain/types";
+import type { AcademicSubcategory, ExitRequest, ReasonCategory } from "@/lib/domain/types";
+import { ACADEMIC_CATEGORIES, ACADEMIC_SUBCATEGORIES, REASON_CATEGORIES } from "@/lib/domain/types";
 import type { DraftInput, ExitRequestInput } from "@/lib/domain/validation";
 import {
   addDaysToDateKey,
@@ -47,6 +47,7 @@ export default function StudentNewRequestPage() {
   }, [db, student, sourceId]);
 
   const [reasonCategory, setReasonCategory] = useState<ReasonCategory | "">("");
+  const [academicSubcategory, setAcademicSubcategory] = useState<AcademicSubcategory | "">("");
   const [destination, setDestination] = useState("");
   const [reasonText, setReasonText] = useState("");
   const [date, setDate] = useState("");
@@ -66,6 +67,7 @@ export default function StudentNewRequestPage() {
     if (!sourceReq || loadedRef.current === sourceReq.id) return;
     loadedRef.current = sourceReq.id;
     setReasonCategory(sourceReq.reasonCategory);
+    setAcademicSubcategory(sourceReq.academicSubcategory ?? "");
     setDestination(sourceReq.destination);
     setReasonText(sourceReq.reasonText);
     setNotes(sourceReq.notes);
@@ -180,6 +182,8 @@ export default function StudentNewRequestPage() {
     const next: Record<string, boolean> = {};
     if (!destination.trim()) next.destination = true;
     if (!reasonCategory) next.reason = true;
+    const isAcademic = !!reasonCategory && ACADEMIC_CATEGORIES.includes(reasonCategory);
+    if (isAcademic && !academicSubcategory) next.academicSubcategory = true;
     if (reasonText.trim().length < 3) next.reasonText = true;
     const returnAt = zonedDateTimeToUtc(date, time, tz);
     if (!returnAt) {
@@ -195,6 +199,7 @@ export default function StudentNewRequestPage() {
     return {
       destination: destination.trim(),
       reasonCategory,
+      academicSubcategory: isAcademic ? academicSubcategory || null : null,
       reasonText: reasonText.trim(),
       expectedReturnAt: returnAt.toISOString(),
       notes: notes.trim(),
@@ -236,9 +241,11 @@ export default function StudentNewRequestPage() {
   const onSaveDraft = () => {
     setFormError(null);
     const returnAt = zonedDateTimeToUtc(date, time, tz);
+    const isAcademic = !!reasonCategory && ACADEMIC_CATEGORIES.includes(reasonCategory);
     const draft: DraftInput = {
       destination: destination.trim() || undefined,
       reasonCategory: reasonCategory || undefined,
+      academicSubcategory: isAcademic && academicSubcategory ? academicSubcategory : null,
       reasonText: reasonText.trim() || undefined,
       expectedReturnAt: returnAt ? returnAt.toISOString() : undefined,
       notes: notes.trim(),
@@ -289,6 +296,10 @@ export default function StudentNewRequestPage() {
             value={reasonCategory || null}
             onChange={(value) => {
               setReasonCategory(value);
+              if (!ACADEMIC_CATEGORIES.includes(value)) {
+                setAcademicSubcategory("");
+                clearError("academicSubcategory");
+              }
               clearError("reason");
             }}
             columns={3}
@@ -305,6 +316,35 @@ export default function StudentNewRequestPage() {
           ) : null}
         </CardContent>
       </Card>
+
+      {reasonCategory && ACADEMIC_CATEGORIES.includes(reasonCategory) ? (
+        <Card data-testid="academic-subcategory-card">
+          <CardHeader>
+            <CardTitle className="text-base">{t("student.new.academicSubcategory")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1.5">
+            <ChipGroup<AcademicSubcategory>
+              ariaLabel={t("student.new.academicSubcategory")}
+              value={academicSubcategory || null}
+              onChange={(value) => {
+                setAcademicSubcategory(value);
+                clearError("academicSubcategory");
+              }}
+              columns={3}
+              testIdPrefix="academic-subcategory"
+              options={ACADEMIC_SUBCATEGORIES.map((s) => ({
+                value: s,
+                label: t(`subcategory.${s}`),
+              }))}
+            />
+            {errors.academicSubcategory ? (
+              <p className="text-sm font-medium text-danger" role="alert">
+                {t("student.new.chooseSubcategory")}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardContent className="space-y-4 p-4">

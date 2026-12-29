@@ -14,7 +14,7 @@ permission to leave for a medical appointment.
    Kaveri Boys Hostel" and a large **Request Exit** button.
 2. Taps **Request Exit** → new request screen (bottom sheet / page).
 3. Picks reason category **Medical** (icon chip).
-4. Dictates "City care clinic, Kothapet" with the microphone (Telugu or
+4. Dictates "City Care Hospital, Uppal" with the microphone (Telugu or
    English); transcript appears as editable text (or he types it if
    unsupported/denied).
 5. Sets expected return: date today, time 8:30 PM (or taps quick chip

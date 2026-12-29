@@ -48,7 +48,7 @@ function ComingBackContent() {
       <Card key={r.id} data-testid={`return-outside-card-${r.id}`} className={cn(late && "border-danger/50 bg-danger-50/30")}>
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex items-start gap-3">
-            <Avatar name={view.studentName} />
+            <Avatar name={view.studentName} src={view.profile?.avatarUrl} />
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-bold leading-tight text-foreground">{view.studentName}</h3>
               <p className="mt-0.5 text-sm text-muted-foreground">
@@ -74,6 +74,14 @@ function ComingBackContent() {
             </p>
             {late ? <p className="mt-1 text-sm font-semibold text-danger">+{minutesLateLabel(r.expectedReturnAt, now, lang)}</p> : null}
             <p className="mt-1 text-sm text-muted-foreground">{r.destination}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+              <Badge tone="neutral">{t(`reason.${r.reasonCategory}`)}</Badge>
+              {r.academicSubcategory ? (
+                <Badge tone="info" data-testid={`subcategory-${r.id}`}>
+                  {t(`subcategory.${r.academicSubcategory}` as Parameters<typeof t>[0])}
+                </Badge>
+              ) : null}
+            </p>
           </div>
           <div className="space-y-2">
             <ReadAloudButton text={speech} size="easy" className="w-full" testId={`read-aloud-${r.id}`} />
@@ -92,7 +100,7 @@ function ComingBackContent() {
       <Card key={r.id} data-testid={`return-waiting-card-${r.id}`} className="border-warning/40">
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex items-start gap-3">
-            <Avatar name={view.studentName} />
+            <Avatar name={view.studentName} src={view.profile?.avatarUrl} />
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-bold leading-tight text-foreground">{view.studentName}</h3>
               <p className="mt-0.5 text-sm text-muted-foreground">
@@ -111,6 +119,14 @@ function ComingBackContent() {
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               {t("warden.comingBack.expectedAt", { time: formatTime(r.expectedReturnAt, tz, lang) })} · {r.destination}
+            </p>
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+              <Badge tone="neutral">{t(`reason.${r.reasonCategory}`)}</Badge>
+              {r.academicSubcategory ? (
+                <Badge tone="info" data-testid={`subcategory-${r.id}`}>
+                  {t(`subcategory.${r.academicSubcategory}` as Parameters<typeof t>[0])}
+                </Badge>
+              ) : null}
             </p>
           </div>
           <div className="space-y-2">

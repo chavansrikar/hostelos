@@ -7,26 +7,46 @@ export const DEMO_DB_KEY = "hostelos.demo.db.v1";
 export const DEMO_SESSION_KEY = "hostelos.demo.session.v1";
 export const DEMO_PASSWORD = "demo1234";
 
-export type DataBackend = "demo" | "supabase";
+export type DataBackend = "demo" | "neon";
 
 export function configuredBackend(): DataBackend {
-  return process.env.NEXT_PUBLIC_DATA_BACKEND === "supabase" ? "supabase" : "demo";
+  return process.env.NEXT_PUBLIC_DATA_BACKEND === "neon" ? "neon" : "demo";
 }
 
 export interface StoreState {
   ready: boolean;
-  /** True while a remote (Supabase) snapshot is loading. */
+  /** True while a remote snapshot is loading (initial load only; never during commands). */
   syncing: boolean;
+  /** Number of commands queued/in-flight to the server (Neon mode; always 0 for demo). */
+  pending: number;
   db: DemoDb | null;
   session: ClientSession | null;
   backend: DataBackend;
-  /** Set when the Supabase backend failed to load (demo mode never sets this). */
+  /** Set when the Neon backend failed to load (demo mode never sets this). */
   error: string | null;
+}
+
+/** Shared contract implemented by DemoStore (localStorage) and NeonStore (API). */
+export interface DataStore {
+  readonly kind: DataBackend;
+  getSnapshot: () => StoreState;
+  getServerSnapshot: () => StoreState;
+  subscribe: (listener: Listener) => () => void;
+  dispatch: (command: Command, now?: Date) => DemoDb;
+  sweepOverdue: (now?: Date) => DemoDb | null;
+  reset: (now?: Date) => void;
+  signOut: () => void | Promise<void>;
+  signInWithEmail: (email: string, password: string, now?: Date) => ClientSession | Promise<ClientSession>;
+  signInWithProfile?: (profileId: string, now?: Date) => ClientSession | Promise<ClientSession>;
+  refresh?: () => Promise<void>;
+  poll?: () => Promise<void>;
+  onError?: (listener: (error: DomainError) => void) => () => void;
 }
 
 const SERVER_SNAPSHOT: StoreState = {
   ready: false,
   syncing: false,
+  pending: 0,
   db: null,
   session: null,
   backend: "demo",
@@ -72,7 +92,8 @@ export type Listener = () => void;
  * Demo data store: deterministic seed + localStorage persistence + immutable
  * command reducer. Demo data is never sent to a server.
  */
-export class DemoStore {
+export class DemoStore implements DataStore {
+  readonly kind = "demo" as const;
   private state: StoreState = { ...SERVER_SNAPSHOT, backend: "demo" };
   private listeners = new Set<Listener>();
   private hydrated = false;
@@ -133,7 +154,7 @@ export class DemoStore {
       }
     }
     this.persist(db, session);
-    this.state = { ready: true, syncing: false, db, session, backend: "demo", error: null };
+    this.state = { ready: true, syncing: false, pending: 0, db, session, backend: "demo", error: null };
     for (const l of this.listeners) l();
   };
 
@@ -205,23 +226,6 @@ export class DemoStore {
     return next;
   };
 
-  /** Used only by the Supabase backend to publish freshly loaded snapshots. */
-  replaceRemoteState = (db: DemoDb, session: ClientSession | null, error: string | null = null): void => {
-    this.hydrated = true;
-    this.state = {
-      ready: true,
-      syncing: false,
-      db,
-      session,
-      backend: "supabase",
-      error,
-    };
-    for (const l of this.listeners) l();
-  };
-
-  setRemoteError = (error: string | null, syncing = false): void => {
-    this.emit({ error, syncing });
-  };
 }
 
 let singleton: DemoStore | null = null;

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Bell, Building2, CalendarDays, Landmark, Megaphone, Plus, Settings2, Trash2 } from "lucide-react";
 import { useApp } from "@/components/providers";
+import { ProfilePhotoCard } from "@/components/shared/profile-photo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +27,8 @@ interface PolicyForm {
   emergencyRequiresApproval: boolean;
   retentionDays: string;
   approvalSlaMinutes: string;
+  emergencyEscalationMinutes: string;
+  returnReminderLeadMinutes: string;
 }
 
 function institutionFormFrom(inst: { name: string; shortName: string; timezone: string; academicYear: string; address: string }): InstitutionForm {
@@ -45,6 +48,8 @@ function policyFormFrom(settings: Settings): PolicyForm {
     emergencyRequiresApproval: settings.emergencyRequiresApproval,
     retentionDays: String(settings.retentionDays),
     approvalSlaMinutes: String(settings.approvalSlaMinutes),
+    emergencyEscalationMinutes: String(settings.emergencyEscalationMinutes),
+    returnReminderLeadMinutes: String(settings.returnReminderLeadMinutes),
   };
 }
 
@@ -106,6 +111,8 @@ export default function OwnerSettingsPage() {
       emergencyRequiresApproval: policy.emergencyRequiresApproval,
       retentionDays: Number(policy.retentionDays),
       approvalSlaMinutes: Number(policy.approvalSlaMinutes),
+      emergencyEscalationMinutes: Number(policy.emergencyEscalationMinutes),
+      returnReminderLeadMinutes: Number(policy.returnReminderLeadMinutes),
     };
     const res = perform({ type: "admin.updateSettings", patch }, { success: t("owner.settings.saved"), suppressError: true });
     if (res.ok) setPolicy(null);
@@ -168,6 +175,12 @@ export default function OwnerSettingsPage() {
   return (
     <div className="space-y-6" data-testid="owner-settings-page">
       <PageHeader title={t("owner.settings.title")} description={t("owner.settings.subtitle")} />
+
+      <Card>
+        <CardContent>
+          <ProfilePhotoCard testId="profile-photo" />
+        </CardContent>
+      </Card>
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Card>
@@ -286,6 +299,28 @@ export default function OwnerSettingsPage() {
                   value={policy.approvalSlaMinutes}
                   onChange={(e) => setPolicy({ ...policy, approvalSlaMinutes: e.target.value })}
                   data-testid="settings-policy-approvalSlaMinutes"
+                />
+                <TextField
+                  id="settings-policy-emergencyEscalationMinutes"
+                  type="number"
+                  min={1}
+                  max={240}
+                  label={t("owner.settings.escalation")}
+                  required
+                  value={policy.emergencyEscalationMinutes}
+                  onChange={(e) => setPolicy({ ...policy, emergencyEscalationMinutes: e.target.value })}
+                  data-testid="settings-policy-emergencyEscalationMinutes"
+                />
+                <TextField
+                  id="settings-policy-returnReminderLeadMinutes"
+                  type="number"
+                  min={1}
+                  max={240}
+                  label={t("owner.settings.reminderLead")}
+                  required
+                  value={policy.returnReminderLeadMinutes}
+                  onChange={(e) => setPolicy({ ...policy, returnReminderLeadMinutes: e.target.value })}
+                  data-testid="settings-policy-returnReminderLeadMinutes"
                 />
                 <TextField
                   id="settings-policy-retentionDays"

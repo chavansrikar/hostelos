@@ -11,6 +11,7 @@ import {
   DoorOpen,
   FileText,
   LogOut,
+  ShieldAlert,
   TriangleAlert,
   Users,
 } from "lucide-react";
@@ -22,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, StatCard } from "@/components/ui/misc";
 import { computeOverview, getHostelSummaries } from "@/lib/domain/analytics";
-import { wardenByProfileId } from "@/lib/data/queries";
+import { openEmergencyCount, wardenByProfileId } from "@/lib/data/queries";
 
 export default function WardenOverviewPage() {
   return (
@@ -39,6 +40,7 @@ function WardenOverviewContent() {
   const warden = wardenByProfileId(db, profile.id);
   const hostelIds = warden?.hostelIds ?? [];
   const overview = computeOverview(db, now, { hostelIds });
+  const openEmergencies = openEmergencyCount(db, hostelIds);
   const summaries = getHostelSummaries(db, now).filter((h) => hostelIds.includes(h.hostelId));
 
   if (hostelIds.length === 0) {
@@ -61,15 +63,24 @@ function WardenOverviewContent() {
         title={t("warden.overview.title")}
         description={t("warden.overview.subtitle")}
         actions={
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            data-testid="quick-easy-mode"
-            onClick={() => updatePrefs({ wardenMode: "easy" })}
-          >
-            {t("warden.settings.switchEasy")}
-          </Button>
+          <>
+            <Button asChild variant={openEmergencies > 0 ? "danger" : "secondary"} size="md">
+              <Link href="/warden/emergencies" data-testid="warden-emergencies-link">
+                <ShieldAlert aria-hidden="true" />
+                {t("nav.emergencies")}
+                {openEmergencies > 0 ? ` (${openEmergencies})` : ""}
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              data-testid="quick-easy-mode"
+              onClick={() => updatePrefs({ wardenMode: "easy" })}
+            >
+              {t("warden.settings.switchEasy")}
+            </Button>
+          </>
         }
       />
 
@@ -175,6 +186,7 @@ function WardenOverviewContent() {
           {[
             { href: "/warden/requests", label: t("warden.requests.title"), icon: ClipboardList, testId: "quick-requests" },
             { href: "/warden/students", label: t("warden.students.title"), icon: Users, testId: "quick-students" },
+            { href: "/warden/emergencies", label: t("warden.emergency.title"), icon: ShieldAlert, testId: "quick-emergencies" },
             { href: "/warden/reports", label: t("warden.reports.title"), icon: FileText, testId: "quick-reports" },
             { href: "/warden/notifications", label: t("warden.notifications.title"), icon: Bell, testId: "quick-notifications" },
           ].map((action) => {

@@ -11,7 +11,15 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { activeProfile, getDemoStore, type DemoStore, type StoreState } from "@/lib/data/store";
+import {
+  DEMO_PASSWORD,
+  activeProfile,
+  configuredBackend,
+  getDemoStore,
+  type DataStore,
+  type StoreState,
+} from "@/lib/data/store";
+import { getNeonStore } from "@/lib/data/neon-store";
 import { defaultPreferences } from "@/lib/data/seed";
 import type { Command } from "@/lib/data/commands";
 import { DomainError, isDomainError } from "@/lib/domain/errors";
@@ -65,7 +73,7 @@ export interface PerformOptions {
 export type PerformResult = { ok: true; db: DemoDb } | { ok: false; error: DomainError };
 
 export interface AppContextValue {
-  store: DemoStore;
+  store: DataStore;
   state: StoreState;
   ready: boolean;
   db: DemoDb | null;
@@ -81,9 +89,9 @@ export interface AppContextValue {
   toast: (message: string, tone?: ToastTone) => void;
   dismissToast: (id: number) => void;
   perform: (command: Command, options?: PerformOptions) => PerformResult;
-  signInWithEmail: (email: string, password: string) => PerformResult;
-  signInWithProfile: (profileId: string) => PerformResult;
-  signOut: () => void;
+  signInWithEmail: (email: string, password: string) => Promise<PerformResult>;
+  signInWithProfile: (profileId: string) => Promise<PerformResult>;
+  signOut: () => void | Promise<void>;
   resetDemo: () => void;
   readAloud: (text: string) => "spoken" | "no-voice" | "unsupported";
 }
@@ -104,7 +112,10 @@ export function useOptionalApp(): AppContextValue | null {
 let toastSeq = 0;
 
 export function Providers({ children }: { children: ReactNode }) {
-  const store = useMemo(() => getDemoStore(), []);
+  const store = useMemo<DataStore>(
+    () => (configuredBackend() === "neon" ? getNeonStore() : getDemoStore()),
+    [],
+  );
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   const db = state.db;
   const profile = useMemo(() => activeProfile(state), [state]);
@@ -208,12 +219,29 @@ export function Providers({ children }: { children: ReactNode }) {
     [store, toast],
   );
 
+  // Surface server-side rejections from the optimistic Neon command queue as toasts.
+  useEffect(() => {
+    if (!store.onError) return;
+    return store.onError((error) => {
+      const tr = translator(langRef.current);
+      const base = tr(errorMessageKey(error.code));
+      const message =
+        error.code === "VALIDATION" && error.message ? `${tr("error.VALIDATION")} ${error.message}` : base;
+      toast(message, "error");
+      if (prefsRef.current.voiceGuidance) speak(message, langRef.current);
+      if (prefsRef.current.audioFeedback) playChime("error");
+    });
+  }, [store, toast]);
+
   const signInWithEmail = useCallback(
-    (email: string, password: string): PerformResult => {
+    async (email: string, password: string): Promise<PerformResult> => {
       try {
-        const session = store.signInWithEmail(email, password);
-        void session;
-        return { ok: true, db: store.getSnapshot().db! };
+        await store.signInWithEmail(email, password);
+        const snapshot = store.getSnapshot();
+        if (!snapshot.db) {
+          return { ok: false, error: new DomainError("INTERNAL", "Could not load your data.") };
+        }
+        return { ok: true, db: snapshot.db };
       } catch (e) {
         return {
           ok: false,
@@ -225,10 +253,23 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   const signInWithProfile = useCallback(
-    (profileId: string): PerformResult => {
+    async (profileId: string): Promise<PerformResult> => {
       try {
-        store.signInWithProfile(profileId);
-        return { ok: true, db: store.getSnapshot().db! };
+        if (store.kind === "demo" && store.signInWithProfile) {
+          await store.signInWithProfile(profileId);
+        } else {
+          // Neon mode: demo accounts are real DB users; sign in with the demo password.
+          const profile = store.getSnapshot().db?.profiles.find((p) => p.id === profileId);
+          if (!profile) {
+            return { ok: false, error: new DomainError("NOT_AUTHENTICATED", "Account not found.") };
+          }
+          await store.signInWithEmail(profile.email, DEMO_PASSWORD);
+        }
+        const snapshot = store.getSnapshot();
+        if (!snapshot.db) {
+          return { ok: false, error: new DomainError("INTERNAL", "Could not load your data.") };
+        }
+        return { ok: true, db: snapshot.db };
       } catch (e) {
         return {
           ok: false,
@@ -241,7 +282,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     stopSpeaking();
-    store.signOut();
+    void store.signOut();
   }, [store]);
 
   const resetDemo = useCallback(() => {
@@ -263,9 +304,11 @@ export function Providers({ children }: { children: ReactNode }) {
     root.dataset.easyMode = easyMode ? "true" : "false";
   }, [lang, prefs.largeText, prefs.highContrast, prefs.reducedMotion, easyMode]);
 
-  // Lazily flag requests that became overdue while the tab stays open.
+  // Lazily flag requests that became overdue while the tab stays open
+  // (demo + Neon; the read-only monitor never mutates data).
+  const role = profile?.role ?? null;
   useEffect(() => {
-    if (!state.ready || state.backend !== "demo") return;
+    if (!state.ready || role === "monitor") return;
     const sweep = () => store.sweepOverdue();
     sweep();
     const timer = window.setInterval(sweep, 60_000);
@@ -277,7 +320,21 @@ export function Providers({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [state.ready, state.backend, store]);
+  }, [state.ready, role, store]);
+
+  // Monitor oversight view: light polling while the tab is visible and idle.
+  useEffect(() => {
+    if (state.backend !== "neon" || role !== "monitor" || !store.poll) return;
+    const poll = () => {
+      if (document.visibilityState === "visible") void store.poll?.();
+    };
+    const timer = window.setInterval(poll, 20_000);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", poll);
+    };
+  }, [state.backend, role, store]);
 
   const value = useMemo<AppContextValue>(
     () => ({

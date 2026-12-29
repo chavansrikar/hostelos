@@ -5,9 +5,10 @@ import Link from "next/link";
 import { LifeBuoy, LogOut } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { PreferencesPanel } from "@/components/shared/preferences";
+import { ProfilePhotoCard } from "@/components/shared/profile-photo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, PageHeader } from "@/components/ui/misc";
+import { PageHeader } from "@/components/ui/misc";
 import { studentByProfileId } from "@/lib/data/queries";
 
 export default function StudentProfilePage() {
@@ -26,13 +27,15 @@ export default function StudentProfilePage() {
 
       <Card>
         <CardContent className="p-4">
-          <div className="flex items-center gap-3">
-            <Avatar name={profile.fullName} size="lg" />
-            <div className="min-w-0">
-              <p className="text-lg font-bold text-foreground">{profile.fullName}</p>
-              <p className="truncate text-sm text-muted-foreground">{profile.email}</p>
-            </div>
+          <div className="min-w-0">
+            <p className="text-lg font-bold text-foreground">{profile.fullName}</p>
+            <p className="truncate text-sm text-muted-foreground">{profile.email}</p>
           </div>
+          <ProfilePhotoCard
+            testId="profile-photo"
+            showTitle={false}
+            className="mt-4 border-t border-border pt-4"
+          />
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div>
               <dt className="text-xs text-muted-foreground">{t("student.profile.roll")}</dt>

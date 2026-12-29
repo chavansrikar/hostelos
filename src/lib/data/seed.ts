@@ -106,21 +106,21 @@ const DEPT_WEIGHTS: readonly [string, number][] = [
 
 const DESTINATIONS: Record<ReasonCategory, string[]> = {
   medical: [
-    "City Care Hospital, Kothapet",
-    "Government General Hospital, Guntur",
-    "Apollo Clinic, Benz Circle",
+    "City Care Hospital, Uppal",
+    "Gandhi Hospital, Secunderabad",
+    "Apollo Clinic, Habsiguda",
     "Sri Venkateswara Dental Clinic",
   ],
-  personal: ["Home — Guntur", "Bank branch, Arundelpet", "Passport Seva Kendra, Vijayawada", "Home — Vijayawada"],
-  family: ["Home — Warangal", "Home — Nalgonda", "Home — Hyderabad", "Sister's college, Guntur"],
-  shopping: ["Kothapet Market", "City Centre Mall", "Lifestyle Store, MG Road", "Book stall, Main Bazaar"],
-  academic: ["State Central Library", "College exam cell, Admin Block", "Research lab, Block C", "Project guide's office, Vijayawada"],
-  official: ["District Collectorate", "Internship office, Hyderabad", "Scholarship verification office", "Campus placement drive, Hyderabad"],
+  personal: ["Home — Hyderabad", "Bank branch, Uppal", "Passport Seva Kendra, Secunderabad", "Home — Secunderabad"],
+  family: ["Home — Warangal", "Home — Nalgonda", "Home — Hyderabad", "Sister's college, Hyderabad"],
+  shopping: ["Uppal Market", "City Centre Mall", "Lifestyle Store, Habsiguda", "Book stall, Ghatkesar Bazaar"],
+  academic: ["State Central Library, Afzalgunj", "College exam cell, Admin Block", "Research lab, Block C", "Project guide's office, ACE Campus"],
+  official: ["Collectorate, Medchal", "Internship office, Hyderabad", "Scholarship verification office", "ACE Placement Cell, Admin Block"],
   college: ["College main block, exam cell", "Department office, Block C", "Placement cell, Admin Block"],
-  library: ["State Central Library", "College central library", "Department reading room"],
+  library: ["State Central Library, Afzalgunj", "College central library", "Department reading room"],
   lab: ["Research lab, Block C", "Central instrumentation lab", "Project lab, Block D"],
-  exam: ["Exam cell, Admin Block", "Examination centre, Guntur", "Viva voce centre, Block A"],
-  other: ["Railway station (receive cousin)", "Friend's house, Tenali", "Post office, Kothapet", "Temple, Amaravati"],
+  exam: ["Exam cell, Admin Block", "Examination centre, ACE Campus", "Viva voce centre, Block A"],
+  other: ["Secunderabad Railway Station (receive cousin)", "Friend's house, LB Nagar", "Post office, Ghatkesar", "Temple, Yadadri"],
 };
 
 const REASON_TEXT: Record<ReasonCategory, string[]> = {
@@ -194,15 +194,15 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
 
   const institution: Institution = {
     id: "inst-1",
-    name: "Sri Vidya Institute of Technology",
-    shortName: "SVIT",
+    name: "ACE Engineering College",
+    shortName: "ACE",
     timezone: "Asia/Kolkata",
     academicYear: "2026–27",
-    address: "Vidya Nagar, Kothapet, Guntur, Andhra Pradesh 522001 (fictional)",
+    address: "Ankushapur, Ghatkesar, Medchal–Malkajgiri, Telangana 501301",
   };
 
   const campuses: Campus[] = [
-    { id: "campus-main", institutionId: "inst-1", name: "Main Campus", address: "Vidya Nagar, Guntur" },
+    { id: "campus-main", institutionId: "inst-1", name: "ACE Engineering College — Main Campus", address: "Ankushapur, Ghatkesar, Medchal–Malkajgiri, Telangana 501301" },
   ];
 
   const holidays: Holiday[] = [
@@ -242,11 +242,11 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     roomCapacity: number;
     studentCount: number;
   }[] = [
-    // Fictional campus gates near Guntur, Andhra Pradesh (demo coordinates only).
-    { id: "h-kaveri", name: "Kaveri Boys Hostel", code: "KVR", type: "boys", address: "North Campus, Blocks A & B", latitude: 16.3067, longitude: 80.4365, buildings: ["A", "B"], levels: [0, 1, 2, 3], roomsPerFloor: 5, roomCapacity: 3, studentCount: 52 },
-    { id: "h-godavari", name: "Godavari Boys Hostel", code: "GDR", type: "boys", address: "East Campus, Blocks A & B", latitude: 16.3092, longitude: 80.44, buildings: ["A", "B"], levels: [0, 1, 2], roomsPerFloor: 4, roomCapacity: 3, studentCount: 30 },
-    { id: "h-krishna", name: "Krishna Girls Hostel", code: "KRS", type: "girls", address: "South Campus, Blocks A & B", latitude: 16.3035, longitude: 80.432, buildings: ["A", "B"], levels: [0, 1, 2], roomsPerFloor: 5, roomCapacity: 3, studentCount: 36 },
-    { id: "h-narmada", name: "Narmada PG Hostel", code: "NRM", type: "pg", address: "West Campus, Block A", latitude: 16.312, longitude: 80.445, buildings: ["A"], levels: [0, 1], roomsPerFloor: 6, roomCapacity: 3, studentCount: 12 },
+    // Fictional campus gates near Hyderabad, Telangana (demo coordinates only).
+    { id: "h-kaveri", name: "Kaveri Boys Hostel", code: "KVR", type: "boys", address: "ACE Main Campus, North Block A & B", latitude: 16.3067, longitude: 80.4365, buildings: ["A", "B"], levels: [0, 1, 2, 3], roomsPerFloor: 5, roomCapacity: 3, studentCount: 52 },
+    { id: "h-godavari", name: "Godavari Boys Hostel", code: "GDR", type: "boys", address: "ACE Main Campus, East Block A & B", latitude: 16.3092, longitude: 80.44, buildings: ["A", "B"], levels: [0, 1, 2], roomsPerFloor: 4, roomCapacity: 3, studentCount: 30 },
+    { id: "h-krishna", name: "Krishna Girls Hostel", code: "KRS", type: "girls", address: "ACE Main Campus, South Block A & B", latitude: 16.3035, longitude: 80.432, buildings: ["A", "B"], levels: [0, 1, 2], roomsPerFloor: 5, roomCapacity: 3, studentCount: 36 },
+    { id: "h-narmada", name: "Narmada PG Hostel", code: "NRM", type: "pg", address: "ACE Main Campus, West Block A", latitude: 16.312, longitude: 80.445, buildings: ["A"], levels: [0, 1], roomsPerFloor: 6, roomCapacity: 3, studentCount: 12 },
   ];
   const GEO_DEFAULTS = {
     geofenceRadiusM: 250,
@@ -311,7 +311,7 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
   const students: Student[] = [];
 
   function addProfile(p: Omit<Profile, "status" | "createdAt"> & Partial<Pick<Profile, "status" | "createdAt">>) {
-    const profile: Profile = { status: "active", createdAt: createdAtBase, ...p };
+    const profile: Profile = { status: "active", createdAt: createdAtBase, avatarUrl: null, ...p };
     profiles.push(profile);
     preferences[profile.id] = defaultPreferences("en");
     return profile;
@@ -324,6 +324,16 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     fullName: "Dr. Rajeshwari Prasad",
     email: "owner@hostelos.demo",
     phone: "+91 00000 10001",
+  });
+
+  // Monitor (semi-admin): read-only oversight across hostels, movements and audit.
+  addProfile({
+    id: "p-monitor",
+    role: "monitor",
+    fullName: "Vikram Desai",
+    email: "monitor@hostelos.demo",
+    phone: "+91 00000 10002",
+    createdAt: isoMinus(now, 60 * 24 * 110),
   });
 
   // Wardens
@@ -806,42 +816,42 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
 
   // ───────────────────────── Scenario requests (relative to now) ─────────────────────────
   // A. Pending approvals
-  seedRequest({ studentId: "stu-004", category: "medical", destination: "City Care Hospital, Kothapet", reasonText: "Fever and cold; doctor appointment at 6 pm.", submittedMinAgo: 35, expectedInMin: 240, hasPhoto: true });
-  seedRequest({ studentId: "stu-005", category: "shopping", destination: "Kothapet Market", reasonText: "Need to buy textbooks and stationery for semester exams.", submittedMinAgo: 80, expectedInMin: 180 });
+  seedRequest({ studentId: "stu-004", category: "medical", destination: "City Care Hospital, Uppal", reasonText: "Fever and cold; doctor appointment at 6 pm.", submittedMinAgo: 35, expectedInMin: 240, hasPhoto: true });
+  seedRequest({ studentId: "stu-005", category: "shopping", destination: "Uppal Market", reasonText: "Need to buy textbooks and stationery for semester exams.", submittedMinAgo: 80, expectedInMin: 180 });
   seedRequest({ studentId: "stu-006", category: "family", destination: "Home — Warangal", reasonText: "Father met with a minor accident; need to go home immediately.", submittedMinAgo: 8, expectedInMin: 600, isEmergency: true });
   seedRequest({ studentId: "stu-054", category: "medical", destination: "AIIMS Mangalagiri", reasonText: "Persistent headache; need a specialist consultation.", submittedMinAgo: 25, expectedInMin: 300 });
-  seedRequest({ studentId: "stu-083", category: "academic", destination: "State Central Library", reasonText: "Reference books at the state library for the mini project.", submittedMinAgo: 55, expectedInMin: 240 });
-  seedRequest({ studentId: "stu-119", category: "family", destination: "Railway station (receive cousin)", reasonText: "Receive my cousin at the railway station.", submittedMinAgo: 110, expectedInMin: 120 });
+  seedRequest({ studentId: "stu-083", category: "academic", destination: "State Central Library, Afzalgunj", reasonText: "Reference books at the state library for the mini project.", submittedMinAgo: 55, expectedInMin: 240 });
+  seedRequest({ studentId: "stu-119", category: "family", destination: "Secunderabad Railway Station (receive cousin)", reasonText: "Receive my cousin at the railway station.", submittedMinAgo: 110, expectedInMin: 120 });
 
   // B. Needs clarification
   seedRequest({ studentId: "stu-007", category: "medical", destination: "Local clinic", reasonText: "Not feeling well, going to a clinic nearby.", submittedMinAgo: 150, expectedInMin: 200, decision: "clarify", decisionMinAgo: 100, decisionNote: "Please mention the exact clinic address and who is accompanying you." });
 
   // C. Approved — awaiting physical departure verification
-  seedRequest({ studentId: "stu-008", category: "personal", destination: "Bank branch, Arundelpet", reasonText: "Need to visit the bank branch for KYC update.", submittedMinAgo: 40, expectedInMin: 240, decision: "approve", decisionMinAgo: 20 });
+  seedRequest({ studentId: "stu-008", category: "personal", destination: "Bank branch, Uppal", reasonText: "Need to visit the bank branch for KYC update.", submittedMinAgo: 40, expectedInMin: 240, decision: "approve", decisionMinAgo: 20 });
   seedRequest({ studentId: "stu-009", category: "academic", destination: "College exam cell, Admin Block", reasonText: "Submit the scholarship form at the exam cell.", submittedMinAgo: 95, expectedInMin: 180, decision: "approve", decisionMinAgo: 75 });
-  seedRequest({ studentId: "stu-055", category: "official", destination: "District Collectorate", reasonText: "Scholarship verification at the district office.", submittedMinAgo: 30, expectedInMin: 300, decision: "approve", decisionMinAgo: 10 });
+  seedRequest({ studentId: "stu-055", category: "official", destination: "Collectorate, Medchal", reasonText: "Scholarship verification at the district office.", submittedMinAgo: 30, expectedInMin: 300, decision: "approve", decisionMinAgo: 10 });
 
   // D. Outside now (not overdue)
   seedRequest({ studentId: "stu-010", category: "shopping", destination: "City Centre Mall", reasonText: "Buy a new pair of shoes for the lab test.", submittedMinAgo: 90, expectedInMin: 200, decision: "approve", decisionMinAgo: 60, exitMinAgo: 40 });
   seedRequest({ studentId: "stu-011", category: "academic", destination: "Research lab, Block C", reasonText: "Meet the project guide at the city lab.", submittedMinAgo: 200, expectedInMin: 300, decision: "approve", decisionMinAgo: 170, exitMinAgo: 150 });
-  seedRequest({ studentId: "stu-056", category: "medical", destination: "Apollo Clinic, Benz Circle", reasonText: "Dental check-up; appointment slip with the clinic.", submittedMinAgo: 120, expectedInMin: 240, decision: "approve", decisionMinAgo: 80, exitMinAgo: 60 });
-  seedRequest({ studentId: "stu-084", category: "personal", destination: "Passport Seva Kendra, Vijayawada", reasonText: "Collect my renewed passport from the centre.", submittedMinAgo: 160, expectedInMin: 200, decision: "approve", decisionMinAgo: 125, exitMinAgo: 90 });
+  seedRequest({ studentId: "stu-056", category: "medical", destination: "Apollo Clinic, Habsiguda", reasonText: "Dental check-up; appointment slip with the clinic.", submittedMinAgo: 120, expectedInMin: 240, decision: "approve", decisionMinAgo: 80, exitMinAgo: 60 });
+  seedRequest({ studentId: "stu-084", category: "personal", destination: "Passport Seva Kendra, Secunderabad", reasonText: "Collect my renewed passport from the centre.", submittedMinAgo: 160, expectedInMin: 200, decision: "approve", decisionMinAgo: 125, exitMinAgo: 90 });
   seedRequest({ studentId: "stu-120", category: "official", destination: "Internship office, Hyderabad", reasonText: "Internship onboarding formalities at the company office.", submittedMinAgo: 70, expectedInMin: 180, decision: "approve", decisionMinAgo: 45, exitMinAgo: 30 });
 
   // E. Overdue
   seedRequest({ studentId: "stu-012", category: "family", destination: "Home — Nalgonda", reasonText: "Family function at home this evening.", submittedMinAgo: 320, expectedInMin: -180, decision: "approve", decisionMinAgo: 310, exitMinAgo: 300, overdueFlagMinAgo: 178 });
-  seedRequest({ studentId: "stu-057", category: "personal", destination: "Home — Vijayawada", reasonText: "Mother is unwell; going home for the night.", submittedMinAgo: 1580, expectedInMin: -1200, decision: "approve", decisionMinAgo: 1560, exitMinAgo: 1550, overdueFlagMinAgo: 1198 });
-  seedRequest({ studentId: "stu-085", category: "shopping", destination: "Lifestyle Store, MG Road", reasonText: "Festival shopping with family.", submittedMinAgo: 290, expectedInMin: -120, decision: "approve", decisionMinAgo: 260, exitMinAgo: 250, overdueFlagMinAgo: 118 });
+  seedRequest({ studentId: "stu-057", category: "personal", destination: "Home — Secunderabad", reasonText: "Mother is unwell; going home for the night.", submittedMinAgo: 1580, expectedInMin: -1200, decision: "approve", decisionMinAgo: 1560, exitMinAgo: 1550, overdueFlagMinAgo: 1198 });
+  seedRequest({ studentId: "stu-085", category: "shopping", destination: "Lifestyle Store, Habsiguda", reasonText: "Festival shopping with family.", submittedMinAgo: 290, expectedInMin: -120, decision: "approve", decisionMinAgo: 260, exitMinAgo: 250, overdueFlagMinAgo: 118 });
 
   // F. Return confirmed by student — awaiting warden verification
-  seedRequest({ studentId: "stu-013", category: "other", destination: "Railway station (receive cousin)", reasonText: "Receive my cousin at the railway station.", submittedMinAgo: 260, expectedInMin: -30, decision: "approve", decisionMinAgo: 240, exitMinAgo: 230, overdueFlagMinAgo: 28, returnConfirmMinAgo: 10 });
-  seedRequest({ studentId: "stu-058", category: "academic", destination: "State Central Library", reasonText: "Reference books at the state library for the mini project.", submittedMinAgo: 140, expectedInMin: 90, decision: "approve", decisionMinAgo: 120, exitMinAgo: 110, returnConfirmMinAgo: 5 });
-  seedRequest({ studentId: "stu-086", category: "personal", destination: "Bank branch, Arundelpet", reasonText: "Need to visit the bank branch for KYC update.", submittedMinAgo: 190, expectedInMin: 60, decision: "approve", decisionMinAgo: 170, exitMinAgo: 165, returnConfirmMinAgo: 8 });
+  seedRequest({ studentId: "stu-013", category: "other", destination: "Secunderabad Railway Station (receive cousin)", reasonText: "Receive my cousin at the railway station.", submittedMinAgo: 260, expectedInMin: -30, decision: "approve", decisionMinAgo: 240, exitMinAgo: 230, overdueFlagMinAgo: 28, returnConfirmMinAgo: 10 });
+  seedRequest({ studentId: "stu-058", category: "academic", destination: "State Central Library, Afzalgunj", reasonText: "Reference books at the state library for the mini project.", submittedMinAgo: 140, expectedInMin: 90, decision: "approve", decisionMinAgo: 120, exitMinAgo: 110, returnConfirmMinAgo: 5 });
+  seedRequest({ studentId: "stu-086", category: "personal", destination: "Bank branch, Uppal", reasonText: "Need to visit the bank branch for KYC update.", submittedMinAgo: 190, expectedInMin: 60, decision: "approve", decisionMinAgo: 170, exitMinAgo: 165, returnConfirmMinAgo: 8 });
 
   // G. Returned today
-  seedRequest({ studentId: "stu-014", category: "medical", destination: "Government General Hospital, Guntur", reasonText: "Fever and cold; doctor appointment at 6 pm.", submittedMinAgo: 380, expectedInMin: -60, decision: "approve", decisionMinAgo: 365, exitMinAgo: 360, overdueFlagMinAgo: 58, returnMinAgo: 40 });
-  seedRequest({ studentId: "stu-015", category: "academic", destination: "Project guide's office, Vijayawada", reasonText: "Meet the project guide at the city lab.", submittedMinAgo: 210, expectedInMin: 120, decision: "approve", decisionMinAgo: 190, exitMinAgo: 180, returnConfirmMinAgo: 24, returnMinAgo: 20 });
-  seedRequest({ studentId: "stu-059", category: "shopping", destination: "Kothapet Market", reasonText: "Need to buy textbooks and stationery for semester exams.", submittedMinAgo: 310, expectedInMin: 60, decision: "approve", decisionMinAgo: 295, exitMinAgo: 300, returnMinAgo: 60 });
+  seedRequest({ studentId: "stu-014", category: "medical", destination: "Gandhi Hospital, Secunderabad", reasonText: "Fever and cold; doctor appointment at 6 pm.", submittedMinAgo: 380, expectedInMin: -60, decision: "approve", decisionMinAgo: 365, exitMinAgo: 360, overdueFlagMinAgo: 58, returnMinAgo: 40 });
+  seedRequest({ studentId: "stu-015", category: "academic", destination: "Project guide's office, ACE Campus", reasonText: "Meet the project guide at the city lab.", submittedMinAgo: 210, expectedInMin: 120, decision: "approve", decisionMinAgo: 190, exitMinAgo: 180, returnConfirmMinAgo: 24, returnMinAgo: 20 });
+  seedRequest({ studentId: "stu-059", category: "shopping", destination: "Uppal Market", reasonText: "Need to buy textbooks and stationery for semester exams.", submittedMinAgo: 310, expectedInMin: 60, decision: "approve", decisionMinAgo: 295, exitMinAgo: 300, returnMinAgo: 60 });
 
   // H. Historical returned requests across the last 29 days
   const historicalStudentIds = [
@@ -862,12 +872,16 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     const isLate = rng() < 0.22;
     const expectedAt = now.getTime() - exitAgoMin * 60000 + durationMin * 60000;
     const expectedInMin = Math.round((expectedAt - now.getTime()) / 60000);
-    const returnedDelay = isLate ? Math.round(expectedAt - now.getTime()) / 60000 + 15 + Math.floor(rng() * 70) : -Math.round(5 + rng() * 20);
-    // expectedInMin is negative (past). returnedMinAgo = -(expectedInMin + returnedDelay).
-    const returnedMinAgo = -(expectedInMin + Math.round(returnedDelay));
-    const late = isLate && returnedMinAgo > 0;
-    const lateFlagMinAgo = late ? -(expectedInMin + 2) : undefined;
-    const confirmedMinAgo = late ? Math.max(1, returnedMinAgo - 4) : undefined;
+    // Signed offset from the expected return time in minutes: negative = came
+    // back early (further in the past), positive = came back late.
+    const returnOffsetMin = isLate ? 15 + Math.floor(rng() * 70) : -Math.round(5 + rng() * 20);
+    // expectedInMin is negative (past). returnedMinAgo = -expectedInMin - offset.
+    const returnedMinAgo = Math.max(1, -expectedInMin - returnOffsetMin);
+    const late = isLate;
+    // Overdue flag is raised 2 minutes after the expected return time.
+    const lateFlagMinAgo = late ? Math.max(1, -expectedInMin - 2) : undefined;
+    // Student confirms return 4 minutes before the warden verifies it.
+    const confirmedMinAgo = late ? returnedMinAgo + 4 : undefined;
     seedRequest({
       studentId,
       category,
@@ -882,26 +896,84 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     });
   }
 
+  // H2. Repeat-exit identities — deterministic students with several exits in
+  // the last 29 days (including home visits with reasons and late returns), so
+  // the owner's repeat-requester intelligence is meaningful in demo data.
+  const repeatSpecs: {
+    studentId: string;
+    category: ReasonCategory;
+    destination: string;
+    reasonText: string;
+    daysAgo: number;
+    extraMin?: number;
+    durationMin?: number;
+    lateMin?: number;
+  }[] = [
+    // Kaveri — repeated home visits to Warangal (family reasons) plus local errands.
+    { studentId: "stu-004", category: "family", destination: "Home — Warangal", reasonText: "Mother is unwell; going home for the night.", daysAgo: 2, extraMin: 40, durationMin: 600 },
+    { studentId: "stu-004", category: "medical", destination: "City Care Hospital, Uppal", reasonText: "Fever and cold; doctor appointment at 6 pm.", daysAgo: 6, extraMin: 10, durationMin: 180 },
+    { studentId: "stu-004", category: "family", destination: "Home — Warangal", reasonText: "Family function at home this evening.", daysAgo: 10, extraMin: 90, durationMin: 540, lateMin: 45 },
+    { studentId: "stu-004", category: "personal", destination: "Bank branch, Uppal", reasonText: "Need to visit the bank branch for KYC update.", daysAgo: 15, extraMin: 20, durationMin: 120 },
+    { studentId: "stu-004", category: "family", destination: "Home — Warangal", reasonText: "Father met with a minor accident; need to go home immediately.", daysAgo: 21, extraMin: 60, durationMin: 720 },
+    // Kaveri — frequent local exits (no home visits), one late return.
+    { studentId: "stu-020", category: "shopping", destination: "Uppal Market", reasonText: "Need to buy textbooks and stationery for semester exams.", daysAgo: 1, extraMin: 30, durationMin: 150 },
+    { studentId: "stu-020", category: "medical", destination: "Apollo Clinic, Habsiguda", reasonText: "Dental check-up; appointment slip with the clinic.", daysAgo: 4, extraMin: 80, durationMin: 180 },
+    { studentId: "stu-020", category: "personal", destination: "Passport Seva Kendra, Secunderabad", reasonText: "Collect my renewed passport from the centre.", daysAgo: 9, extraMin: 15, durationMin: 240, lateMin: 35 },
+    { studentId: "stu-020", category: "shopping", destination: "City Centre Mall", reasonText: "Buy a new pair of shoes for the lab test.", daysAgo: 14, extraMin: 45, durationMin: 180 },
+    { studentId: "stu-020", category: "academic", destination: "State Central Library, Afzalgunj", reasonText: "Reference books at the state library for the mini project.", daysAgo: 19, extraMin: 20, durationMin: 210 },
+    // Krishna — repeated home visits to Nalgonda with family reasons.
+    { studentId: "stu-090", category: "family", destination: "Home — Nalgonda", reasonText: "Mother is unwell; going home for the night.", daysAgo: 3, extraMin: 50, durationMin: 600 },
+    { studentId: "stu-090", category: "shopping", destination: "Uppal Market", reasonText: "Festival shopping with family.", daysAgo: 8, extraMin: 30, durationMin: 150 },
+    { studentId: "stu-090", category: "family", destination: "Home — Nalgonda", reasonText: "Family function at home this evening.", daysAgo: 13, extraMin: 70, durationMin: 540, lateMin: 25 },
+    { studentId: "stu-090", category: "medical", destination: "Gandhi Hospital, Secunderabad", reasonText: "Persistent headache; need a specialist consultation.", daysAgo: 20, extraMin: 15, durationMin: 240 },
+    // Godavari — home visits plus an official errand.
+    { studentId: "stu-060", category: "family", destination: "Home — Warangal", reasonText: "Family function at home this evening.", daysAgo: 2, extraMin: 25, durationMin: 540 },
+    { studentId: "stu-060", category: "official", destination: "Collectorate, Medchal", reasonText: "Scholarship verification at the district office.", daysAgo: 7, extraMin: 65, durationMin: 180 },
+    { studentId: "stu-060", category: "family", destination: "Home — Secunderabad", reasonText: "Mother is unwell; going home for the night.", daysAgo: 12, extraMin: 35, durationMin: 480, lateMin: 30 },
+    { studentId: "stu-060", category: "shopping", destination: "City Centre Mall", reasonText: "Buy a new pair of shoes for the lab test.", daysAgo: 18, extraMin: 55, durationMin: 180 },
+  ];
+  for (const spec of repeatSpecs) {
+    const ageMin = spec.daysAgo * 1440 + (spec.extraMin ?? 0);
+    const duration = spec.durationMin ?? 180;
+    const expectedAgo = Math.max(60, ageMin - 25 - duration);
+    const late = spec.lateMin ?? 0;
+    const returnMinAgo = late > 0 ? Math.max(1, expectedAgo - late) : expectedAgo + 8;
+    seedRequest({
+      studentId: spec.studentId,
+      category: spec.category,
+      destination: spec.destination,
+      reasonText: spec.reasonText,
+      submittedMinAgo: ageMin,
+      expectedInMin: -expectedAgo,
+      decision: "approve",
+      decisionMinAgo: Math.max(1, ageMin - 8),
+      exitMinAgo: Math.max(1, ageMin - 25),
+      overdueFlagMinAgo: late > 0 ? Math.max(1, expectedAgo - 2) : undefined,
+      returnConfirmMinAgo: late > 0 ? returnMinAgo + 5 : undefined,
+      returnMinAgo,
+    });
+  }
+
   // I. Rejected
   seedRequest({ studentId: "stu-016", category: "medical", destination: "Local clinic", reasonText: "Not feeling well, going to a clinic nearby.", submittedMinAgo: 2900, expectedInMin: -2600, decision: "reject", decisionMinAgo: 2880, decisionNote: "Please share the clinic appointment slip or come with your guardian." });
-  seedRequest({ studentId: "stu-060", category: "other", destination: "Friend's house, Tenali", reasonText: "Attend a friend's birthday party.", submittedMinAgo: 5900, expectedInMin: -5400, decision: "reject", decisionMinAgo: 5870, decisionNote: "Late-night return requested; please request again for an earlier time." });
+  seedRequest({ studentId: "stu-060", category: "other", destination: "Friend's house, LB Nagar", reasonText: "Attend a friend's birthday party.", submittedMinAgo: 5900, expectedInMin: -5400, decision: "reject", decisionMinAgo: 5870, decisionNote: "Late-night return requested; please request again for an earlier time." });
 
   // J. Cancelled
   seedRequest({ studentId: "stu-017", category: "shopping", destination: "City Centre Mall", reasonText: "Festival shopping with family.", submittedMinAgo: 4400, expectedInMin: -4100, decision: "cancel", decisionMinAgo: 4380, decisionNote: "Plan changed." });
-  seedRequest({ studentId: "stu-061", category: "academic", destination: "State Central Library", reasonText: "Reference books at the state library for the mini project.", submittedMinAgo: 7300, expectedInMin: -7000, decision: "cancel", decisionMinAgo: 7280, decisionNote: "Library closed for the holiday." });
+  seedRequest({ studentId: "stu-061", category: "academic", destination: "State Central Library, Afzalgunj", reasonText: "Reference books at the state library for the mini project.", submittedMinAgo: 7300, expectedInMin: -7000, decision: "cancel", decisionMinAgo: 7280, decisionNote: "Library closed for the holiday." });
 
   // Assign a couple of approved corrections overlays on historical requests.
   const returnedReqs = requests.filter((r) => r.state === "RETURNED");
   const correctedTarget = returnedReqs.length > 6 ? returnedReqs[6] : null;
   if (correctedTarget) {
-    correctedTarget.correctedFields = { destination: "Government General Hospital, Guntur (corrected from gate slip)" };
+    correctedTarget.correctedFields = { destination: "Gandhi Hospital, Secunderabad (corrected from gate slip)" };
     const appliedAt = isoMinus(now, 60 * 24 * 2);
     corrections.push({
       id: "corr-0001",
       requestId: correctedTarget.id,
       requestedBy: "p-warden-1",
       reason: "The gate slip shows the student went to the Government General Hospital, not the local clinic recorded at submission.",
-      proposedChanges: { destination: "Government General Hospital, Guntur (corrected from gate slip)" },
+      proposedChanges: { destination: "Gandhi Hospital, Secunderabad (corrected from gate slip)" },
       status: "approved",
       reviewedBy: "p-owner",
       reviewedAt: appliedAt,
@@ -1071,7 +1143,7 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
 
   // Admin seed audit entries (older than workflow events).
   const seedAuditBase = isoMinus(now, 60 * 24 * 300);
-  addAudit("p-owner", "institution.configure", "institution", "inst-1", "Institution profile configured for Sri Vidya Institute of Technology", seedAuditBase);
+  addAudit("p-owner", "institution.configure", "institution", "inst-1", "Institution profile configured for ACE Engineering College", seedAuditBase);
   for (const h of hostels) {
     addAudit("p-owner", "hostel.create", "hostel", h.id, `Hostel created: ${h.name} (${h.code})`, isoMinus(now, 60 * 24 * 240), { capacity: h.capacity, type: h.type });
   }

@@ -5,6 +5,7 @@ import type { Language, Role } from "@/lib/domain/types";
 
 export function homeForRole(role: Role | null | undefined): string {
   if (role === "super_admin") return "/owner";
+  if (role === "monitor") return "/monitor";
   if (role === "warden") return "/warden";
   if (role === "student") return "/student";
   return "/login";

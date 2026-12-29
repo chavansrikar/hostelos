@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, DoorOpen, LogOut, TriangleAlert, Volume2 } from "lucide-react";
+import { Clock, DoorOpen, LogOut, ShieldAlert, TriangleAlert, Volume2 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { Redirect } from "@/components/shared/redirect";
 import { CountBadge } from "@/components/ui/badge";
 import {
   approvedNotExited,
+  openEmergencyCount,
   overdueRequests,
   outsideRequests,
   pendingRequests,
@@ -31,6 +32,7 @@ export default function WardenEasyHome() {
   const outside = outsideRequests(db, hostelIds);
   const firstName = profile.fullName.split(" ")[0];
   const comingBackCount = confirmations.length + overdue.length;
+  const openEmergencies = openEmergencyCount(db, hostelIds);
 
   const tiles = [
     {
@@ -67,6 +69,17 @@ export default function WardenEasyHome() {
       badgeTone: "neutral" as const,
     },
     {
+      href: "/warden/emergencies",
+      testId: "easy-tile-emergencies",
+      icon: ShieldAlert,
+      title: t("warden.emergency.tileTitle"),
+      sub: t("warden.emergency.tileSub"),
+      count: openEmergencies,
+      tone: "border-danger/30 bg-danger-50/70 hover:border-danger hover:bg-danger-50 text-danger",
+      iconBg: "bg-danger text-white",
+      badgeTone: "danger" as const,
+    },
+    {
       href: "/warden/assistant",
       testId: "easy-tile-assistant",
       icon: Volume2,
@@ -97,15 +110,25 @@ export default function WardenEasyHome() {
         data-testid="easy-summary"
         className={cn(
           "mb-4 flex items-center gap-3 rounded-2xl border px-4 py-3 text-base font-semibold",
-          pending.length > 0 ? "border-warning/35 bg-warning-50 text-warning" : "border-success/30 bg-success-50 text-success-700",
+          openEmergencies > 0
+            ? "border-danger/40 bg-danger-50 text-danger"
+            : pending.length > 0
+              ? "border-warning/35 bg-warning-50 text-warning"
+              : "border-success/30 bg-success-50 text-success-700",
         )}
       >
-        {pending.length > 0 ? (
+        {openEmergencies > 0 || pending.length > 0 ? (
           <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
         ) : (
           <LogOut className="size-5 shrink-0" aria-hidden="true" />
         )}
-        <span>{pending.length > 0 ? t("warden.home.summaryPending", { count: pending.length }) : t("warden.home.summaryAllClear")}</span>
+        <span>
+          {openEmergencies > 0
+            ? t("warden.emergency.openCount", { count: openEmergencies })
+            : pending.length > 0
+              ? t("warden.home.summaryPending", { count: pending.length })
+              : t("warden.home.summaryAllClear")}
+        </span>
       </div>
 
       <div className="easy-tile-grid grid grid-cols-2 gap-3 sm:gap-4">

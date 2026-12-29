@@ -867,19 +867,68 @@ export function getActiveDays(db: DemoDb, from: Date, to: Date, hostelIds?: stri
   return { totalDays: keys.length, activeDays: activeKeys.length, activeKeys };
 }
 
+/** Destinations that represent a visit to the student's home / hometown. */
+const HOME_DESTINATION_RE = /(?:^|[^a-z])(home|hometown|native(?:\s+place)?|village)(?:[^a-z]|$)/i;
+
+/**
+ * True when an exit destination is a home / hometown / native-place visit
+ * (e.g. "Home — Warangal", "Hometown — Nalgonda", "Native place — Karimnagar").
+ */
+export function isHomeDestination(destination: string | null | undefined): boolean {
+  return HOME_DESTINATION_RE.test(destination ?? "");
+}
+
+export interface RepeatReasonCount {
+  category: ReasonCategory;
+  count: number;
+}
+
+export interface RepeatDestinationCount {
+  destination: string;
+  count: number;
+}
+
 export interface RepeatRequesterRow {
   studentId: string;
+  hostelId: string;
   name: string;
   rollNo: string;
   hostelName: string;
+  /** All exit requests (excluding drafts? no — every submitted request) in the range. */
   count: number;
+  /** Requests whose destination is a home / hometown visit. */
+  homeVisits: number;
+  /** Requests that were flagged overdue (state OVERDUE or overdue flag set). */
+  overdueCount: number;
+  topCategory: ReasonCategory | null;
+  categoryBreakdown: RepeatReasonCount[];
+  topDestinations: RepeatDestinationCount[];
+  latestReason: string;
+  latestDestination: string;
+  /** Distinct reasons given for home visits, most recent first. */
+  homeReasons: string[];
+  lastRequestAt: string;
 }
 
 export interface RepeatRequestersSummary {
   totalRequesters: number;
   repeatStudents: number;
   repeatRequests: number;
+  repeatHomeVisits: number;
   top: RepeatRequesterRow[];
+}
+
+interface RepeatAggregate {
+  count: number;
+  homeVisits: number;
+  overdue: number;
+  categories: Map<ReasonCategory, number>;
+  destinations: Map<string, number>;
+  homeReasons: Map<string, string>;
+  latestAt: string;
+  latestMs: number;
+  latestReason: string;
+  latestDestination: string;
 }
 
 export function getRepeatRequesters(
@@ -893,34 +942,94 @@ export function getRepeatRequesters(
   const set = hostelIds ? new Set(hostelIds) : null;
   const fromMs = from.getTime();
   const toMs = to.getTime();
-  const counts = new Map<string, number>();
+  const aggs = new Map<string, RepeatAggregate>();
   for (const r of db.requests) {
     if (set && !set.has(r.hostelId)) continue;
     if (!inWindow(r.submittedAt, fromMs, toMs)) continue;
-    counts.set(r.studentId, (counts.get(r.studentId) ?? 0) + 1);
+    const submittedAt = r.submittedAt ?? r.createdAt;
+    const submittedMs = new Date(submittedAt).getTime();
+    let agg = aggs.get(r.studentId);
+    if (!agg) {
+      agg = {
+        count: 0,
+        homeVisits: 0,
+        overdue: 0,
+        categories: new Map(),
+        destinations: new Map(),
+        homeReasons: new Map(),
+        latestAt: submittedAt,
+        latestMs: submittedMs,
+        latestReason: "",
+        latestDestination: "",
+      };
+      aggs.set(r.studentId, agg);
+    }
+    agg.count += 1;
+    agg.categories.set(r.reasonCategory, (agg.categories.get(r.reasonCategory) ?? 0) + 1);
+    const destination = (r.destination ?? "").trim() || "—";
+    agg.destinations.set(destination, (agg.destinations.get(destination) ?? 0) + 1);
+    if (isHomeDestination(destination)) {
+      agg.homeVisits += 1;
+      const reason = (r.reasonText ?? "").trim();
+      if (reason) {
+        const prev = agg.homeReasons.get(reason);
+        if (!prev || submittedMs > new Date(prev).getTime()) agg.homeReasons.set(reason, submittedAt);
+      }
+    }
+    if (r.state === "OVERDUE" || r.overdueFlaggedAt) agg.overdue += 1;
+    if (submittedMs >= agg.latestMs) {
+      agg.latestMs = submittedMs;
+      agg.latestAt = submittedAt;
+      agg.latestReason = (r.reasonText ?? "").trim() || "—";
+      agg.latestDestination = destination;
+    }
   }
+
   const rows: RepeatRequesterRow[] = [];
   let repeatStudents = 0;
   let repeatRequests = 0;
-  for (const [studentId, count] of counts) {
-    if (count < minRequests) continue;
+  let repeatHomeVisits = 0;
+  for (const [studentId, agg] of aggs) {
+    if (agg.count < minRequests) continue;
     repeatStudents += 1;
-    repeatRequests += count;
+    repeatRequests += agg.count;
+    repeatHomeVisits += agg.homeVisits;
     const student = db.students.find((s) => s.id === studentId);
     const profile = student ? db.profiles.find((p) => p.id === student.profileId) : undefined;
+    const categoryBreakdown: RepeatReasonCount[] = Array.from(agg.categories.entries())
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+    const topDestinations: RepeatDestinationCount[] = Array.from(agg.destinations.entries())
+      .map(([destination, count]) => ({ destination, count }))
+      .sort((a, b) => b.count - a.count || a.destination.localeCompare(b.destination))
+      .slice(0, 3);
+    const homeReasons = Array.from(agg.homeReasons.entries())
+      .sort((a, b) => new Date(b[1]).getTime() - new Date(a[1]).getTime() || a[0].localeCompare(b[0]))
+      .map(([reason]) => reason);
     rows.push({
       studentId,
+      hostelId: student?.hostelId ?? "",
       name: profile?.fullName ?? "Student",
       rollNo: student?.rollNo ?? "—",
       hostelName: db.hostels.find((h) => h.id === student?.hostelId)?.name ?? "—",
-      count,
+      count: agg.count,
+      homeVisits: agg.homeVisits,
+      overdueCount: agg.overdue,
+      topCategory: categoryBreakdown[0]?.category ?? null,
+      categoryBreakdown,
+      topDestinations,
+      latestReason: agg.latestReason,
+      latestDestination: agg.latestDestination,
+      homeReasons,
+      lastRequestAt: agg.latestAt,
     });
   }
-  rows.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  rows.sort((a, b) => b.count - a.count || b.homeVisits - a.homeVisits || a.name.localeCompare(b.name));
   return {
-    totalRequesters: counts.size,
+    totalRequesters: aggs.size,
     repeatStudents,
     repeatRequests,
+    repeatHomeVisits,
     top: rows.slice(0, limit),
   };
 }

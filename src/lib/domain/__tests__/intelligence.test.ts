@@ -14,6 +14,7 @@ import {
   getTimeOutsideMetrics,
   getTrendSeriesRange,
   getWeekdayWeekend,
+  isHomeDestination,
 } from "../analytics";
 import { buildOwnerIntelligence, compareMetric, formatDelta } from "../insights";
 import { buildReportPdf, escapePdfText } from "../pdf";
@@ -206,6 +207,54 @@ describe("range analytics (AN-10..AN-14)", () => {
     expect(active.totalDays).toBe(30);
     expect(active.activeDays).toBe(stats.activeDays);
     expect(active.activeKeys.length).toBe(active.activeDays);
+  });
+
+  it("AN-13 repeat requester intelligence explains exits, reasons, destinations and home visits", () => {
+    const db = fresh();
+    const range = resolveDateRange("last30", NOW, TZ);
+    expect(isHomeDestination("Home — Warangal")).toBe(true);
+    expect(isHomeDestination("Hometown — Nalgonda")).toBe(true);
+    expect(isHomeDestination("Native place — Karimnagar")).toBe(true);
+    expect(isHomeDestination("Village — Siddipet")).toBe(true);
+    expect(isHomeDestination("Uppal Market")).toBe(false);
+    expect(isHomeDestination("College main block, exam cell")).toBe(false);
+    expect(isHomeDestination(null)).toBe(false);
+
+    const repeats = getRepeatRequesters(db, range.from, range.to, undefined, 2, 20);
+    const student = repeats.top.find((r) => r.studentId === "stu-004");
+    expect(student).toBeDefined();
+    expect(student!.count).toBeGreaterThanOrEqual(6);
+    expect(student!.homeVisits).toBeGreaterThanOrEqual(3);
+    expect(student!.homeReasons).toContain("Mother is unwell; going home for the night.");
+    expect(student!.homeReasons).toContain("Family function at home this evening.");
+    expect(student!.homeReasons).toContain("Father met with a minor accident; need to go home immediately.");
+    expect(student!.overdueCount).toBeGreaterThanOrEqual(1);
+    expect(student!.categoryBreakdown.find((c) => c.category === "family")?.count).toBeGreaterThanOrEqual(3);
+    expect(student!.topCategory).not.toBeNull();
+    expect(student!.topDestinations.some((d) => d.destination === "Home — Warangal" && d.count >= 3)).toBe(true);
+    expect(student!.latestReason.length).toBeGreaterThan(0);
+    expect(student!.latestDestination.length).toBeGreaterThan(0);
+    expect(student!.lastRequestAt).toBeTruthy();
+
+    const kishna = repeats.top.find((r) => r.studentId === "stu-090");
+    expect(kishna?.homeVisits).toBeGreaterThanOrEqual(2);
+    expect(kishna?.homeReasons).toContain("Family function at home this evening.");
+    const localOnly = repeats.top.find((r) => r.studentId === "stu-020");
+    expect(localOnly?.count).toBeGreaterThanOrEqual(5);
+    expect(localOnly?.overdueCount).toBeGreaterThanOrEqual(1);
+
+    expect(repeats.repeatHomeVisits).toBeGreaterThanOrEqual(7);
+    for (const row of repeats.top) {
+      expect(row.categoryBreakdown.reduce((s, c) => s + c.count, 0)).toBe(row.count);
+      expect(row.topDestinations.length).toBeLessThanOrEqual(3);
+      expect(row.homeVisits).toBeLessThanOrEqual(row.count);
+      expect(row.homeReasons.length).toBeLessThanOrEqual(row.homeVisits);
+      expect(row.overdueCount).toBeLessThanOrEqual(row.count);
+    }
+    // A minimum threshold above the seeded repeat count yields no repeaters.
+    const none = getRepeatRequesters(db, range.from, range.to, undefined, 99);
+    expect(none.repeatStudents).toBe(0);
+    expect(none.top).toEqual([]);
   });
 
   it("AN-12 repeat requesters, weekday vs weekend, rooms and department patterns stay factual", () => {

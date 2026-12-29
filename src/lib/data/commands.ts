@@ -9,6 +9,7 @@ import {
   type Actor,
 } from "@/lib/domain/policies";
 import {
+  avatarUrlSchema,
   correctionPatchSchema,
   correctionRequestSchema,
   draftInputSchema,
@@ -127,6 +128,7 @@ export type Command =
   | { type: "notification.markRead"; notificationId: string }
   | { type: "notification.markAllRead" }
   | { type: "preferences.update"; patch: Partial<UserPreferences> }
+  | { type: "profile.updateAvatar"; dataUrl: string | null }
   | { type: "emergency.report"; emergencyType?: EmergencyType; note?: string }
   | { type: "emergency.acknowledge"; emergencyId: string; note?: string }
   | { type: "emergency.resolve"; emergencyId: string; note?: string }
@@ -431,6 +433,25 @@ export function applyCommand(
       const next: UserPreferences = { ...current, ...patch };
       if (patch.tutorialsSeen) next.tutorialsSeen = Array.from(new Set(patch.tutorialsSeen));
       db.preferences[actor.profileId] = next;
+      return db;
+    }
+
+    case "profile.updateAvatar": {
+      const actor = requireActor(db, profileId);
+      const dataUrl = parseOrThrow(avatarUrlSchema, command.dataUrl);
+      const profile = db.profiles.find((p) => p.id === actor.profileId);
+      if (!profile) throw new DomainError("NOT_FOUND", "Profile not found.");
+      profile.avatarUrl = dataUrl;
+      writeAudit(
+        db,
+        actor,
+        "profile.update_avatar",
+        "profile",
+        actor.profileId,
+        dataUrl ? `${actor.fullName} updated their profile photo` : `${actor.fullName} removed their profile photo`,
+        at,
+        { hasAvatar: dataUrl !== null },
+      );
       return db;
     }
 
@@ -1516,8 +1537,11 @@ export function applyCommand(
         }
         warden.responsibilities = cleaned;
       }
-      if (!patch.hostelIds && patch.responsibilities === undefined && warden.responsibilities) {
-        // keep as-is
+      if (patch.hostelIds !== undefined && patch.responsibilities === undefined && warden.responsibilities) {
+        // Hostel assignment changed without new responsibilities: drop entries
+        // for hostels the warden is no longer assigned to (server parity).
+        const allowed = new Set(warden.hostelIds);
+        warden.responsibilities = warden.responsibilities.filter((r) => allowed.has(r.hostelId));
       }
       writeAudit(db, actor, "warden.update", "warden", warden.id, `Warden updated: ${profile?.fullName ?? warden.employeeId}`, at, {
         fields: Object.keys(patch),

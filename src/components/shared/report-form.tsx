@@ -1,0 +1,317 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, Bug, CheckCircle2, ExternalLink, Send } from "lucide-react";
+import { useApp } from "@/components/providers";
+import { DemoPill } from "@/components/shared/demo";
+import { LanguagePill } from "@/components/shared/language";
+import { Logo } from "@/components/shared/logo";
+import { Alert } from "@/components/ui/misc";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
+import { addDemoIssue } from "@/lib/issues/demo-store";
+import {
+  GITHUB_ISSUES_URL,
+  ISSUE_CATEGORIES,
+  ISSUE_SEVERITIES,
+  isIssueStatus,
+  type IssueCategory,
+  type IssueReport,
+  type IssueSeverity,
+} from "@/lib/issues/types";
+import { issueSubmitSchema } from "@/lib/issues/validation";
+
+const FIELD_KEYS = ["title", "description", "pageUrl"] as const;
+type FieldName = (typeof FIELD_KEYS)[number];
+
+function initialCategory(raw: string | null): IssueCategory {
+  return raw && (ISSUE_CATEGORIES as readonly string[]).includes(raw) ? (raw as IssueCategory) : "bug";
+}
+
+/**
+ * Public issue / bug report form. Works signed in or anonymously. Neon mode
+ * posts to `/api/issues` (persisted in public.issue_reports); demo mode keeps
+ * the report in this browser's localStorage and says so visibly.
+ */
+export function ReportForm() {
+  const { t, profile, state } = useApp();
+  const params = useSearchParams();
+  const details = params.get("details")?.slice(0, 600) ?? null;
+  const source = params.get("source") ?? (details ? "error-boundary" : "report-form");
+
+  const [title, setTitle] = useState(() => (params.get("title") ?? "").slice(0, 140));
+  const [category, setCategory] = useState<IssueCategory>(() => initialCategory(params.get("category")));
+  const [severity, setSeverity] = useState<IssueSeverity>("medium");
+  const [description, setDescription] = useState("");
+  const [pageUrl, setPageUrl] = useState(() => (params.get("page") ?? "").slice(0, 500));
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<IssueReport | null>(null);
+  const [usedDemo, setUsedDemo] = useState(false);
+
+  const resetForAnother = () => {
+    setResult(null);
+    setUsedDemo(false);
+    setTitle("");
+    setDescription("");
+    setPageUrl("");
+    setFieldErrors({});
+    setError(null);
+  };
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setFieldErrors({});
+    const parsed = issueSubmitSchema.safeParse({
+      title,
+      description,
+      category,
+      severity,
+      pageUrl: pageUrl || null,
+      diagnostics: {},
+    });
+    if (!parsed.success) {
+      const next: Partial<Record<FieldName, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0];
+        if (typeof key === "string" && (FIELD_KEYS as readonly string[]).includes(key) && !next[key as FieldName]) {
+          next[key as FieldName] = issue.message;
+        }
+      }
+      setFieldErrors(next);
+      setError(t("issues.errorFixFields"));
+      return;
+    }
+
+    const diagnostics: Record<string, unknown> = {
+      source,
+      viewport: typeof window !== "undefined" ? `${window.innerWidth}x${window.innerHeight}` : null,
+      browserLanguage: typeof navigator !== "undefined" ? navigator.language : null,
+      online: typeof navigator !== "undefined" ? navigator.onLine : null,
+      backend: state.backend,
+    };
+    if (details) diagnostics.details = details;
+
+    setSubmitting(true);
+    try {
+      if (state.backend === "neon") {
+        const response = await fetch("/api/issues", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: parsed.data.title,
+            description: parsed.data.description,
+            category: parsed.data.category,
+            severity: parsed.data.severity,
+            pageUrl: parsed.data.pageUrl,
+            diagnostics,
+          }),
+        });
+        const body = (await response.json().catch(() => null)) as
+          | { ok: true; issue: IssueReport }
+          | { ok: false; error?: { message?: string } }
+          | null;
+        if (!response.ok || !body || body.ok !== true) {
+          setError((body && "error" in body && body.error?.message) || t("issues.errorGeneric"));
+          return;
+        }
+        setResult(body.issue);
+        setUsedDemo(false);
+      } else {
+        const report = addDemoIssue({
+          title: parsed.data.title,
+          description: parsed.data.description,
+          category: parsed.data.category,
+          severity: parsed.data.severity,
+          pageUrl: parsed.data.pageUrl,
+          diagnostics,
+          reporterProfileId: profile?.id ?? null,
+          reporterName: profile?.fullName ?? null,
+          reporterEmail: profile?.email ?? null,
+          reporterRole: profile?.role ?? null,
+        });
+        setResult(report);
+        setUsedDemo(true);
+      }
+    } catch {
+      setError(t("issues.errorGeneric"));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-dvh bg-background" data-testid="report-page">
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-2 px-4 sm:px-6">
+          <Link href="/" className="focus-ring rounded-xl" aria-label="HOSTELOS">
+            <Logo />
+          </Link>
+          <div className="flex items-center gap-2">
+            <LanguagePill />
+            <DemoPill />
+          </div>
+        </div>
+      </header>
+      <main id="main" className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+        <Link
+          href="/"
+          className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-brand hover:bg-brand-50"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" /> {t("issues.backHome")}
+        </Link>
+        <div className="mt-2 flex items-start gap-3">
+          <span
+            className="mt-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"
+            aria-hidden="true"
+          >
+            <Bug className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("issues.reportTitle")}</h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">{t("issues.reportSubtitle")}</p>
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-4">
+          <Alert tone="warning" data-testid="report-storage-note">
+            {state.backend === "neon" ? t("issues.privacyNote") : t("issues.demoNotice")}
+          </Alert>
+
+          {result ? (
+            <Card data-testid="report-success">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <CheckCircle2 className="size-5 text-success" aria-hidden="true" />
+                  {t("issues.successTitle")}
+                </CardTitle>
+                <CardDescription>
+                  {usedDemo ? t("issues.successDemoBody") : t("issues.successBody", { reference: result.reference })}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-2/60 px-4 py-3">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("issues.reference")}
+                  </span>
+                  <code data-testid="report-reference" className="font-mono text-base font-bold tracking-wide text-foreground">
+                    {result.reference}
+                  </code>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="primary" data-testid="report-another" onClick={resetForAnother}>
+                    {t("issues.submitAnother")}
+                  </Button>
+                  <Button type="button" variant="secondary" asChild>
+                    <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer" data-testid="report-github">
+                      <ExternalLink aria-hidden="true" /> {t("issues.githubLink")}
+                    </a>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{t("issues.formTitle")}</CardTitle>
+                <CardDescription>{t("issues.formHint")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form className="space-y-4" onSubmit={onSubmit} noValidate>
+                  {error ? (
+                    <Alert tone="danger" data-testid="report-error">
+                      {error}
+                    </Alert>
+                  ) : null}
+                  <TextField
+                    id="report-title"
+                    label={t("issues.titleLabel")}
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder={t("issues.titlePlaceholder")}
+                    maxLength={140}
+                    error={fieldErrors.title}
+                    data-testid="report-title"
+                  />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <SelectField
+                      id="report-category"
+                      label={t("issues.categoryLabel")}
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value as IssueCategory)}
+                      data-testid="report-category"
+                    >
+                      {ISSUE_CATEGORIES.map((value) => (
+                        <option key={value} value={value}>
+                          {t(`issues.category.${value}` as Parameters<typeof t>[0])}
+                        </option>
+                      ))}
+                    </SelectField>
+                    <SelectField
+                      id="report-severity"
+                      label={t("issues.severityLabel")}
+                      value={severity}
+                      onChange={(e) => setSeverity(e.target.value as IssueSeverity)}
+                      data-testid="report-severity"
+                    >
+                      {ISSUE_SEVERITIES.map((value) => (
+                        <option key={value} value={value}>
+                          {t(`issues.severity.${value}` as Parameters<typeof t>[0])}
+                        </option>
+                      ))}
+                    </SelectField>
+                  </div>
+                  <TextAreaField
+                    id="report-description"
+                    label={t("issues.descriptionLabel")}
+                    required
+                    rows={6}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder={t("issues.descriptionPlaceholder")}
+                    maxLength={4000}
+                    error={fieldErrors.description}
+                    data-testid="report-description"
+                  />
+                  <TextField
+                    id="report-page-url"
+                    label={t("issues.pageUrlLabel")}
+                    hint={t("issues.pageUrlHint")}
+                    value={pageUrl}
+                    onChange={(e) => setPageUrl(e.target.value)}
+                    placeholder="/owner/students"
+                    maxLength={500}
+                    error={fieldErrors.pageUrl}
+                    data-testid="report-page-url"
+                  />
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <Button type="submit" variant="primary" size="lg" loading={submitting} data-testid="report-submit">
+                      {submitting ? t("issues.submitting") : t("issues.submit")}
+                      {!submitting ? <Send aria-hidden="true" /> : null}
+                    </Button>
+                    <Button type="button" variant="secondary" size="lg" asChild>
+                      <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer" data-testid="report-github">
+                        <ExternalLink aria-hidden="true" /> {t("issues.githubLink")}
+                      </a>
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/** Guards the issue status union imported from shared types for page-level typing. */
+export function isKnownIssueStatus(value: string): boolean {
+  return isIssueStatus(value);
+}

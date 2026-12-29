@@ -7,7 +7,6 @@ import {
   CalendarClock,
   Camera,
   FilePenLine,
-  LogIn,
   MapPin,
   MessageSquareText,
   ShieldAlert,
@@ -17,6 +16,8 @@ import {
 import { useApp } from "@/components/providers";
 import { useNow } from "@/components/hooks";
 import { ConfirmSheet } from "@/components/shared/confirm-sheet";
+import { ReturnEvidenceCard } from "@/components/shared/return-evidence";
+import { StudentReturnPanel } from "@/components/shared/return-panel";
 import { StatusBadge, ReasonBadge } from "@/components/shared/status-badge";
 import { MovementEventList, StatusTimeline } from "@/components/shared/timeline";
 import { Badge } from "@/components/ui/badge";
@@ -60,7 +61,6 @@ export default function RequestDetailClient({ requestId }: { requestId: string }
   const now = useNow();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
-  const [returnOpen, setReturnOpen] = useState(false);
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [field, setField] = useState<CorrectionField>("destination");
   const [newValue, setNewValue] = useState("");
@@ -178,6 +178,11 @@ export default function RequestDetailClient({ requestId }: { requestId: string }
         </h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <ReasonBadge category={r.reasonCategory} />
+          {r.academicSubcategory ? (
+            <Badge tone="info" data-testid="detail-subcategory">
+              {t(`subcategory.${r.academicSubcategory}` as Parameters<typeof t>[0])}
+            </Badge>
+          ) : null}
           {r.isEmergency ? (
             <Badge tone="danger" className="uppercase" data-testid="detail-emergency">
               <TriangleAlert className="size-3" aria-hidden="true" /> {t("student.detail.emergency")}
@@ -213,23 +218,7 @@ export default function RequestDetailClient({ requestId }: { requestId: string }
         </Alert>
       ) : null}
 
-      {canConfirmReturn ? (
-        <Card className="border-success/40 bg-success-50/40">
-          <CardContent className="space-y-3 p-4">
-            <p className="text-sm leading-relaxed text-foreground">{t("student.detail.confirmReturnBody")}</p>
-            <Button
-              type="button"
-              variant="success"
-              size="xl"
-              className="w-full"
-              data-testid="student-detail-confirm-return"
-              onClick={() => setReturnOpen(true)}
-            >
-              <LogIn aria-hidden="true" /> {t("student.detail.confirmReturn")}
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
+      {canConfirmReturn ? <StudentReturnPanel view={view} /> : null}
 
       {canEditResubmit || canCancel ? (
         <div className="flex flex-col gap-2">
@@ -342,6 +331,9 @@ export default function RequestDetailClient({ requestId }: { requestId: string }
               <Camera className="size-3.5" aria-hidden="true" /> {t("student.detail.photoNote")}
             </p>
           ) : null}
+          {r.returnEvidence ? (
+            <ReturnEvidenceCard evidence={r.returnEvidence} testId="student-return-evidence" />
+          ) : null}
         </CardContent>
       </Card>
 
@@ -416,22 +408,6 @@ export default function RequestDetailClient({ requestId }: { requestId: string }
             { success: t("result.cancelled") },
           );
           if (result.ok) setCancelOpen(false);
-        }}
-      />
-
-      <ConfirmSheet
-        open={returnOpen}
-        onOpenChange={setReturnOpen}
-        tone="success"
-        title={t("student.detail.confirmReturnTitle")}
-        body={t("student.detail.confirmReturnBody")}
-        confirmLabel={t("student.detail.confirmReturn")}
-        onConfirm={() => {
-          const result = perform(
-            { type: "movement.confirmReturn", requestId: r.id, expectedVersion: r.version },
-            { success: t("result.returnConfirmed") },
-          );
-          if (result.ok) setReturnOpen(false);
         }}
       />
 

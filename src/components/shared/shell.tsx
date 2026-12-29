@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   Bell,
+  Bug,
   Building2,
   CalendarCheck,
   ClipboardCheck,
@@ -21,6 +22,7 @@ import {
   ReceiptText,
   ScrollText,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   UserRound,
   Users,
@@ -41,6 +43,33 @@ import { unreadNotificationCount } from "@/lib/data/queries";
 import type { Role } from "@/lib/domain/types";
 import { homeForRole } from "@/lib/ui-helpers";
 import { cn } from "@/lib/utils";
+
+/**
+ * Background-save status for the Neon backend. Always present (data-pending
+ * attribute) so E2E checks can wait for the command queue to flush; visually
+ * it is a compact pill only while commands are pending and screen-reader-only
+ * once saved.
+ */
+export function SyncIndicator({ className }: { className?: string }) {
+  const { t, state } = useApp();
+  const saving = state.pending > 0;
+  return (
+    <span
+      data-testid="sync-state"
+      data-pending={state.pending}
+      role="status"
+      aria-live="polite"
+      className={cn(
+        saving
+          ? "inline-flex shrink-0 items-center gap-1 rounded-full border border-warning/40 bg-warning-50 px-2 py-0.5 text-[11px] font-semibold text-warning"
+          : "sr-only",
+        className,
+      )}
+    >
+      {saving ? t("common.saving") : t("common.saved")}
+    </span>
+  );
+}
 
 // ── Role guard ──────────────────────────────────────────────────────────────
 
@@ -189,6 +218,7 @@ function SidebarLayout({
               <p className="hidden truncate text-sm font-semibold text-muted-foreground lg:block">{activeLabel}</p>
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2">
+              <SyncIndicator />
               <DemoPill className="lg:hidden" />
               <span className="hidden md:inline-flex">
                 <LanguagePill />
@@ -239,16 +269,19 @@ const OWNER_NAV: NavItem[] = [
   { href: "/owner/students", key: "nav.students", icon: Users },
   { href: "/owner/wardens", key: "nav.wardens", icon: ShieldCheck },
   { href: "/owner/movement", key: "nav.movement", icon: DoorOpen },
+  { href: "/owner/emergencies", key: "nav.emergencies", icon: ShieldAlert },
   { href: "/owner/analytics", key: "nav.analytics", icon: BarChart3 },
   { href: "/owner/reports", key: "nav.reports", icon: FileText },
   { href: "/owner/corrections", key: "nav.corrections", icon: ClipboardCheck },
   { href: "/owner/audit", key: "nav.audit", icon: ScrollText },
+  { href: "/owner/issues", key: "nav.issues", icon: Bug },
   { href: "/owner/settings", key: "nav.settings", icon: Settings },
 ];
 
 const WARDEN_ADV_NAV: NavItem[] = [
   { href: "/warden/overview", key: "nav.overview", icon: LayoutDashboard },
   { href: "/warden/requests", key: "nav.requests", icon: ClipboardList },
+  { href: "/warden/emergencies", key: "nav.emergencies", icon: ShieldAlert },
   { href: "/warden/students", key: "nav.students", icon: Users },
   { href: "/warden/reports", key: "nav.reports", icon: FileText },
   { href: "/warden/notifications", key: "nav.notifications", icon: Bell },
@@ -273,6 +306,26 @@ export function WardenAdvancedShell({ children }: { children: ReactNode }) {
   );
 }
 
+// ── Monitor (semi-admin) read-only shell ────────────────────────────────────
+
+const MONITOR_NAV: NavItem[] = [
+  { href: "/monitor", key: "nav.overview", icon: LayoutDashboard },
+];
+
+export function MonitorShell({ children }: { children: ReactNode }) {
+  const { t } = useApp();
+  return (
+    <SidebarLayout
+      nav={MONITOR_NAV}
+      home="/monitor"
+      roleLabel={t("role.monitor")}
+      footerNote={t("monitor.noWrites")}
+    >
+      {children}
+    </SidebarLayout>
+  );
+}
+
 // ── Warden Easy Mode shell ──────────────────────────────────────────────────
 
 export function WardenEasyShell({ children }: { children: ReactNode }) {
@@ -291,6 +344,7 @@ export function WardenEasyShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <SyncIndicator />
             <DemoPill />
             <LanguagePill />
             <span className="hidden sm:inline-flex">
@@ -338,6 +392,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
               <Logo size="sm" />
             </Link>
             <div className="flex items-center gap-1.5">
+              <SyncIndicator />
               <DemoPill />
               <PreferencesDialogButton />
             </div>

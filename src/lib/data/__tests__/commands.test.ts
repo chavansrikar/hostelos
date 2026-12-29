@@ -52,7 +52,7 @@ function pendingOf(db: DemoDb, studentId: string): ExitRequest {
 }
 
 const validInput = {
-  destination: "State Central Library",
+  destination: "State Central Library, Afzalgunj",
   reasonCategory: "academic",
   reasonText: "Need reference books for the mini project.",
   expectedReturnAt: PLUS(180),
@@ -219,11 +219,11 @@ describe("request submission and decisions (CM-02..CM-09)", () => {
       () => run(db1, "p-warden-1", { type: "request.approve", requestId: r0.id, expectedVersion: r.version }),
       "INVALID_TRANSITION",
     );
-    const input = { ...validInput, destination: "Kothapet Market with father", notes: "Father is visiting" };
+    const input = { ...validInput, destination: "Uppal Market with father", notes: "Father is visiting" };
     const db2 = run(db1, "p-stu-005", { type: "request.resubmit", requestId: r0.id, expectedVersion: r.version, input });
     r = req(db2, r0.id);
     expect(r.state).toBe("PENDING");
-    expect(r.destination).toBe("Kothapet Market with father");
+    expect(r.destination).toBe("Uppal Market with father");
     expect(r.version).toBe(r0.version + 2);
     expect(db2.auditLogs.at(-1)?.action).toBe("request.resubmit");
     expect(db2.notifications.some((n) => n.type === "request_resubmitted" && n.recipientProfileId === "p-warden-1")).toBe(true);
@@ -613,6 +613,36 @@ describe("corrections, admin and notifications (CM-17..CM-24)", () => {
     expect(db0.preferences["p-stu-001"].language).toBe("en");
     expectCode(() => run(db0, "p-stu-001", { type: "preferences.update", patch: { language: "fr" as never } }), "VALIDATION");
     expectCode(() => run(db0, null, { type: "preferences.update", patch: { language: "te" } }), "NOT_AUTHENTICATED");
+  });
+
+  it("profile.updateAvatar validates, updates only the caller's profile and audits", () => {
+    const db0 = fresh();
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    const db1 = run(db0, "p-stu-001", { type: "profile.updateAvatar", dataUrl: png });
+    expect(db1.profiles.find((p) => p.id === "p-stu-001")?.avatarUrl).toBe(png);
+    expect(db1.profiles.find((p) => p.id === "p-stu-002")?.avatarUrl).toBeNull();
+    expect(db0.profiles.find((p) => p.id === "p-stu-001")?.avatarUrl).toBeNull();
+    expect(db1.auditLogs.at(-1)?.action).toBe("profile.update_avatar");
+    expect(db1.auditLogs.at(-1)?.metadata).toEqual({ hasAvatar: true });
+    // Monitor (read-only across hostels) can still manage their own photo.
+    const jpeg = "data:image/jpeg;base64,/9j/4AAQ";
+    const db2 = run(db0, "p-monitor", { type: "profile.updateAvatar", dataUrl: jpeg });
+    expect(db2.profiles.find((p) => p.id === "p-monitor")?.avatarUrl).toBe(jpeg);
+    // Owner and warden can update their own photos too.
+    expect(run(db0, "p-owner", { type: "profile.updateAvatar", dataUrl: png }).profiles.find((p) => p.id === "p-owner")?.avatarUrl).toBe(png);
+    expect(run(db0, "p-warden-1", { type: "profile.updateAvatar", dataUrl: png }).profiles.find((p) => p.id === "p-warden-1")?.avatarUrl).toBe(png);
+    // Removal.
+    const db3 = run(db1, "p-stu-001", { type: "profile.updateAvatar", dataUrl: null });
+    expect(db3.profiles.find((p) => p.id === "p-stu-001")?.avatarUrl).toBeNull();
+    expect(db3.auditLogs.at(-1)?.metadata).toEqual({ hasAvatar: false });
+    // Validation.
+    expectCode(() => run(db0, "p-stu-001", { type: "profile.updateAvatar", dataUrl: "data:text/html;base64,PHNjcmlwdD4=" }), "VALIDATION");
+    expectCode(() => run(db0, "p-stu-001", { type: "profile.updateAvatar", dataUrl: "javascript:alert(1)" }), "VALIDATION");
+    expectCode(() => run(db0, "p-stu-001", { type: "profile.updateAvatar", dataUrl: `data:image/png;base64,${"A".repeat(400001)}` }), "VALIDATION");
+    expectCode(() => run(db0, "p-stu-001", { type: "profile.updateAvatar", dataUrl: "" }), "VALIDATION");
+    // Inactive accounts and unauthenticated callers cannot upload.
+    expectCode(() => run(db0, "p-warden-5", { type: "profile.updateAvatar", dataUrl: png }), "FORBIDDEN");
+    expectCode(() => run(db0, null, { type: "profile.updateAvatar", dataUrl: png }), "NOT_AUTHENTICATED");
   });
 
   it("announcements: warden limited to assigned hostel; students notified", () => {

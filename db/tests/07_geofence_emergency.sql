@@ -18,7 +18,7 @@ insert into public.hostels
    latitude, longitude, geofence_radius_m, accuracy_threshold_m, freshness_threshold_s, manual_verification_policy)
 values
   ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001',
-   'Hostel G', 'HSTG', 'boys', 100, 'Guntur Gate Road', 16.306700, 80.436500, 250, 150, 300, 'allow_with_reason'),
+   'Hostel G', 'HSTG', 'boys', 100, 'ACE Main Gate Road', 16.306700, 80.436500, 250, 150, 300, 'allow_with_reason'),
   ('40000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001',
    'Hostel L', 'HSTL', 'girls', 80, 'Legacy Block', null, null, 250, 150, 300, 'allow_with_reason'),
   ('40000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000001',

@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Bug, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { DemoBanner } from "@/components/shared/demo";
 import { LanguageButtons } from "@/components/shared/language";
@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { TextField } from "@/components/ui/form";
 import { errorMessageKey } from "@/i18n";
+import { DEMO_PASSWORD } from "@/lib/data/store";
+import type { Role } from "@/lib/domain/types";
 import { homeForRole } from "@/lib/ui-helpers";
 
 interface DemoAccount {
@@ -22,11 +24,12 @@ interface DemoAccount {
   email: string;
   descriptionKey: Parameters<ReturnType<typeof useApp>["t"]>[0];
   inactive?: boolean;
-  role: "owner" | "warden" | "student";
+  role: Role;
 }
 
 const DEMO_ACCOUNTS: DemoAccount[] = [
-  { key: "owner", profileId: "p-owner", name: "Dr. Rajeshwari Prasad", email: "owner@hostelos.demo", descriptionKey: "login.ownerCard", role: "owner" },
+  { key: "owner", profileId: "p-owner", name: "Dr. Rajeshwari Prasad", email: "owner@hostelos.demo", descriptionKey: "login.ownerCard", role: "super_admin" },
+  { key: "monitor", profileId: "p-monitor", name: "Vikram Desai", email: "monitor@hostelos.demo", descriptionKey: "login.monitorCard", role: "monitor" },
   { key: "warden", profileId: "p-warden-1", name: "Lakshmi Devi", email: "warden@hostelos.demo", descriptionKey: "login.wardenCard", role: "warden" },
   { key: "warden2", profileId: "p-warden-2", name: "Srinivas Rao", email: "warden2@hostelos.demo", descriptionKey: "login.warden2Card", role: "warden" },
   { key: "student", profileId: "p-stu-001", name: "Arjun Reddy", email: "student@hostelos.demo", descriptionKey: "login.studentCard", role: "student" },
@@ -35,7 +38,8 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
 ];
 
 export default function LoginPage() {
-  const { t, profile, ready, signInWithEmail, signInWithProfile, resetDemo, toast, db } = useApp();
+  const { t, profile, ready, signInWithEmail, signInWithProfile, resetDemo, toast, db, state } = useApp();
+  const neon = state.backend === "neon";
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,37 +51,53 @@ export default function LoginPage() {
     if (ready && profile) router.replace(homeForRole(profile.role));
   }, [ready, profile, router]);
 
-  const onSubmit = (e: FormEvent) => {
+  const describeError = (err: { code: Parameters<typeof errorMessageKey>[0]; message?: string }): string => {
+    if (err.code === "VALIDATION") {
+      return err.message ? `${t("error.VALIDATION")} ${err.message}` : t("error.VALIDATION");
+    }
+    if ((err.code === "FORBIDDEN" || err.code === "NOT_AUTHENTICATED") && err.message) return err.message;
+    return t(errorMessageKey(err.code));
+  };
+
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
     setError(null);
     setBusy(true);
-    const result = signInWithEmail(email, password);
+    const wanted = email.trim().toLowerCase();
+    const result = await signInWithEmail(email, password);
     if (result.ok) {
-      const signed = result.db.profiles.find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
+      const signed = result.db.profiles.find((p) => p.email.toLowerCase() === wanted);
       if (signed) {
         router.replace(homeForRole(signed.role));
         return;
       }
     } else {
-      setError(t(errorMessageKey(result.error.code)));
+      setError(describeError(result.error));
     }
     setBusy(false);
   };
 
-  const onDemo = (account: DemoAccount) => {
+  const onDemo = async (account: DemoAccount) => {
     if (busy) return;
     setError(null);
     setBusy(true);
-    const result = signInWithProfile(account.profileId);
+    // In Neon mode every demo account is a real database user; sign in with the
+    // shared demo password so the server issues a session cookie. In demo mode
+    // use the direct local profile switch.
+    const result = neon
+      ? await signInWithEmail(account.email, DEMO_PASSWORD)
+      : await signInWithProfile(account.profileId);
     if (result.ok) {
-      const signed = result.db.profiles.find((p) => p.id === account.profileId);
+      const signed = result.db.profiles.find((p) =>
+        neon ? p.email.toLowerCase() === account.email.toLowerCase() : p.id === account.profileId,
+      );
       if (signed) {
         router.replace(homeForRole(signed.role));
         return;
       }
     } else {
-      setError(t(errorMessageKey(result.error.code)));
+      setError(describeError(result.error));
     }
     setBusy(false);
   };
@@ -152,12 +172,25 @@ export default function LoginPage() {
               <p className="text-xs leading-relaxed text-muted-foreground">{t("login.noAccount")}</p>
             </form>
 
+            <p className="mt-3 text-sm">
+              <Link
+                href="/report"
+                data-testid="login-report-link"
+                className="focus-ring inline-flex items-center gap-1.5 rounded-md font-semibold text-brand hover:underline"
+              >
+                <Bug className="size-4" aria-hidden="true" />
+                {t("issues.reportProblem")}
+              </Link>
+            </p>
+
             <div className="mt-4 space-y-3">
               <DemoBanner />
-              <Button type="button" variant="ghost" size="md" data-testid="reset-demo" onClick={onReset}>
-                <RotateCcw aria-hidden="true" />
-                {t("login.reset")}
-              </Button>
+              {neon ? null : (
+                <Button type="button" variant="ghost" size="md" data-testid="reset-demo" onClick={onReset}>
+                  <RotateCcw aria-hidden="true" />
+                  {t("login.reset")}
+                </Button>
+              )}
             </div>
           </section>
 

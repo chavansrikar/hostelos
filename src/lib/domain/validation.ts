@@ -152,7 +152,7 @@ export const settingsPatchSchema = z.object({
   retentionDays: z.coerce.number().int().min(30).max(3650).optional(),
   approvalSlaMinutes: z.coerce.number().int().min(5).max(1440).optional(),
   emergencyEscalationMinutes: z.coerce.number().int().min(1).max(240).optional(),
-  returnReminderLeadMinutes: z.coerce.number().int().min(1).max(240).optional(),
+  returnReminderLeadMinutes: z.coerce.number().int().min(5).max(240).optional(),
 });
 
 export const preferencesPatchSchema = z.object({
@@ -165,6 +165,16 @@ export const preferencesPatchSchema = z.object({
   audioFeedback: z.boolean().optional(),
   tutorialsSeen: z.array(z.string()).optional(),
 });
+
+/** Profile photo format — mirrored by the SQL constraint in 0009_profile_avatar.sql. */
+export const AVATAR_MAX_LENGTH = 400000;
+export const AVATAR_DATA_URL_PATTERN = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const avatarUrlSchema = z
+  .string()
+  .trim()
+  .max(AVATAR_MAX_LENGTH, "Profile photo is too large (max 400 KB)")
+  .regex(AVATAR_DATA_URL_PATTERN, "Profile photo must be a PNG, JPEG or WebP image")
+  .nullable();
 
 /** Parses with zod and converts failures into typed DomainErrors. */
 export function parseOrThrow<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {

@@ -4,16 +4,19 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- UI phase: student geofence return + emergency page + reasons; warden manual verify + emergencies; owner intelligence/geofence/responsibilities/reports
+- Neon live backend wiring: snapshot mapping + `commands-server.ts` + `/api/{auth/login,auth/logout,state,command}` + client NeonStore/Providers/login wiring
 
 ## Next
-- [x] Domain: `ranges.ts`, `insights.ts`, extend `analytics.ts` + `reports.ts` (kind reports, PDF), unit tests — 109/109 vitest, tsc + lint clean
-- [x] SQL: `0004_geofence_emergency.sql` + `supabase/tests/07_geofence_emergency.sql`, run `npm run test:sql` — 12/12 steps PASS (migrations 00-0004 + suites 01-07), fixed trigger order, status constraint name, legacy/geofence verify_return parity, 07 test suite DB-19..DB-24
-- [ ] UI: student geofence return + emergency page + reasons; warden manual verify + emergencies; owner intelligence/geofence/responsibilities/reports
-- [ ] Integration API `/api/v1/integration/*` + `src/lib/integration/*` + docs + tests
+- [x] SQL migration `0006_rpc_parity.sql` — `npm run test:sql` 14/14 PASS (2026-12-28); applied to Neon (`schema_migrations` 0006 row; `save_exit_draft` 8 args, `resubmit_exit_request` 10 args verified)
+- [ ] Snapshot correction patch snake↔camel mapping + `0007_correction_keys.sql` (accept camel/snake input, backfill stored keys)
+- [ ] `src/lib/db/commands-server.ts`: execute every Command variant via SECURITY DEFINER RPCs inside `withUserContext`, zod validation, clientIds injection
+- [ ] API routes `/api/auth/login`, `/api/auth/logout`, `/api/state`, `/api/command`; extend `/api/health`
+- [ ] Client Neon mode: UUID `newId`, `configuredBackend() === "neon"`, NeonStore optimistic queue + clientIds + reconcile, Providers async auth, login page demo buttons via email/password, sweep in Neon
+- [ ] Local prod build + smoke (geofence grant added to smoke script) + psql verification of persisted rows/RLS
+- [ ] Set Vercel env `NEXT_PUBLIC_DATA_BACKEND=neon`, deploy, live verify; docs sync; commit/merge
+- [ ] Integration API `/api/v1/integration/*` + `src/lib/integration/*` + docs + tests (after live DB verified)
 - [ ] E2E Playwright + smoke updates + load test script + CI workflow
-- [ ] Docs sync, merge develop → main, Vercel deploy, live verify
-- [ ] Supabase adapter F-056 + hosted Supabase env (blocked on credentials)
+- [ ] Supabase adapter F-056 — superseded by Neon (own auth + Neon Postgres); no Supabase project was ever provisioned
 
 ## Done (new this session)
 - [x] Domain/data phase 2: geofence, emergency lifecycle, expanded reasons, settings, responsibilities; 95/95 vitest, tsc + lint clean — commit `fc28263`

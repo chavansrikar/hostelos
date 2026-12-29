@@ -1,6 +1,6 @@
 import type { ExitRequestState } from "./workflow";
 
-export type Role = "super_admin" | "warden" | "student";
+export type Role = "super_admin" | "warden" | "student" | "monitor";
 export type Language = "en" | "te" | "hi";
 export type Tone =
   | "neutral"
@@ -168,6 +168,8 @@ export interface Profile {
   phone: string;
   status: EntityStatus;
   createdAt: string;
+  /** Small self-uploaded profile photo as a base64 PNG/JPEG/WebP data URL. */
+  avatarUrl?: string | null;
 }
 
 export interface UserPreferences {
@@ -318,7 +320,7 @@ export interface MovementEvent {
   hostelId: string;
   type: MovementEventType;
   actorProfileId: string | null;
-  actorRole: "warden" | "student" | "super_admin" | "system";
+  actorRole: "warden" | "student" | "super_admin" | "monitor" | "system";
   actorName: string;
   occurredAt: string;
   note: string | null;

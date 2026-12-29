@@ -85,7 +85,7 @@ export default function StudentDetailClient({ studentId }: { studentId: string }
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex items-center gap-3">
-              <Avatar name={row.profile?.fullName} size="lg" />
+              <Avatar name={row.profile?.fullName} src={row.profile?.avatarUrl} size="lg" />
               <div className="min-w-0">
                 <p className="font-semibold text-foreground">{row.profile?.fullName}</p>
                 <p className="truncate text-xs text-muted-foreground">{row.profile?.email}</p>

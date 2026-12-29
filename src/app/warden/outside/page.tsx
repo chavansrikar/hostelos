@@ -93,7 +93,7 @@ function OutsideContent() {
               >
                 <CardContent className="space-y-4 p-4 sm:p-5">
                   <div className="flex items-start gap-3">
-                    <Avatar name={view.studentName} />
+                    <Avatar name={view.studentName} src={view.profile?.avatarUrl} />
                     <div className="min-w-0 flex-1">
                       <h3 className="text-lg font-bold leading-tight text-foreground">{view.studentName}</h3>
                       <p className="mt-0.5 text-sm text-muted-foreground">
@@ -118,6 +118,14 @@ function OutsideContent() {
                     <div>
                       <p className="text-sm text-muted-foreground">{t("common.destination")}</p>
                       <p className="mt-0.5 font-semibold leading-snug text-foreground">{r.destination}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+                        <Badge tone="neutral">{t(`reason.${r.reasonCategory}`)}</Badge>
+                        {r.academicSubcategory ? (
+                          <Badge tone="info" data-testid={`subcategory-${r.id}`}>
+                            {t(`subcategory.${r.academicSubcategory}` as Parameters<typeof t>[0])}
+                          </Badge>
+                        ) : null}
+                      </p>
                     </div>
                   </div>
                   <div className="space-y-2">

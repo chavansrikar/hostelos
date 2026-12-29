@@ -79,8 +79,12 @@ const ADMIN_ACTIONS: PolicyAction[] = [
   "warden.manage",
   "settings.manage",
   "correction.review",
-  "audit.read",
 ];
+
+/** Read-only cross-hostel oversight: monitor sees every hostel, writes nothing. */
+function isOversightReader(actor: Actor): boolean {
+  return actor.role === "super_admin" || actor.role === "monitor";
+}
 
 /**
  * Single authorization truth for the demo backend and UI affordances.
@@ -101,8 +105,11 @@ export function can(
     case "request.create":
       return actor.role === "student" && !!actor.studentId;
 
+    case "audit.read":
+      return isOversightReader(actor);
+
     case "request.read":
-      if (actor.role === "super_admin") return true;
+      if (isOversightReader(actor)) return true;
       if (actor.role === "warden") return isAssignedWarden(actor, scope.requestHostelId);
       return isOwnerStudent(actor, scope.requestStudentId);
 
@@ -144,20 +151,20 @@ export function can(
       );
 
     case "movement.read":
-      if (actor.role === "super_admin") return true;
+      if (isOversightReader(actor)) return true;
       if (actor.role === "warden") return isAssignedWarden(actor, scope.hostelId);
       return isOwnerStudent(actor, scope.studentId);
 
     case "student.read":
-      if (actor.role === "super_admin") return true;
+      if (isOversightReader(actor)) return true;
       if (actor.role === "warden") return isAssignedWarden(actor, scope.studentHostelId);
       return isOwnerStudent(actor, scope.studentId);
 
     case "guardian.read":
-      return actor.role === "super_admin" || isOwnerStudent(actor, scope.studentId);
+      return isOversightReader(actor) || isOwnerStudent(actor, scope.studentId);
 
     case "report.read":
-      if (actor.role === "super_admin") return true;
+      if (isOversightReader(actor)) return true;
       if (actor.role === "warden") {
         return scope.hostelId ? isAssignedWarden(actor, scope.hostelId) : true;
       }
@@ -183,7 +190,7 @@ export function can(
       return actor.role === "student" && !!actor.studentId;
 
     case "emergency.read":
-      if (actor.role === "super_admin") return true;
+      if (isOversightReader(actor)) return true;
       if (actor.role === "warden") return isAssignedWarden(actor, scope.emergencyHostelId);
       return isOwnerStudent(actor, scope.emergencyStudentId);
 

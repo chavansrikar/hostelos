@@ -14,11 +14,13 @@ import {
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useNow } from "@/components/hooks";
+import { StudentReturnPanel } from "@/components/shared/return-panel";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatSmartDateTime } from "@/lib/domain/time";
 import {
+  activeEmergencyOfStudent,
   activeRequestOfStudent,
   announcementsForProfile,
   requestView,
@@ -38,6 +40,9 @@ export default function StudentHomePage() {
   const room = student.roomId ? db.rooms.find((r) => r.id === student.roomId) : null;
   const active = activeRequestOfStudent(db, student.id);
   const activeView = active ? requestView(db, active.id) : null;
+  const activeEmergency = activeEmergencyOfStudent(db, student.id);
+  const canConfirmReturnHere =
+    active?.state === "EXIT_VERIFIED" && activeView !== null;
   const previous = requestsOfStudent(db, student.id).find((r) => r.id !== active?.id);
   const announcements = announcementsForProfile(db, profile.id);
   const firstName = profile.fullName.split(" ")[0];
@@ -111,6 +116,29 @@ export default function StudentHomePage() {
         </p>
       </div>
 
+      {activeEmergency ? (
+        <Link
+          href="/student/emergency"
+          data-testid="home-emergency-active-banner"
+          className="focus-ring flex items-center gap-3 rounded-2xl border-2 border-danger bg-danger-50 p-4"
+        >
+          <ShieldAlert className="size-6 shrink-0 text-danger" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-danger">{t("student.home.emergencyActive")}</span>
+            <span className="block text-xs text-foreground/80">
+              {t(`student.emergency.type.${activeEmergency.type}` as Parameters<typeof t>[0])} ·{" "}
+              {t(`student.emergency.status.${activeEmergency.status}` as Parameters<typeof t>[0], {
+                name:
+                  (activeEmergency.acknowledgedBy && activeEmergency.status === "acknowledged"
+                    ? db.profiles.find((p) => p.id === activeEmergency.acknowledgedBy)?.fullName
+                    : "") ?? "",
+              })}
+            </span>
+          </span>
+          <ArrowRight className="size-4 shrink-0 text-danger" aria-hidden="true" />
+        </Link>
+      ) : null}
+
       <section
         aria-label={t("student.home.statusTitle")}
         data-testid="home-status-card"
@@ -174,7 +202,11 @@ export default function StudentHomePage() {
             </div>
           </CardContent>
         </Card>
-      ) : (
+      ) : null}
+
+      {canConfirmReturnHere && activeView ? <StudentReturnPanel view={activeView} /> : null}
+
+      {!active ? (
         <Card>
           <CardContent className="space-y-3 p-4">
             <p className="text-sm leading-relaxed text-muted-foreground">{t("student.home.noActive")}</p>
@@ -188,11 +220,11 @@ export default function StudentHomePage() {
             ) : null}
           </CardContent>
         </Card>
-      )}
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3">
         <Link
-          href="/student/help"
+          href="/student/emergency"
           data-testid="home-emergency"
           className="focus-ring flex flex-col gap-1 rounded-2xl border border-danger/30 bg-danger-50/70 p-4 transition-colors hover:bg-danger-50"
         >

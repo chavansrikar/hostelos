@@ -109,10 +109,13 @@ const AVATAR_TONES = [
 
 export function Avatar({
   name,
+  src,
   size = "md",
   className,
 }: {
   name: string | null | undefined;
+  /** Optional uploaded profile photo data URL. Falls back to initials when absent. */
+  src?: string | null;
   size?: "xs" | "sm" | "md" | "lg";
   className?: string;
 }) {
@@ -131,9 +134,18 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-bold", sizeCls, tone, className)}
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold",
+        sizeCls,
+        !src && tone,
+        className,
+      )}
     >
-      {text}
+      {src ? (
+        <img src={src} alt="" className="size-full object-cover" />
+      ) : (
+        text
+      )}
     </span>
   );
 }
