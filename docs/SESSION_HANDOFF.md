@@ -1,6 +1,6 @@
 # Development Session Handoff
 
-> Last updated: 2026-12-29 (complete Telugu/Hindi localization + Indic typography/overflow fixes; code and docs committed, deploy pending at time of first commit — live evidence recorded in the follow-up docs commit).
+> Last updated: 2026-12-29 (complete Telugu/Hindi localization + Indic typography/overflow fixes committed as `2138897`, deployed to production and live-verified).
 
 ## Project State
 HOSTELOS is **live at https://hostelos-kappa.vercel.app with the Neon Postgres backend**
@@ -32,7 +32,8 @@ E2E + axe + responsive + localization **25/25**, load test CLI, live smoke
 `feature/production-intelligence` — commits `cae149d` (v1 Neon), `70c8a1b`
 (v2 feedback/updates), `b0ec5b8` (integration API), `2eb2aa8` (E2E/axe/CI/load
 test), `9f46820` (docs: live verification record), `741df79` (HOSTELOS // NEXUS
-redesign), `bf5b8b6` (docs record), plus the localization commit on top.
+redesign), `bf5b8b6` (docs record), `2138897` (complete Telugu/Hindi
+localization + Indic typography), plus the docs record commit on top.
 
 ## Live Deployment
 - URL: https://hostelos-kappa.vercel.app
@@ -40,6 +41,7 @@ redesign), `bf5b8b6` (docs record), plus the localization commit on top.
 - Env: `NEXT_PUBLIC_DATA_BACKEND=neon` (prod/preview/dev) + Neon `DATABASE_URL`/`PG*` vars; `INTEGRATION_API_KEYS` set for prod/preview/dev (secret labelled `ace=<key>`; local copy at `/tmp/opencode/integration-key.txt`, chmod 600 — never commit/print); `NEON_AUTH_*` placeholders unused (own auth).
 - Health: `GET /api/health` → 200 `backend: "neon"`, `backendReady: true`, `version: "0.2.0"`, `integrationApi: true`.
 - Public pages: `/`, `/login`, `/report`, `/feedback`, `/updates`; owner console includes `/owner/issues`, `/owner/updates`.
+- Latest deployment: `dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u` (`hostelos-ew6p57e46-...`), commit `2138897` (complete Telugu/Hindi localization + Indic typography), aliased to https://hostelos-kappa.vercel.app.
 - Previous deployment: `dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf` (`hostelos-nvefa0da3-...`), commit `741df79` (NEXUS redesign).
 - Deploy method: clean snapshot from `git archive HEAD` into `/tmp/opencode/hostelos-deploy` (no `node_modules`/`.next`/`.env*`) → `vercel --prod --yes`.
 
@@ -55,11 +57,14 @@ redesign), `bf5b8b6` (docs record), plus the localization commit on top.
 - **Indic typography & layout:** `src/app/globals.css` adds Noto Sans Telugu/Devanagari fallbacks in font stacks, `html[lang="te"] body` line-height 1.75 / `hi` 1.7, `overflow-wrap: break-word`, `letter-spacing: normal !important` for Indic text, balanced heading line-height 1.42, control line-height 1.55. `src/components/ui/card.tsx` adds `min-w-0`, fixing Telugu `/owner/analytics` horizontal overflow at 390px caused by grid min-content expansion.
 - **Tests:** `src/i18n/__tests__/i18n.test.ts` expanded with non-brand full coverage & placeholder parity guards + helper tests; new `src/lib/domain/__tests__/localization.test.ts` (7 tests); new `tests/e2e/localization.spec.ts` (4 tests: Indic typography + 360px overflow, Telugu report validation, Hindi login error, Telugu owner analytics 390px).
 - **Visual audit:** `/tmp/opencode/lang-audit.mjs` ran **49 page/viewport checks** across landing/login/owner/warden/student/monitor in te/hi incl. 390px → **0 horizontal overflow, 0 page/console errors**; screenshots `/tmp/opencode/shots/`.
-- **Docs:** `docs/ACCESSIBILITY_GUIDELINES.md` §3/§8, `docs/KNOWN_ISSUES.md` KI-002, `docs/DECISIONS.md` D-027, `docs/RELEASE_NOTES.md` 0.2.0-i18n, `docs/FEATURE_REGISTRY.md` F-052/F-054/F-057, `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `TASKS.md`.
+- **Docs:** `docs/ACCESSIBILITY_GUIDELINES.md` §3/§8, `docs/KNOWN_ISSUES.md` KI-002/KI-010, `docs/DECISIONS.md` D-027, `docs/RELEASE_NOTES.md` 0.2.0-i18n, `docs/FEATURE_REGISTRY.md` F-052/F-054/F-057/F-066, `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `docs/DEPLOYMENT_GUIDE.md`, `TASKS.md`.
+- **Commit/deploy:** committed `2138897`, pushed to `origin/feature/production-intelligence`; production snapshot deployed to Vercel project `hostelos` (`dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u`, aliased to https://hostelos-kappa.vercel.app; a mistakenly created `hostelos-deploy` project was removed).
+- **Live verification:** `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; live JS bundle contains new te/hi strings; `scripts/smoke.mjs` **34/34 PASS** (`/tmp/opencode/smoke-i18n.log`); `/tmp/opencode/lang-audit-live.mjs` **20/20 checks, 0 overflow, 0 page/console errors** (landing te/hi 1280/820/390/360, login hi 1280/390, owner te overview/analytics/reports/audit 1280 + overview/analytics 390, owner hi 1280/390, warden te + warden2 hi 1280/390; screenshots `/tmp/opencode/shots-live-i18n/`).
 
 ## Verification (local, 2026-12-29)
 - `npm run lint` PASS (0 errors/warnings) · `npx tsc --noEmit` PASS · `npx vitest run` **145/145 PASS** (11 files) · `npm run test:sql` **24/24 PASS** · `npx playwright test` **25/25 PASS** (axe 6/6, responsive 5/5, localization 4/4, flows/authz 10/10) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` PASS.
-- Visual audit: 49 checks, 0 overflow, 0 errors; screenshots `/tmp/opencode/shots/`.
+- Visual audit: 49 local checks + 20 live checks, 0 overflow, 0 errors; screenshots `/tmp/opencode/shots/` and `/tmp/opencode/shots-live-i18n/`.
+- Live post-deploy: health 200, smoke **34/34**, live Indic audit **20/20** (see above).
 
 ## Pending (in order)
 1. Notification channel adapters (email/SMS/push seams exist, no credentials).
@@ -71,4 +76,4 @@ redesign), `bf5b8b6` (docs record), plus the localization commit on top.
 - Neon remote latency (~250–300ms warm `/api/health`; seconds cold); KI-002 translations pending native review; KI-013 integration key rotation requires redeploy; real notification credentials absent; showcase seed in Neon.
 
 ## Next Exact Task
-Deploy the localization commit to Vercel production and record live verification; then implement notification channel adapters (email/SMS/push seams) or begin real institution onboarding tooling.
+Implement notification channel adapters (email/SMS/push seams) or begin real institution onboarding tooling; localization is deployed and live-verified at commit `2138897`.

@@ -20,6 +20,7 @@
 ### Verification (local, 2026-12-29)
 - `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **145/145 PASS** (11 files) · `npm run test:sql` **24/24 PASS** · Neon-mode `npm run build` without DB env/`.env.local` **PASS** · `npx playwright test` **25/25 PASS** (incl. axe 6/6, responsive 5/5, localization 4/4).
 - Visual language audit `/tmp/opencode/lang-audit.mjs`: **49 page/viewport checks** (landing/login/owner/warden/student/monitor in te/hi incl. 390px) → **0 horizontal overflow, 0 page/console errors**; screenshots `/tmp/opencode/shots/`. Screens retained for native review (KI-002).
+- **Deployed live 2026-12-29** (commit `2138897`, deployment `dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u` / `hostelos-ew6p57e46-...`, aliased to https://hostelos-kappa.vercel.app): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; live JS bundle contains the new te/hi strings; `scripts/smoke.mjs` **34/34 PASS**; live Indic audit `/tmp/opencode/lang-audit-live.mjs` **20/20 checks, 0 horizontal overflow, 0 page/console errors** across landing te/hi (1280/820/390/360), login hi (1280/390), owner te overview/analytics/reports/audit (1280 + overview/analytics 390), owner hi (1280/390), warden te + warden2 hi (1280/390); screenshots `/tmp/opencode/shots-live-i18n/`.
 
 ---
 

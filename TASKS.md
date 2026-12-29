@@ -4,10 +4,9 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- (none — localization pass complete and committed; deploy live verification next)
+- (none — localization pass complete, deployed and live-verified)
 
 ## Next
-- [ ] Deploy localization commit to Vercel production and verify live (health, smoke, te/hi UI overflow).
 - [ ] Notification channel adapters (email/SMS/push seams documented, no credentials).
 - [ ] Native review of te/hi translations (KI-002), all 1556 keys incl. owner/report/domain copy.
 - [ ] Replace showcase seed/demo accounts with real institution onboarding tooling; retire stale Supabase wording in older docs (KI-001).
@@ -27,7 +26,10 @@
 - [x] Tests: `npx vitest run` **145/145 PASS** (11 files; includes 7 domain localization tests in `src/lib/domain/__tests__/localization.test.ts`); `npx playwright test` **25/25 PASS** (incl. 4 localization tests in `tests/e2e/localization.spec.ts`, axe 6/6, responsive 5/5; log `/tmp/opencode/e2e-localization.log`).
 - [x] Other gates: `npm run lint` clean, `npx tsc --noEmit` clean, `npm run test:sql` **24/24 PASS**, `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` PASS.
 - [x] Visual audit `/tmp/opencode/lang-audit.mjs`: **49/49 page/viewport checks** (landing/login/owner/warden/student/monitor te/hi incl. 360/390px) → **0 horizontal overflow, 0 page/console errors**; screenshots `/tmp/opencode/shots/`.
-- [x] Docs updated: `docs/ACCESSIBILITY_GUIDELINES.md` §3/§8, `docs/KNOWN_ISSUES.md` KI-002, `docs/DECISIONS.md` D-027, `docs/RELEASE_NOTES.md` 0.2.0-i18n, `docs/FEATURE_REGISTRY.md` F-052/F-054/F-057/F-066, `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `docs/DEPLOYMENT_GUIDE.md`, `TASKS.md`.
+- [x] Docs updated: `docs/ACCESSIBILITY_GUIDELINES.md` §3/§8, `docs/KNOWN_ISSUES.md` KI-002/KI-010, `docs/DECISIONS.md` D-027, `docs/RELEASE_NOTES.md` 0.2.0-i18n, `docs/FEATURE_REGISTRY.md` F-052/F-054/F-057/F-066, `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `docs/DEPLOYMENT_GUIDE.md`, `TASKS.md`.
+- [x] Committed `2138897` (`fix(i18n): complete Telugu/Hindi localization and Indic typography`) and pushed to `origin/feature/production-intelligence`.
+- [x] Deployed production snapshot from `git archive HEAD` to existing Vercel project `hostelos` → deployment `dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u` (`hostelos-ew6p57e46-...`), aliased to https://hostelos-kappa.vercel.app (`/tmp/opencode/deploy-i18n.log`; accidental `hostelos-deploy` project removed afterward).
+- [x] Post-deploy live verification (2026-12-29): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; live JS confirmed new localization bundle (`issues.titleTooShort`/`accountLocked` present); `scripts/smoke.mjs` **34/34 PASS** (`/tmp/opencode/smoke-i18n.log`; IPv4 resolver workaround for broken NAT64 in this environment); live Indic audit `/tmp/opencode/lang-audit-live.mjs` **20/20 checks, 0 horizontal overflow, 0 page/console errors** — landing te/hi (1280/820/390/360), login hi (1280/390), owner te `/owner` `/owner/analytics` `/owner/reports` `/owner/audit` (1280 + analytics 390), owner hi (1280/390), warden te + warden2 hi (1280/390); screenshots `/tmp/opencode/shots-live-i18n/`.
 
 ## Files changed (localization)
 - `src/i18n/{en,te,hi,index}.ts`, `src/i18n/__tests__/i18n.test.ts`
