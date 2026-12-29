@@ -330,4 +330,5 @@ date · status. Future models must read this before changing architecture.
   The axe gate blocks serious/critical violations only; moderate/minor issues
   remain advisory. In CI the demo dev server compiles pages on first hit, so
   the `e2e` job takes a few minutes; 1 worker + 1 retry are used. GitHub
-  Actions must run the workflow once to confirm runner-specific timings.
+  Actions run 52477054873 on commit `2eb2aa8` confirmed all three jobs green
+  (quality 1m06s, SQL 27s, E2E 3m43s; only a Node 20 actions annotation).

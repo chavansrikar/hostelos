@@ -1,6 +1,6 @@
 # HOSTELOS — Release Notes
 
-## 0.2.1 — 2026-12-29 (E2E/axe test suite, CI, load test, accessibility & responsive hardening)
+## 0.2.0-hardening — 2026-12-29 (E2E/axe test suite, CI, load test, accessibility & responsive hardening)
 
 **Live:** https://hostelos-kappa.vercel.app (Vercel production; Neon backend; `INTEGRATION_API_KEYS` active).
 
@@ -16,7 +16,9 @@
 - Owner issue triage dialog closes after a successful save.
 
 ### Verification
-- `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **131/131** · `npm run test:sql` **24/24** · Neon-mode production build without DB env **PASS** · `npx playwright test` **21/21** · `npm run test:load` **PASS** (local `/api/health`, concurrency 5, 2s, 33 requests, 0 errors, p95 498ms) · live deployment + smoke + integration API checks after redeploy.
+- `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **131/131** · `npm run test:sql` **24/24** · Neon-mode production build without DB env **PASS** · `npx playwright test` **21/21** · `npm run test:load` **PASS** (local `/api/health`, concurrency 5, 2s, warm run 33 requests, 0 errors, p50 295.8ms, p95 498.4ms).
+- GitHub Actions run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on commit `2eb2aa8` — **all green**: quality 1m06s, SQL 27s, E2E 3m43s (only a Node 20 actions deprecation annotation).
+- **Deployed live 2026-12-29** (commit `2eb2aa8`, deployment `hostelos-51y3eycha-...`): `GET /api/health` 200 `backend:"neon"`, `backendReady:true`, `integrationApi:true`; `scripts/smoke.mjs` **34/34 PASS**; live UI overflow check **8/8** (public `/`, `/login`, `/report`, `/feedback`, `/updates` at 360px; owner `/owner`, `/owner/issues`, `/owner/updates` at 390px — `scrollWidth === clientWidth`); integration API health/summary 200 (130 students, 4 hostels, 80 requests, 3 overdue), no auth 401, `limit=0` 422 `VALIDATION`.
 
 ### Known limitations at this release
 - Integration API rate limit is in-memory per warm server instance; API keys rotate via env + redeploy.

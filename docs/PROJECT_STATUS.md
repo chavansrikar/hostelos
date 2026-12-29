@@ -2,7 +2,7 @@
 
 > Status is updated at the end of every working session. Evidence lives in
 > `FEATURE_REGISTRY.md` and `SESSION_HANDOFF.md`. Last update: 2026-12-29
-> (0.2.1 hardening: E2E + axe + responsive suite, CI workflow, load test,
+> (0.2.0 hardening: E2E + axe + responsive suite, CI workflow, load test,
 > accessibility/responsive fixes; Integration API live on Neon backend).
 
 ## Current phase
@@ -15,11 +15,12 @@ end-to-end with RLS + SECURITY DEFINER RPCs. Automated verification now spans
 unit tests (131), SQL/RLS tests (24/24), Playwright E2E + axe + responsive
 (21/21), a dependency-free load test, live smoke (34/34) and a GitHub Actions
 workflow. Remaining backlog: notification channel adapters, native translation
-review, real institution onboarding/seed replacement, first CI run observation.
+review, real institution onboarding/seed replacement.
 
 ## Live deployment
 
 - **Production URL:** https://hostelos-kappa.vercel.app
+- **Latest deploy:** commit `2eb2aa8` (2026-12-29) — E2E/axe/CI/load test + a11y/responsive fixes; Vercel deployment `hostelos-51y3eycha-...` ready.
 - **Project:** `chavansrikars-projects/hostelos` (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`), connected to GitHub `chavansrikar/hostelos`.
 - **Backend on live:** `neon` (Neon Postgres via `NEXT_PUBLIC_DATA_BACKEND=neon`; Vercel env for production/preview/development). Demo mode remains the default when the variable is unset and is always labelled `DEMO DATA`.
 - **Health:** `GET /api/health` → `200` `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":true,...}`.
@@ -47,7 +48,7 @@ review, real institution onboarding/seed replacement, first CI run observation.
 | Integration API `/api/v1/integration/*` | **Live** | `src/lib/integration/*` + routes + `0012_integration_api.sql`; vitest 9/9; SQL 11 PASS; live 2026-12-29: health 200, students 200 (`total:130`), requests 200, summary 200 (130 students / 4 hostels / 80 requests / 3 overdue), no auth 401, `limit=0` 422, wrong key 401 |
 | Playwright E2E + axe + responsive (`tests/e2e`) | Complete | `npx playwright test` **21/21 PASS** (axe 6/6, responsive 5/5, public feedback 3/3, owner updates 2/2, owner issues 1/1, authz 4/4); demo-mode server `127.0.0.1:3101` |
 | Load test (`scripts/load-test.mjs`) | Complete | `npm run test:load` local PASS: `GET /api/health` (Neon server), concurrency 5, 2s, 33 requests, 0 errors, p50 296ms, p95 498ms |
-| CI workflow (`.github/workflows/ci.yml`) | Implemented (first GitHub run pending) | `quality`, `sql`, `e2e` jobs; local equivalents all pass |
+| CI workflow (`.github/workflows/ci.yml`) | **Complete (green on GitHub)** | GitHub Actions run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on commit `2eb2aa8`: `quality` PASS (1m06s), `sql` PASS (27s), `e2e` PASS (3m43s) |
 | Vercel production deployment | **Live (Neon backend)** | https://hostelos-kappa.vercel.app |
 
 ## Checks run (2026-12-29, final session gates)
@@ -60,6 +61,9 @@ review, real institution onboarding/seed replacement, first CI run observation.
 - `npx playwright test` — PASS 21/21 (demo mode, 1.3 min).
 - `LOAD_DURATION_SECONDS=2 LOAD_CONCURRENCY=5 node scripts/load-test.mjs http://localhost:3100` — PASS (warm run: 33 requests, 0 errors, p50 295.8ms, p95 498.4ms; cold run p95 2251.7ms, 12 requests due to remote Neon `select 1` in `/api/health`).
 - Live integration API verification: `/api/health` `integrationApi:true`; no auth 401 `NOT_AUTHENTICATED`; Bearer health 200 `keyLabel:"ace"`; `x-api-key` students 200 `total:130`; requests `state=pending` 200 `total:6`; summary 200 (ACE, 130 students, 4 hostels, 80 requests, 3 overdue); `limit=0` 422 `VALIDATION`; wrong key 401.
+- GitHub Actions CI run `52477054873` (commit `2eb2aa8`) — **ALL GREEN**: quality 1m06s, SQL Postgres 17 27s, Playwright E2E + axe 3m43s.
+- Deployed commit `2eb2aa8` to Vercel production (deployment `hostelos-51y3eycha-...` ready).
+- Post-deploy live verification: `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` **34/34 PASS**; live UI overflow check **8/8** (public at 360px: `/`, `/login`, `/report`, `/feedback`, `/updates`; owner at 390px: `/owner`, `/owner/issues`, `/owner/updates` — all `scrollWidth === clientWidth`); integration API health 200 (`keyLabel:"ace"`), summary 200 (130 students, 4 hostels, 80 requests, 3 overdue), no auth 401, `limit=0` 422 `VALIDATION`.
 
 ## Risks / watch items
 
@@ -69,4 +73,3 @@ review, real institution onboarding/seed replacement, first CI run observation.
 - Live database currently contains the fictional ACE Engineering College showcase seed (130 students/4 hostels) and demo accounts; replace before real institutional use.
 - Telugu/Hindi translations are engineering drafts pending native review (KI-002).
 - Real email/SMS/push credentials absent — documented seams/no-op adapters.
-- GitHub Actions workflow has not yet completed a run on GitHub.

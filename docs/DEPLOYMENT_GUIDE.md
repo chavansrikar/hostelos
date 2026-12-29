@@ -103,12 +103,18 @@ Rules:
   to Neon. Demo mode remains the default when the variable is unset.
 - **Deploy command used:** snapshot copy excluding `node_modules`, `.next`,
   `.git`, `.env*` → `vercel --prod --yes`, after `npm run lint && npm run
-  typecheck && npm test && npm run build` and `npm run test:sql`.
+  typecheck && npm test && npm run build`, `npm run test:sql` and
+  `npm run test:e2e`.
 - **Verification:** `GET /api/health` → 200 `status: ok, backend: neon,
   backendReady: true, integrationApi: true`; `node scripts/smoke.mjs
   https://hostelos-kappa.vercel.app` → 34/34 checks pass; authenticated
   `/api/v1/integration/*` endpoints return 200 while unauthenticated calls
   return 401.
+- **Latest hardening redeploy (2026-12-29, commit `2eb2aa8`):** deployment
+  `hostelos-51y3eycha-...` ready; `scripts/smoke.mjs` 34/34 PASS; live UI
+  overflow 8/8 (public 360px, owner 390px); integration API health/summary 200
+  (130 students, 4 hostels, 80 requests, 3 overdue), no auth 401, `limit=0`
+  422 `VALIDATION`. Vercel env already includes `INTEGRATION_API_KEYS`.
 - **Integration API keys:** generate with `openssl rand -hex 24` and add
   `INTEGRATION_API_KEYS=<label>=<key>` (comma-separate multiple keys) in Vercel
   for Production, Preview and Development (`vercel env add INTEGRATION_API_KEYS
@@ -154,6 +160,10 @@ LOAD_DURATION_SECONDS=10 npm run test:load -- http://localhost:3100`
 (thresholds: p95 ≤ `LOAD_MAX_P95_MS` default 5000ms, error rate ≤
 `LOAD_MAX_ERROR_RATE` default 0.05; optional `LOAD_API_KEY` for integration
 endpoints).
+
+Verified on GitHub Actions run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873)
+(commit `2eb2aa8`): quality 1m06s, SQL 27s, E2E 3m43s — all green (only a
+Node 20 actions deprecation annotation).
 
 Branch flow: `feature/*` → PR → preview deploy + CI → `develop` → integration
 checks → PR to `main` → production. Branch protection on `main` requires PR +

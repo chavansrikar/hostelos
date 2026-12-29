@@ -4,21 +4,25 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- Commit + push 0.2.1 hardening (E2E/axe/CI/load test + UI fixes), redeploy Vercel production, verify live, and confirm first GitHub Actions run.
+- None — 0.2.0-hardening session complete and verified live + CI green.
 
 ## Next
-- [ ] Confirm GitHub Actions run is green (`gh run list` / `gh run watch`); fix CI-only issues if any.
 - [ ] Notification channel adapters (email/SMS/push seams documented, no credentials).
 - [ ] Native review of te/hi translations (KI-002).
 - [ ] Replace showcase seed/demo accounts with real institution onboarding tooling; retire remaining stale Supabase wording in older design docs (KI-001).
+- [ ] Optional: bump `actions/checkout` / `actions/setup-node` majors in CI to clear Node 20 deprecation annotation.
 
-## Done — 0.2.1 hardening: E2E + axe + CI + load test + a11y/responsive (2026-12-29)
+## Done — 0.2.0-hardening: E2E + axe + CI + load test + a11y/responsive (2026-12-29)
 - [x] Playwright config `playwright.config.ts`: demo-mode Next dev server `127.0.0.1:3101` (no DB), cached Chromium executable fallback, `E2E_BASE_URL` override, CI 1 worker/1 retry.
 - [x] E2E suite `tests/e2e/`: `helpers.ts`, `public-feedback.spec.ts` (3), `owner-updates.spec.ts` (2), `owner-issues.spec.ts` (1), `authz.spec.ts` (4), `responsive.spec.ts` (5), `accessibility.spec.ts` (axe WCAG 2.1 A/AA, 6) → `npx playwright test` **21/21 PASS** (log `/tmp/opencode/e2e-final.log`).
 - [x] UI/a11y/responsive fixes: header `flex-wrap` in `report-form.tsx` + `updates-list.tsx`; `min-w-0` owner insight cards in `src/app/owner/page.tsx`; `notification-bell.tsx` accessible name via `sr-only` unread label (badge `aria-hidden`, label-in-name); `user-menu.tsx` `sr-only` name/role; `owner/issues/page.tsx` closes triage dialog after save.
 - [x] `.github/workflows/ci.yml`: `quality` (npm ci, lint, typecheck, vitest, Neon-mode build without DB env), `sql` (postgres:17-alpine service + `TEST_DATABASE_URL` + client), `e2e` (Playwright Chromium install + test + artifact upload on failure).
 - [x] `scripts/load-test.mjs` + `"test:load"` npm script; `LOAD_DURATION_SECONDS=2 LOAD_CONCURRENCY=5 node scripts/load-test.mjs http://localhost:3100` PASS (cold p95 2251.7ms; warm 33 req, 0 errors, p50 295.8ms, p95 498.4ms).
-- [x] Docs sync: `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `docs/KNOWN_ISSUES.md` (KI-011), `docs/FEATURE_REGISTRY.md` (F-055/F-056 DEPRECATED, F-057/F-058/F-059/F-066/F-067, F-065 DEPLOYED), `docs/DECISIONS.md` D-025, `docs/RELEASE_NOTES.md` 0.2.1, `docs/DEPLOYMENT_GUIDE.md` (Neon/CI/E2E/load), `README.md`.
+- [x] Docs sync: `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `docs/KNOWN_ISSUES.md` (KI-011 resolved), `docs/FEATURE_REGISTRY.md` (F-055/F-056 DEPRECATED, F-057/F-058/F-059/F-066/F-067, F-065 DEPLOYED), `docs/DECISIONS.md` D-025, `docs/RELEASE_NOTES.md` 0.2.0-hardening, `docs/DEPLOYMENT_GUIDE.md` (Neon/CI/E2E/load), `README.md`.
+- [x] Committed `2eb2aa8` and pushed to `origin/feature/production-intelligence`.
+- [x] Deployed Vercel production from snapshot (deployment `hostelos-51y3eycha-chavansrikars-projects.vercel.app` ready → https://hostelos-kappa.vercel.app).
+- [x] Post-deploy live verification: `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` **34/34 PASS** (`/tmp/opencode/smoke-final.log`); live UI overflow check **8/8** (public `/`, `/login`, `/report`, `/feedback`, `/updates` at 360px; owner `/owner`, `/owner/issues`, `/owner/updates` at 390px — `scrollWidth === clientWidth`, `/tmp/opencode/live-ui-check.log`); integration API health 200 `keyLabel:"ace"`, summary 200 (130 students, 4 hostels, 80 requests, 3 overdue, updates draft 0/published 0), no auth 401, `limit=0` 422 `VALIDATION`.
+- [x] First GitHub Actions run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on `2eb2aa8` — **ALL GREEN**: SQL 27s, quality 1m06s, Playwright E2E + axe 3m43s (only Node 20 actions deprecation annotation).
 - [x] Final local gates: `npm run lint` clean (0 warnings), `npx tsc --noEmit` clean, `npx vitest run` **131/131**, `npm run test:sql` **24/24**, Neon-mode build with `.env.local` hidden and no DB env **PASS**, `npx playwright test` **21/21**.
 
 ## Done — Integration API `/api/v1/integration/*` (2026-12-29)
@@ -67,9 +71,9 @@
 ## Blockers
 - Real email/SMS/push credentials absent → documented seams / no-op adapters.
 - `NEON_AUTH_*` env values are placeholders ("provisioning") and unused (own auth).
-- GitHub Actions workflow not yet confirmed by a run on GitHub (first push pending/underway).
+- Live Neon DB currently holds the fictional ACE showcase seed/demo accounts; real onboarding tooling/privacy approval pending before real student data.
 
-## Files changed (0.2.1 hardening)
+## Files changed (0.2.0-hardening)
 - `playwright.config.ts`, `tests/e2e/{helpers,public-feedback.spec,owner-updates.spec,owner-issues.spec,authz.spec,responsive.spec,accessibility.spec}.ts`
 - `.github/workflows/ci.yml`, `scripts/load-test.mjs`, `package.json`, `README.md`
 - `src/components/shared/{notification-bell,report-form,updates-list,user-menu}.tsx`, `src/app/owner/{page.tsx,issues/page.tsx}`

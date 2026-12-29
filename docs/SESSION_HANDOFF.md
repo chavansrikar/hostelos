@@ -1,6 +1,6 @@
 # Development Session Handoff
 
-> Last updated: 2026-12-29 (end of 0.2.1 hardening session: E2E + axe + CI + load test + a11y/responsive fixes).
+> Last updated: 2026-12-29 (end of 0.2.0 hardening session: E2E + axe + CI + load test + a11y/responsive fixes).
 
 ## Project State
 HOSTELOS is **live at https://hostelos-kappa.vercel.app with the Neon Postgres backend**
@@ -18,8 +18,8 @@ final redeploy), GitHub Actions workflow `.github/workflows/ci.yml`.
 
 ## Current Branch
 `feature/production-intelligence` — commits `cae149d` (v1 Neon), `70c8a1b`
-(v2 feedback/updates), `b0ec5b8` (integration API), plus the 0.2.1 hardening
-commit on top (E2E/axe/CI/load test/UI fixes; see `git log`).
+(v2 feedback/updates), `b0ec5b8` (integration API), plus the 0.2.0 hardening
+commit `2eb2aa8` on top (E2E/axe/CI/load test/UI fixes).
 
 ## Live Deployment
 - URL: https://hostelos-kappa.vercel.app
@@ -41,19 +41,21 @@ commit on top (E2E/axe/CI/load test/UI fixes; see `git log`).
 - UI/a11y/responsive fixes needed by E2E: header `flex-wrap` on report/feedback/updates; `min-w-0` on owner overview insight cards; notification bell accessible name (`sr-only` unread label matching visible badge, badge `aria-hidden`); user-menu accessible name via `sr-only` name/role (label-in-name); owner triage save closes dialog.
 - CI workflow `.github/workflows/ci.yml`: `quality` (npm ci, lint, typecheck, vitest, Neon-mode build without DB env), `sql` (postgres:17-alpine service + TEST_DATABASE_URL), `e2e` (Playwright Chromium install + test, artifact upload on failure).
 - Load test CLI `scripts/load-test.mjs` + `npm run test:load`; local PASS on Neon `/api/health` (c=5, 2s, warm 33 req, 0 err, p95 498ms).
-- Docs synced: PROJECT_STATUS, SESSION_HANDOFF, KNOWN_ISSUES, FEATURE_REGISTRY (F-055/F-056 deprecated, F-057/F-066/F-067, F-065 deployed, F-058/F-059), DECISIONS D-025, RELEASE_NOTES 0.2.1, DEPLOYMENT_GUIDE (Neon/CI/E2E/load), README, `.env.example`, `TASKS.md`.
+- Docs synced: PROJECT_STATUS, SESSION_HANDOFF, KNOWN_ISSUES, FEATURE_REGISTRY (F-055/F-056 deprecated, F-057/F-058/F-059/F-066/F-067, F-065 deployed), DECISIONS D-025, RELEASE_NOTES 0.2.0-hardening, DEPLOYMENT_GUIDE (Neon/CI/E2E/load), README, `.env.example`, `TASKS.md`.
+- Committed `2eb2aa8`, pushed to `feature/production-intelligence`; deployed Vercel production (`hostelos-51y3eycha-...` ready); live verified: `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`, smoke **34/34**, live UI overflow **8/8** (public 360px / owner 390px), integration API health/summary 200 (130 students, 4 hostels, 80 requests, 3 overdue), no auth 401, `limit=0` 422.
+- First GitHub Actions run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on `2eb2aa8` **all green**: quality 1m06s, SQL 27s, E2E 3m43s (only a Node 20 actions deprecation annotation).
 
 ## Pending (in order)
-1. Confirm first GitHub Actions workflow run is green (`gh run list` / `gh run watch`); fix runner-specific failures if any.
-2. Notification channel adapters (email/SMS/push seams exist, no credentials).
-3. Native review of te/hi translations (KI-002).
-4. Replace showcase seed/demo accounts with real institution onboarding tooling before production use; retire remaining stale Supabase wording in older design docs (KI-001).
+1. Notification channel adapters (email/SMS/push seams exist, no credentials).
+2. Native review of te/hi translations (KI-002).
+3. Replace showcase seed/demo accounts with real institution onboarding tooling before production use; retire remaining stale Supabase wording in older design docs (KI-001).
+4. Optional: update GitHub Actions `actions/checkout@v4` / `actions/setup-node@v4` to current majors to clear the Node 20 deprecation annotation.
 
 ## Tests Run
-- `npm run lint` PASS (0 warnings) · `npx tsc --noEmit` PASS · `npx vitest run` **131/131** (10 files) · `npm run test:sql` **24/24** · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env PASS · `npx playwright test` **21/21** · `npm run test:load` PASS · live smoke 34/34 (post-redeploy) · live integration API checks PASS.
+- `npm run lint` PASS (0 warnings) · `npx tsc --noEmit` PASS · `npx vitest run` **131/131** (10 files) · `npm run test:sql` **24/24** · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env PASS · `npx playwright test` **21/21** · `npm run test:load` PASS · live smoke **34/34** (post-redeploy) · live UI overflow **8/8** · live integration API checks PASS · GitHub Actions run `52477054873` (commit `2eb2aa8`) quality/sql/e2e **all green**.
 
 ## Known Issues
-- Neon remote latency (~250–300ms warm `/api/health`; seconds cold); KI-011 CI first run pending; KI-002 translations; KI-013 integration key rotation requires redeploy; real notification credentials absent; showcase seed in Neon.
+- Neon remote latency (~250–300ms warm `/api/health`; seconds cold); KI-002 translations; KI-013 integration key rotation requires redeploy; real notification credentials absent; showcase seed in Neon.
 
 ## Next Exact Task
-Check the GitHub Actions run for the pushed commit (and fix any CI-only issue), then proceed to notification channel adapters / production onboarding.
+Implement notification channel adapters (email/SMS/push seams) or begin real institution onboarding tooling; CI/E2E/axe/load-test hardening and live verification are complete.
