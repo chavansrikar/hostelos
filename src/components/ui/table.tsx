@@ -28,7 +28,7 @@ export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTab
 }
 
 export function THead({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("bg-surface-2 text-xs uppercase tracking-wide text-muted-foreground", className)} {...props} />;
+  return <thead className={cn("bg-surface-2/80 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground", className)} {...props} />;
 }
 
 export function TBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {

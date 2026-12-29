@@ -22,7 +22,9 @@ export function LoadingScreen({ label, fullPage = true }: { label?: string; full
       aria-live="polite"
     >
       <div className="flex flex-col items-center gap-3 text-muted-foreground">
-        <Loader2 className="size-8 animate-spin text-brand" aria-hidden="true" />
+        <span className="flex size-12 items-center justify-center rounded-2xl border border-border bg-surface shadow-card">
+          <Loader2 className="size-6 animate-spin text-brand" aria-hidden="true" />
+        </span>
         {label ? <p className="text-sm font-medium">{label}</p> : <span className="sr-only">Loading</span>}
       </div>
     </div>
@@ -50,7 +52,7 @@ export function Alert({ tone = "info", title, icon, className, children, ...prop
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cn("flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed", style.box, className)}
+      className={cn("flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed backdrop-blur-sm", style.box, className)}
       {...props}
     >
       <Icon
@@ -84,13 +86,21 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-surface px-6 py-10 text-center", className)}>
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-surface px-6 py-10 text-center shadow-card",
+        className,
+      )}
+    >
       {Icon ? (
-        <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-surface-2 text-muted-foreground" aria-hidden="true">
+        <div
+          className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-surface-2 text-brand ring-1 ring-border"
+          aria-hidden="true"
+        >
           <Icon className="size-6" />
         </div>
       ) : null}
-      <p className="text-base font-semibold text-foreground">{title}</p>
+      <p className="font-display text-base font-semibold text-foreground">{title}</p>
       {description ? <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
@@ -135,7 +145,7 @@ export function Avatar({
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold ring-1 ring-border",
         sizeCls,
         !src && tone,
         className,
@@ -152,13 +162,24 @@ export function Avatar({
 
 // ── Stat card ───────────────────────────────────────────────────────────────
 
-const STAT_TONES: Record<Exclude<Tone, "brand">, string> = {
-  neutral: "bg-surface-2 text-foreground",
-  info: "bg-info-50 text-info",
-  success: "bg-success-50 text-success-700",
-  warning: "bg-warning-50 text-warning",
-  danger: "bg-danger-50 text-danger",
-  violet: "bg-violet-50 text-violet",
+const STAT_ICON_TONES: Record<Tone, string> = {
+  neutral: "bg-gradient-to-br from-slate-500 to-slate-700 text-white",
+  brand: "bg-gradient-to-br from-indigo-500 via-blue-600 to-violet-600 text-white",
+  info: "bg-gradient-to-br from-cyan-500 to-sky-700 text-white",
+  success: "bg-gradient-to-br from-emerald-500 to-teal-700 text-white",
+  warning: "bg-gradient-to-br from-amber-400 to-orange-600 text-white",
+  danger: "bg-gradient-to-br from-rose-500 to-red-700 text-white",
+  violet: "bg-gradient-to-br from-violet-500 to-fuchsia-700 text-white",
+};
+
+const STAT_CMD_ICON_TONES: Record<Tone, string> = {
+  neutral: "text-slate-200",
+  brand: "text-indigo-200",
+  info: "text-cyan-200",
+  success: "text-emerald-200",
+  warning: "text-amber-200",
+  danger: "text-rose-200",
+  violet: "text-fuchsia-200",
 };
 
 export function StatCard({
@@ -167,6 +188,7 @@ export function StatCard({
   hint,
   icon: Icon,
   tone = "neutral",
+  variant = "default",
   className,
   testId,
 }: {
@@ -175,22 +197,81 @@ export function StatCard({
   hint?: React.ReactNode;
   icon?: LucideIcon;
   tone?: Tone;
+  variant?: "default" | "compact" | "command";
   className?: string;
   testId?: string;
 }) {
-  const iconTone = tone === "brand" ? "bg-brand-50 text-brand-600" : STAT_TONES[tone];
+  if (variant === "command") {
+    return (
+      <div
+        className={cn("hos-command-tile p-4 sm:p-5", className)}
+        data-tone={tone}
+        data-testid={testId}
+      >
+        <div className="relative flex items-start justify-between gap-3">
+          <p className="hos-cmd-muted font-mono text-[11px] font-semibold uppercase tracking-[0.14em]">{label}</p>
+          {Icon ? (
+            <span
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]",
+                STAT_CMD_ICON_TONES[tone],
+              )}
+              aria-hidden="true"
+            >
+              <Icon className="size-[19px]" />
+            </span>
+          ) : null}
+        </div>
+        <p className="hos-cmd-fg font-display tabular relative mt-3 text-4xl font-semibold leading-none tracking-tight sm:text-[2.75rem]">
+          {value}
+        </p>
+        {hint ? <p className="hos-cmd-muted relative mt-2 text-xs leading-relaxed">{hint}</p> : null}
+      </div>
+    );
+  }
+
+  const compact = variant === "compact";
   return (
-    <div className={cn("rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-5", className)} data-testid={testId}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium leading-snug text-muted-foreground">{label}</p>
+    <div
+      className={cn(
+        "hos-stat rounded-2xl border border-border shadow-card transition-shadow duration-200 hover:shadow-pop",
+        compact ? "p-3.5" : "p-4 sm:p-5",
+        className,
+      )}
+      data-tone={tone}
+      data-testid={testId}
+    >
+      <div className="relative flex items-start justify-between gap-3">
+        <p
+          className={cn(
+            "font-medium leading-snug text-muted-foreground",
+            compact ? "text-xs" : "text-sm",
+          )}
+        >
+          {label}
+        </p>
         {Icon ? (
-          <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", iconTone)} aria-hidden="true">
-            <Icon className="size-[18px]" />
+          <span
+            className={cn(
+              "flex shrink-0 items-center justify-center rounded-xl shadow-sm",
+              compact ? "size-8" : "size-10",
+              STAT_ICON_TONES[tone],
+            )}
+            aria-hidden="true"
+          >
+            <Icon className={compact ? "size-4" : "size-[19px]"} />
           </span>
         ) : null}
       </div>
-      <p className="tabular mt-2 text-3xl font-semibold leading-none tracking-tight text-foreground">{value}</p>
-      {hint ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+      <p
+        className={cn(
+          "font-display tabular relative mt-2 font-semibold leading-none tracking-tight text-foreground",
+          compact ? "text-2xl" : "text-4xl",
+        )}
+      >
+        {value}
+      </p>
+      {hint ? <p className="relative mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -213,7 +294,10 @@ export function PageHeader({
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-4", className)}>
       <div className="min-w-0 max-w-3xl">
-        <h1 id={titleId} className="text-2xl font-semibold tracking-tight text-foreground">
+        <h1
+          id={titleId}
+          className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[2rem] sm:leading-tight"
+        >
           {title}
         </h1>
         {description ? <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
@@ -265,7 +349,7 @@ export function SegmentedControl<T extends string>({
               "focus-ring rounded-lg font-semibold transition-colors",
               size === "sm" ? "min-h-8 px-3 py-1 text-xs" : "min-h-10 px-3.5 py-1.5 text-sm",
               active
-                ? "bg-surface text-foreground shadow-sm"
+                ? "bg-surface text-foreground shadow-sm ring-1 ring-border"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

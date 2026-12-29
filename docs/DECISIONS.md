@@ -332,3 +332,35 @@ date · status. Future models must read this before changing architecture.
   the `e2e` job takes a few minutes; 1 worker + 1 retry are used. GitHub
   Actions run 52477054873 on commit `2eb2aa8` confirmed all three jobs green
   (quality 1m06s, SQL 27s, E2E 3m43s; only a Node 20 actions annotation).
+
+### D-026 — HOSTELOS // NEXUS visual language (dual-surface design system)
+- **Date:** 2026-12-29 · **Status:** Accepted
+- **Decision:** Adopt a dual-surface visual system scoped by CSS class rather than
+  per-page overrides. Public/brand surfaces (`/`, `/login`, `/report`, `/feedback`,
+  `/updates`) render inside `.hos-cosmos`, which overrides the semantic CSS
+  variables to a deep-space palette (`#050711` base, indigo/cyan/violet glows,
+  glass `.hos-panel` cards, gradient `.hos-gradient-text` headlines, mono
+  `.hos-chip`/`.hos-eyebrow` labels). The authenticated operational app keeps the
+  porcelain light token set with a dark obsidian `.hos-rail` sidebar, glass
+  `.hos-topbar`, gradient primary buttons (`.hos-btn-primary`), and a dark
+  `.hos-command` “Live operations” deck on `/owner` (4 `StatCard variant="command"`
+  + `.hos-cmd-panel` alerts/quick links) above 11 porcelain `StatCard
+  variant="compact"` KPIs. Typography adds `Space Grotesk` (`--font-display`) for
+  headings/KPIs and `JetBrains Mono` (`--font-mono`) for technical labels; Inter
+  and Noto Telugu/Devanagari remain for body/translations. All decorations are
+  `aria-hidden`, `pointer-events-none`, and disabled under
+  `html[data-high-contrast="true"]`, which resets `.hos-cosmos` and command panels
+  to white/black tokens; `.hos-rail` intentionally stays dark with explicit light
+  text colours and a yellow focus ring. All existing routes, data-testids, flows
+  and i18n keys are preserved (5 new `landing.*` keys added in en/te/hi).
+- **Reason:** The user asked for a bold, era-appropriate visual redesign with
+  strong impact. A scoped variable-override approach delivers that without
+  breaking demo/Neon behavior, RLS authority, WCAG AA contrast, Easy Mode
+  legibility (≥ 20px text, ≥ 64px targets, no tables), or high-contrast mode.
+- **Consequences:** New public surfaces should use `.hos-cosmos` helpers and stay
+  dark unless `data-high-contrast` is on; light app surfaces must not use
+  `.hos-eyebrow` (light cyan) but explicit `font-mono ... text-brand`. `.hos-panel`
+  must not declare `position: relative` (clobbers Tailwind `absolute` on floating
+  chips). Any new custom cosmetic class needs an
+  `html[data-high-contrast="true"]` reset. The Telugu/Hindi `landing.*` strings are
+  engineering drafts under the existing KI-002 native-review item.

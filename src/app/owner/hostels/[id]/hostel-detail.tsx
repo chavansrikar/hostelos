@@ -58,7 +58,7 @@ export default function HostelDetailClient({ hostelId }: { hostelId: string }) {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatCard label={t("common.students")} value={`${detail.students}/${h.capacity}`} icon={Users} testId="hostel-detail-students" />
         <StatCard label={t("kpi.outside")} value={detail.outside} tone="info" icon={DoorOpen} testId="hostel-detail-outside" />
         <StatCard label={t("kpi.pending")} value={detail.pending} tone="warning" icon={BedDouble} testId="hostel-detail-pending" />

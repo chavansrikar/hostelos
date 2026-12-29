@@ -20,7 +20,6 @@ import { LanguagePill } from "@/components/shared/language";
 import { Logo } from "@/components/shared/logo";
 import { Alert, SegmentedControl, type SegmentOption } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
 import type { TranslationKey } from "@/i18n";
 import { addDemoIssue } from "@/lib/issues/demo-store";
@@ -204,8 +203,14 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
   const headingSubtitle = kind === "issue" ? t("issues.reportSubtitle") : t("issues.feedbackSubtitle");
 
   return (
-    <div className="min-h-dvh bg-background" data-testid="report-page">
-      <header className="border-b border-border bg-surface">
+    <div className="hos-cosmos relative min-h-dvh overflow-x-hidden" data-testid="report-page">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden hos-decor" aria-hidden="true">
+        <div className="hos-grid-fade absolute inset-0 opacity-50" />
+        <div className="hos-orb hos-orb-indigo -left-32 -top-28 size-[24rem]" />
+        <div className="hos-orb hos-orb-cyan -right-24 top-12 size-[20rem]" />
+      </div>
+
+      <header className="relative z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
         <div className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <Link href="/" className="focus-ring rounded-xl" aria-label="HOSTELOS">
             <Logo />
@@ -216,54 +221,68 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
           </div>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <main id="main" className="relative mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/"
-            className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-brand hover:bg-brand-50"
+            className="hos-link focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold"
           >
             <ArrowLeft className="size-4" aria-hidden="true" /> {t("issues.backHome")}
           </Link>
           <Link
             href="/updates"
             data-testid="report-header-updates-link"
-            className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-brand hover:bg-brand-50"
+            className="hos-link focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold"
           >
             {t("issues.whatsNew")} <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
-        <div className="mt-2 flex items-start gap-3">
-          <span
-            className="mt-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"
-            aria-hidden="true"
-          >
-            <HeadingIcon className="size-5" />
+
+        <div className="mt-3">
+          <span className="hos-chip">
+            <span className="hos-pulse-dot text-success" aria-hidden="true" />
+            {kind === "issue" ? "PUBLIC // ISSUE TRACKER" : "PUBLIC // FEEDBACK CHANNEL"}
           </span>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{headingTitle}</h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">{headingSubtitle}</p>
+          <div className="mt-4 flex items-start gap-3.5">
+            <span
+              className="hos-icon-tile mt-0.5 inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-white"
+              aria-hidden="true"
+            >
+              <HeadingIcon className="size-6" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-balance font-display text-2xl font-semibold leading-tight tracking-tight sm:text-[2rem]">
+                <span className="hos-gradient-text">{headingTitle}</span>
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">{headingSubtitle}</p>
+            </div>
           </div>
         </div>
 
-        <div className="mt-5 space-y-4">
+        <div className="mt-6 space-y-4">
           <Alert tone="warning" data-testid="report-storage-note">
             {state.backend === "neon" ? t("issues.privacyNote") : t("issues.demoNotice")}
           </Alert>
 
           {result ? (
-            <Card data-testid="report-success">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <CheckCircle2 className="size-5 text-success" aria-hidden="true" />
-                  {t("issues.successTitle")}
-                </CardTitle>
-                <CardDescription>
-                  {usedDemo ? t("issues.successDemoBody") : t("issues.successBody", { reference: result.reference })}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-2/60 px-4 py-3">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className="hos-panel rounded-3xl p-5 sm:p-6" data-testid="report-success">
+              <div className="flex items-start gap-3">
+                <span
+                  className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[0_12px_26px_-12px_rgba(16,185,129,0.8)]"
+                  aria-hidden="true"
+                >
+                  <CheckCircle2 className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-display text-xl font-semibold leading-snug">{t("issues.successTitle")}</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    {usedDemo ? t("issues.successDemoBody") : t("issues.successBody", { reference: result.reference })}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 space-y-4">
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface-2/60 px-4 py-3">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     {t("issues.reference")}
                   </span>
                   <code data-testid="report-reference" className="font-mono text-base font-bold tracking-wide text-foreground">
@@ -290,16 +309,15 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
                     </Link>
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("issues.formTitle")}</CardTitle>
-                <CardDescription>{t("issues.formHint")}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form className="space-y-4" onSubmit={onSubmit} noValidate>
+            <div className="hos-panel rounded-3xl p-5 sm:p-6">
+              <div className="mb-5">
+                <h2 className="font-display text-lg font-semibold leading-snug">{t("issues.formTitle")}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("issues.formHint")}</p>
+              </div>
+              <form className="space-y-4" onSubmit={onSubmit} noValidate>
                   {error ? (
                     <Alert tone="danger" data-testid="report-error">
                       {error}
@@ -392,8 +410,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
                     </Button>
                   </div>
                 </form>
-              </CardContent>
-            </Card>
+            </div>
           )}
         </div>
       </main>

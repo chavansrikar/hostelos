@@ -107,7 +107,8 @@ export default function StudentHomePage() {
   return (
     <div className="space-y-4" data-testid="student-home">
       <div>
-        <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-brand">STUDENT // HOME</p>
+        <h1 className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
           {t("student.home.greeting", { name: firstName })}
         </h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
@@ -142,10 +143,14 @@ export default function StudentHomePage() {
       <section
         aria-label={t("student.home.statusTitle")}
         data-testid="home-status-card"
-        className={cn("rounded-2xl border p-4 shadow-card", heroTone[tone] ?? heroTone.neutral)}
+        data-tone={tone}
+        className={cn(
+          "hos-student-status rounded-3xl border p-4 shadow-card",
+          heroTone[tone] ?? heroTone.neutral,
+        )}
       >
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-foreground shadow-sm">
+        <div className="relative flex items-start gap-3">
+          <span className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface text-foreground shadow-sm ring-1 ring-border">
             {tone === "danger" ? (
               <TriangleAlert className="size-5 text-danger" aria-hidden="true" />
             ) : tone === "warning" ? (
@@ -171,14 +176,14 @@ export default function StudentHomePage() {
       </section>
 
       {activeView && active ? (
-        <Card data-testid="home-active-request">
+        <Card data-testid="home-active-request" className="rounded-3xl">
           <CardContent className="space-y-3 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               {t("student.home.activeTitle")}
             </p>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-lg font-bold leading-snug text-foreground">{active.destination}</p>
+                <p className="font-display text-lg font-bold leading-snug text-foreground">{active.destination}</p>
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {t("common.expectedReturn")}:{" "}
                   {formatSmartDateTime(active.expectedReturnAt, now, tz, lang)}
@@ -226,20 +231,22 @@ export default function StudentHomePage() {
         <Link
           href="/student/emergency"
           data-testid="home-emergency"
-          className="focus-ring flex flex-col gap-1 rounded-2xl border border-danger/30 bg-danger-50/70 p-4 transition-colors hover:bg-danger-50"
+          className="hos-student-status focus-ring flex flex-col gap-1 rounded-3xl border border-danger/30 bg-danger-50/70 p-4 transition-colors hover:bg-danger-50"
+          data-tone="danger"
         >
-          <ShieldAlert className="size-6 text-danger" aria-hidden="true" />
-          <span className="text-base font-bold text-danger">{t("student.home.emergency")}</span>
-          <span className="text-xs leading-snug text-foreground/80">{t("student.home.emergencySub")}</span>
+          <ShieldAlert className="relative size-6 text-danger" aria-hidden="true" />
+          <span className="relative text-base font-bold text-danger">{t("student.home.emergency")}</span>
+          <span className="relative text-xs leading-snug text-foreground/80">{t("student.home.emergencySub")}</span>
         </Link>
         <Link
           href="/student/help"
           data-testid="home-help"
-          className="focus-ring flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 transition-colors hover:bg-surface-2"
+          className="hos-student-status focus-ring flex flex-col gap-1 rounded-3xl border border-border bg-surface p-4 transition-colors hover:bg-surface-2"
+          data-tone="brand"
         >
-          <LifeBuoy className="size-6 text-brand" aria-hidden="true" />
-          <span className="text-base font-bold text-foreground">{t("common.help")}</span>
-          <span className="text-xs leading-snug text-muted-foreground">{t("student.help.guideTitle")}</span>
+          <LifeBuoy className="relative size-6 text-brand" aria-hidden="true" />
+          <span className="relative text-base font-bold text-foreground">{t("common.help")}</span>
+          <span className="relative text-xs leading-snug text-muted-foreground">{t("student.help.guideTitle")}</span>
         </Link>
       </div>
 

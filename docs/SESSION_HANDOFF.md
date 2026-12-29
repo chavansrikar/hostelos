@@ -1,6 +1,6 @@
 # Development Session Handoff
 
-> Last updated: 2026-12-29 (end of 0.2.0 hardening session: E2E + axe + CI + load test + a11y/responsive fixes).
+> Last updated: 2026-12-29 (HOSTELOS // NEXUS visual redesign complete and verified locally; deployment/live verification in progress).
 
 ## Project State
 HOSTELOS is **live at https://hostelos-kappa.vercel.app with the Neon Postgres backend**
@@ -12,14 +12,23 @@ inbox (`/owner/issues`), owner-managed website updates changelog
 (`/owner/updates`) + public `/updates`, and read-only integration API
 (`/api/v1/integration/*`, API keys via `INTEGRATION_API_KEYS`).
 
+The UI was redesigned to the **HOSTELOS // NEXUS** visual system (D-026,
+`docs/DESIGN_SYSTEM.md`): deep-space `.hos-cosmos` public/auth surfaces (landing,
+login, report, feedback, updates), obsidian `.hos-rail` sidebar + glass top bars
+in the app, gradient primary buttons, dark `.hos-command` live-operations deck on
+`/owner` with compact porcelain KPI cards below, tone-glowing Easy Mode tiles and
+student status cards, Space Grotesk display + JetBrains Mono technical fonts. All
+routes, testids, flows, i18n and high-contrast behavior preserved.
+
 Automated verification: vitest **131/131** (10 files), SQL **24/24**, Playwright
-E2E + axe + responsive **21/21**, load test CLI, live smoke **34/34** (after
-final redeploy), GitHub Actions workflow `.github/workflows/ci.yml`.
+E2E + axe + responsive **21/21**, load test CLI, live smoke **34/34**, GitHub
+Actions workflow `.github/workflows/ci.yml`.
 
 ## Current Branch
 `feature/production-intelligence` — commits `cae149d` (v1 Neon), `70c8a1b`
-(v2 feedback/updates), `b0ec5b8` (integration API), plus the 0.2.0 hardening
-commit `2eb2aa8` on top (E2E/axe/CI/load test/UI fixes).
+(v2 feedback/updates), `b0ec5b8` (integration API), `2eb2aa8` (E2E/axe/CI/load
+test), `9f46820` (docs: live verification record), plus the NEXUS redesign commit
+on top.
 
 ## Live Deployment
 - URL: https://hostelos-kappa.vercel.app
@@ -30,32 +39,39 @@ commit `2eb2aa8` on top (E2E/axe/CI/load test/UI fixes).
 - Deploy method: snapshot copy excluding `node_modules`, `.next`, `.git`, `.env*` → `vercel --prod --yes` from `/tmp/opencode/hostelos-deploy`.
 
 ## Database
-- Migrations `db/migrations/0001..0012` applied to Neon (`schema_migrations`).
+- Migrations `db/migrations/0001..0012` applied to Neon (`schema_migrations`). No schema changes in the NEXUS redesign.
 - `0011_feedback_updates.sql`: `issue_reports.kind` + categories; 8-arg `submit_issue_report(..., p_kind default 'issue')`; 2-arg `owner_list_issue_reports(p_status, p_kind)`; `site_updates` + RPCs + audit `site_update.save|delete`.
 - `0012_integration_api.sql`: service_role-only SECURITY DEFINER RPCs `integration_students`, `integration_requests`, `integration_summary`; revoked from `public`/`anon`/`authenticated`.
 - SQL test suite `db/tests/00..11` + migrations → **24/24 PASS** via `npm run test:sql` (Docker Postgres 17; CI uses postgres:17-alpine + `TEST_DATABASE_URL`).
 
-## Completed this session
-- Integration API committed (`b0ec5b8`), pushed, production key generated and set in Vercel (prod/preview/dev), deployed, verified live: health 200 `keyLabel:"ace"`, students 200 `total:130`, pending requests 200 `total:6`, summary 200 (130 students, 4 hostels, 80 requests, 3 overdue), no auth 401, bad limit 422, wrong key 401.
-- Playwright E2E suite (`playwright.config.ts`, `tests/e2e/{helpers,public-feedback,owner-updates,owner-issues,authz,responsive,accessibility}.spec.ts`) — demo-mode server on `127.0.0.1:3101`, cached Chromium fallback, `E2E_BASE_URL` override. **21/21 PASS**.
-- UI/a11y/responsive fixes needed by E2E: header `flex-wrap` on report/feedback/updates; `min-w-0` on owner overview insight cards; notification bell accessible name (`sr-only` unread label matching visible badge, badge `aria-hidden`); user-menu accessible name via `sr-only` name/role (label-in-name); owner triage save closes dialog.
-- CI workflow `.github/workflows/ci.yml`: `quality` (npm ci, lint, typecheck, vitest, Neon-mode build without DB env), `sql` (postgres:17-alpine service + TEST_DATABASE_URL), `e2e` (Playwright Chromium install + test, artifact upload on failure).
-- Load test CLI `scripts/load-test.mjs` + `npm run test:load`; local PASS on Neon `/api/health` (c=5, 2s, warm 33 req, 0 err, p95 498ms).
-- Docs synced: PROJECT_STATUS, SESSION_HANDOFF, KNOWN_ISSUES, FEATURE_REGISTRY (F-055/F-056 deprecated, F-057/F-058/F-059/F-066/F-067, F-065 deployed), DECISIONS D-025, RELEASE_NOTES 0.2.0-hardening, DEPLOYMENT_GUIDE (Neon/CI/E2E/load), README, `.env.example`, `TASKS.md`.
-- Committed `2eb2aa8`, pushed to `feature/production-intelligence`; deployed Vercel production (`hostelos-51y3eycha-...` ready); live verified: `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`, smoke **34/34**, live UI overflow **8/8** (public 360px / owner 390px), integration API health/summary 200 (130 students, 4 hostels, 80 requests, 3 overdue), no auth 401, `limit=0` 422.
-- First GitHub Actions run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on `2eb2aa8` **all green**: quality 1m06s, SQL 27s, E2E 3m43s (only a Node 20 actions deprecation annotation).
+## Completed this session — HOSTELOS // NEXUS redesign
+- `src/app/globals.css`: refreshed NEXUS token palette (indigo brand `#4338ca`, cool porcelain canvas, deep-navy ink), `.hos-cosmos` dark scope with semantic variable overrides (fixed grid + radial glows), glass `.hos-panel`/`.hos-chip`/`.hos-icon-tile`, gradient `.hos-gradient-text`/`.hos-btn-primary`/`.hos-fab`, `.hos-orb*`/`.hos-grid-fade`/`.hos-orbit-ring`/`.hos-pulse-dot`, `.hos-rail` obsidian sidebar + `.hos-nav-item` active gradient, `.hos-topbar` gradient hairline, `.hos-command` deck + `.hos-cmd-panel/link/alert` + `.hos-command-tile`, `.hos-stat` tone accents/glow, `.hos-easy-tile`, `.hos-student-status`, `.hos-student-backdrop`; full `html[data-high-contrast="true"]` resets for every scope.
+- `src/app/layout.tsx`: added `Space_Grotesk` (`--font-display`) + `JetBrains_Mono` (`--font-mono`), `themeColor: "#050711"`.
+- `src/app/page.tsx`: rewritten dark cosmos landing with telemetry chips, role/platform sections, localized CTAs, all original testids (fixed `to-orange-550` → `to-orange-500`).
+- `src/app/login/page.tsx`: split cosmos auth + 7 demo account cards (all `login-*`, `demo-account-*`, `reset-demo`, `login-lang-*` testids preserved; language buttons `tone="dark"` with HC light fallback).
+- `src/components/shared/report-form.tsx` + `updates-list.tsx`: cosmos headers, glass form/success cards, dark inputs, timeline update cards with ordinal mono index.
+- `src/components/shared/shell.tsx`: obsidian rail (inverted logo, `HOSTELOS // NEXUS` footer), glass topbars, `.hos-student-backdrop` stage, `.hos-fab` center action, display headers, `.hos-nav-item`.
+- `src/app/owner/page.tsx`: live operations as dark `.hos-command` deck — 4 `StatCard variant="command"` (inside/outside/pending/overdue), dark alerts + quick links panels, 11 `variant="compact"` KPIs below (`data-testid="owner-secondary-kpis"`), display headings + historical eyebrow; all `kpi-*`/`alert-*`/`owner-quick-*` testids preserved.
+- `src/app/warden/page.tsx`: `.hos-easy-tile` tiles with `data-tone` glows, `.hos-stat` quick status cards, mono eyebrow `EASY MODE // GATE NODE`, display headings.
+- `src/app/student/page.tsx`: `.hos-student-status` status/emergency/help cards with `data-tone` glows, display headings, active request card.
+- Primitives `src/components/ui/{button,card,form,misc,table,tabs}.tsx` + `src/components/shared/logo.tsx`: gradient primary button, hover-pop cards, `StatCard` variants `default|compact|command`, display titles, gradient logo mark, mono technical labels.
+- Grid robustness fixes for narrow cards: monitor KPI grid → `grid-cols-2 md:grid-cols-3 xl:grid-cols-4`; warden overview & owner hostel detail KPI grids → `grid-cols-2 sm:grid-cols-3 xl:grid-cols-5`; owner historical breakdown → `grid-cols-2 xl:grid-cols-4`.
+- i18n: 5 new landing keys in `src/i18n/{en,te,hi}.ts` (`landing.platformEyebrow`, `landing.platformTitle`, `landing.rolesEyebrow`, `landing.ctaBandTitle`, `landing.ctaBandBody`) — te/hi drafts under KI-002.
+- Docs: `docs/DESIGN_SYSTEM.md` rewritten for NEXUS; `docs/DECISIONS.md` D-026; `docs/FEATURE_REGISTRY.md` F-054 updated; `docs/RELEASE_NOTES.md` new section; `docs/PROJECT_STATUS.md`, `docs/KNOWN_ISSUES.md`, `TASKS.md`.
+
+## Verification (local, 2026-12-29)
+- `npm run lint` PASS (0 errors/warnings) · `npx tsc --noEmit` PASS · `npx vitest run` **131/131 PASS** (10 files) · `npx playwright test` **21/21 PASS** (axe 6/6, responsive 5/5, flows, authz) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` PASS · `npm run test:sql` **24/24 PASS**.
+- Visual QA: 19 screenshots `/tmp/opencode/shots-after/`; landing overflow 0 at 1440/820/390; high-contrast script `/tmp/opencode/high-contrast-check.mjs` → `data-high-contrast="true"`, 0 overflow + 0 page errors on `/owner/issues`, `/owner`, `/updates`, `/report`, `/` (screenshots `/tmp/opencode/shots-hc/`).
 
 ## Pending (in order)
-1. Notification channel adapters (email/SMS/push seams exist, no credentials).
-2. Native review of te/hi translations (KI-002).
-3. Replace showcase seed/demo accounts with real institution onboarding tooling before production use; retire remaining stale Supabase wording in older design docs (KI-001).
-4. Optional: update GitHub Actions `actions/checkout@v4` / `actions/setup-node@v4` to current majors to clear the Node 20 deprecation annotation.
-
-## Tests Run
-- `npm run lint` PASS (0 warnings) · `npx tsc --noEmit` PASS · `npx vitest run` **131/131** (10 files) · `npm run test:sql` **24/24** · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env PASS · `npx playwright test` **21/21** · `npm run test:load` PASS · live smoke **34/34** (post-redeploy) · live UI overflow **8/8** · live integration API checks PASS · GitHub Actions run `52477054873` (commit `2eb2aa8`) quality/sql/e2e **all green**.
+1. Commit NEXUS redesign, push `feature/production-intelligence`, deploy Vercel production, live verify (health, smoke 34/34, live UI overflow + screenshots, integration API) and record evidence here + in `TASKS.md`/`PROJECT_STATUS.md`/`RELEASE_NOTES.md`.
+2. Notification channel adapters (email/SMS/push seams exist, no credentials).
+3. Native review of te/hi translations (KI-002) — now also covers the 5 new `landing.*` keys.
+4. Replace showcase seed/demo accounts with real institution onboarding tooling before production use; retire remaining stale Supabase wording in older design docs (KI-001).
+5. Optional: update GitHub Actions `actions/checkout@v4` / `actions/setup-node@v4` to current majors to clear the Node 20 deprecation annotation.
 
 ## Known Issues
 - Neon remote latency (~250–300ms warm `/api/health`; seconds cold); KI-002 translations; KI-013 integration key rotation requires redeploy; real notification credentials absent; showcase seed in Neon.
 
 ## Next Exact Task
-Implement notification channel adapters (email/SMS/push seams) or begin real institution onboarding tooling; CI/E2E/axe/load-test hardening and live verification are complete.
+Deploy the NEXUS redesign commit to Vercel production and record live verification; then implement notification channel adapters (email/SMS/push seams) or begin real institution onboarding tooling.

@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const controlBase =
-  "focus-ring w-full rounded-xl border border-border-strong bg-surface px-3.5 text-base text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/70 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:opacity-70 aria-[invalid=true]:border-danger";
+  "focus-ring w-full rounded-xl border border-border-strong bg-surface px-3.5 text-base text-foreground shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 hover:border-brand/45 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:opacity-70 aria-[invalid=true]:border-danger";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...props }, ref) {
@@ -245,9 +245,9 @@ export function ChipGroup<T extends string>({
             data-testid={testIdPrefix ? `${testIdPrefix}-${opt.value}` : undefined}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "focus-ring flex min-h-12 items-center gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-semibold transition-colors",
+              "focus-ring flex min-h-12 items-center gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-semibold transition-all",
               active
-                ? "border-brand bg-brand-50 text-brand-600"
+                ? "border-brand bg-brand-50 text-brand-600 shadow-[0_0_0_3px_rgb(67_56_202_/_0.10)]"
                 : "border-border bg-surface text-foreground hover:border-border-strong hover:bg-surface-2",
             )}
           >

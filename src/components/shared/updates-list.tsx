@@ -17,7 +17,6 @@ import { Logo } from "@/components/shared/logo";
 import { Alert, EmptyState, LoadingScreen } from "@/components/ui/misc";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import type { TranslationKey } from "@/i18n";
 import { formatSmartDateTime } from "@/lib/domain/time";
 import { loadDemoPublishedUpdates } from "@/lib/issues/demo-store";
@@ -103,8 +102,14 @@ export function UpdatesList() {
   });
 
   return (
-    <div className="min-h-dvh bg-background" data-testid="updates-page">
-      <header className="border-b border-border bg-surface">
+    <div className="hos-cosmos relative min-h-dvh overflow-x-hidden" data-testid="updates-page">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden hos-decor" aria-hidden="true">
+        <div className="hos-grid-fade absolute inset-0 opacity-50" />
+        <div className="hos-orb hos-orb-indigo -right-28 -top-24 size-[24rem]" />
+        <div className="hos-orb hos-orb-cyan -left-24 top-32 size-[20rem]" />
+      </div>
+
+      <header className="relative z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
         <div className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <Link href="/" className="focus-ring rounded-xl" aria-label="HOSTELOS">
             <Logo />
@@ -115,31 +120,38 @@ export function UpdatesList() {
           </div>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <main id="main" className="relative mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <Link
           href="/"
-          className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-brand hover:bg-brand-50"
+          className="hos-link focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold"
         >
           <ArrowLeft className="size-4" aria-hidden="true" /> {t("issues.backHome")}
         </Link>
-        <div className="mt-2 flex items-start gap-3">
-          <span
-            className="mt-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"
-            aria-hidden="true"
-          >
-            <Megaphone className="size-5" />
+
+        <div className="mt-3">
+          <span className="hos-chip">
+            <span className="hos-pulse-dot text-info" aria-hidden="true" />
+            CHANGELOG // PUBLIC FEED
           </span>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              {t("issues.updatesTitle")}
-            </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              {t("issues.updatesSubtitle")}
-            </p>
+          <div className="mt-4 flex items-start gap-3.5">
+            <span
+              className="hos-icon-tile mt-0.5 inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-white"
+              aria-hidden="true"
+            >
+              <Megaphone className="size-6" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-balance font-display text-2xl font-semibold leading-tight tracking-tight sm:text-[2rem]">
+                <span className="hos-gradient-text">{t("issues.updatesTitle")}</span>
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                {t("issues.updatesSubtitle")}
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+        <div className="mt-6 flex flex-wrap items-center gap-2.5">
           <Button asChild variant="primary" size="md">
             <Link href="/report" data-testid="updates-report-link">
               <Bug aria-hidden="true" /> {t("issues.reportProblem")}
@@ -180,10 +192,13 @@ export function UpdatesList() {
               <EmptyState icon={Megaphone} title={t("issues.updatesEmpty")} />
             </div>
           ) : (
-            <div data-testid="updates-list" className="space-y-4">
-              {sorted.map((update) => (
-                <Card key={update.id} data-testid={`update-card-${update.id}`}>
-                  <CardContent className="space-y-3">
+            <ol data-testid="updates-list" className="space-y-4">
+              {sorted.map((update, index) => (
+                <li key={update.id}>
+                  <article
+                    className="hos-panel hos-panel-glow rounded-3xl p-5 sm:p-6"
+                    data-testid={`update-card-${update.id}`}
+                  >
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={KIND_TONES[update.kind]}>{t(KIND_LABEL_KEYS[update.kind])}</Badge>
                       <span className="text-xs font-medium text-muted-foreground">
@@ -195,15 +210,21 @@ export function UpdatesList() {
                           <code className="font-mono">{update.issueReference}</code>
                         </Badge>
                       ) : null}
+                      <span
+                        className="ml-auto font-mono text-[11px] font-semibold tracking-[0.2em] text-muted-foreground"
+                        aria-hidden="true"
+                      >
+                        {String(sorted.length - index).padStart(2, "0")}
+                      </span>
                     </div>
-                    <h2 className="text-lg font-semibold leading-snug tracking-tight text-foreground">
+                    <h2 className="mt-3 font-display text-lg font-semibold leading-snug tracking-tight text-foreground sm:text-xl">
                       {update.title}
                     </h2>
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{update.body}</p>
-                  </CardContent>
-                </Card>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{update.body}</p>
+                  </article>
+                </li>
               ))}
-            </div>
+            </ol>
           )}
         </div>
       </main>

@@ -42,6 +42,7 @@ export default function WardenEasyHome() {
       title: t("warden.home.tileGoingOut"),
       sub: t("warden.home.tileGoingOutSub"),
       count: pending.length + ready.length,
+      toneName: "brand",
       tone: "border-brand/25 bg-brand-50/70 hover:border-brand hover:bg-brand-50 text-brand-600",
       iconBg: "bg-brand text-white",
       badgeTone: "brand" as const,
@@ -53,6 +54,7 @@ export default function WardenEasyHome() {
       title: t("warden.home.tileComingBack"),
       sub: t("warden.home.tileComingBackSub"),
       count: comingBackCount,
+      toneName: "success",
       tone: "border-success/25 bg-success-50/70 hover:border-success hover:bg-success-50 text-success-700",
       iconBg: "bg-success-600 text-white",
       badgeTone: "success" as const,
@@ -64,6 +66,7 @@ export default function WardenEasyHome() {
       title: t("warden.home.tileOutside"),
       sub: t("warden.home.tileOutsideSub"),
       count: outside.length,
+      toneName: "info",
       tone: "border-info/25 bg-info-50/70 hover:border-info hover:bg-info-50 text-info",
       iconBg: "bg-info text-white",
       badgeTone: "neutral" as const,
@@ -75,6 +78,7 @@ export default function WardenEasyHome() {
       title: t("warden.emergency.tileTitle"),
       sub: t("warden.emergency.tileSub"),
       count: openEmergencies,
+      toneName: "danger",
       tone: "border-danger/30 bg-danger-50/70 hover:border-danger hover:bg-danger-50 text-danger",
       iconBg: "bg-danger text-white",
       badgeTone: "danger" as const,
@@ -86,6 +90,7 @@ export default function WardenEasyHome() {
       title: t("warden.home.tileAssistant"),
       sub: t("warden.home.tileAssistantSub"),
       count: null,
+      toneName: "violet",
       tone: "border-violet/25 bg-violet-50/70 hover:border-violet hover:bg-violet-50 text-violet",
       iconBg: "bg-violet text-white",
       badgeTone: "neutral" as const,
@@ -95,8 +100,9 @@ export default function WardenEasyHome() {
   return (
     <div>
       <div className="mb-5 sm:mb-6">
-        <p className="text-sm font-semibold text-muted-foreground">{t("warden.home.welcomeBack")}</p>
-        <h1 className="mt-0.5 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-brand">EASY MODE // GATE NODE</p>
+        <p className="mt-2 text-sm font-semibold text-muted-foreground">{t("warden.home.welcomeBack")}</p>
+        <h1 className="mt-0.5 font-display text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
           {t("warden.home.greeting", { name: firstName })}
         </h1>
         <p className="mt-1.5 text-lg font-medium text-muted-foreground">{t("warden.home.subtitle")}</p>
@@ -139,8 +145,9 @@ export default function WardenEasyHome() {
               key={tile.href}
               href={tile.href}
               data-testid={tile.testId}
+              data-tone={tile.toneName}
               className={cn(
-                "focus-ring group flex min-h-40 flex-col justify-between gap-4 rounded-3xl border-2 p-4 shadow-card transition-colors sm:min-h-52 sm:p-5",
+                "hos-easy-tile focus-ring group flex min-h-40 flex-col justify-between gap-4 rounded-3xl border-2 p-4 shadow-card sm:min-h-52 sm:p-5",
                 tile.tone,
               )}
             >
@@ -153,7 +160,7 @@ export default function WardenEasyHome() {
                 ) : null}
               </div>
               <div>
-                <h2 className="text-lg font-bold leading-tight tracking-tight text-foreground sm:text-2xl">{tile.title}</h2>
+                <h2 className="font-display text-lg font-bold leading-tight tracking-tight text-foreground sm:text-2xl">{tile.title}</h2>
                 <p className="mt-1 text-sm font-medium leading-snug text-muted-foreground sm:text-base">{tile.sub}</p>
               </div>
             </Link>
@@ -166,20 +173,26 @@ export default function WardenEasyHome() {
           {t("warden.home.quickStatus")}
         </h2>
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="rounded-2xl border border-border bg-surface px-3 py-3 text-center shadow-card">
-            <p className="tabular text-2xl font-bold text-foreground sm:text-3xl" data-testid="summary-outside">
+          <div className="hos-stat rounded-2xl border border-border bg-surface px-3 py-3 text-center shadow-card" data-tone="info">
+            <p className="tabular font-display text-2xl font-bold text-foreground sm:text-3xl" data-testid="summary-outside">
               {outside.length}
             </p>
             <p className="mt-1 text-xs font-semibold leading-tight text-muted-foreground sm:text-sm">{t("warden.home.outsideNow")}</p>
           </div>
-          <div className={cn("rounded-2xl border px-3 py-3 text-center shadow-card", overdue.length > 0 ? "border-danger/35 bg-danger-50" : "border-border bg-surface")}>
-            <p className={cn("tabular text-2xl font-bold sm:text-3xl", overdue.length > 0 ? "text-danger" : "text-foreground")} data-testid="summary-late">
+          <div
+            className={cn(
+              "hos-stat rounded-2xl border px-3 py-3 text-center shadow-card",
+              overdue.length > 0 ? "border-danger/35 bg-danger-50" : "border-border bg-surface",
+            )}
+            data-tone={overdue.length > 0 ? "danger" : undefined}
+          >
+            <p className={cn("tabular font-display text-2xl font-bold sm:text-3xl", overdue.length > 0 ? "text-danger" : "text-foreground")} data-testid="summary-late">
               {overdue.length}
             </p>
             <p className="mt-1 text-xs font-semibold leading-tight text-muted-foreground sm:text-sm">{t("warden.home.late")}</p>
           </div>
-          <div className="rounded-2xl border border-border bg-surface px-3 py-3 text-center shadow-card">
-            <p className="tabular text-2xl font-bold text-foreground sm:text-3xl" data-testid="summary-pending">
+          <div className="hos-stat rounded-2xl border border-border bg-surface px-3 py-3 text-center shadow-card" data-tone="warning">
+            <p className="tabular font-display text-2xl font-bold text-foreground sm:text-3xl" data-testid="summary-pending">
               {pending.length}
             </p>
             <p className="mt-1 text-xs font-semibold leading-tight text-muted-foreground sm:text-sm">{t("warden.home.pending")}</p>

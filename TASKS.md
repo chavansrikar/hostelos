@@ -4,13 +4,30 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- None — 0.2.0-hardening session complete and verified live + CI green.
+- HOSTELOS // NEXUS redesign: local verification complete; committing, pushing, deploying to Vercel production and live-verifying.
 
 ## Next
+- [ ] Commit NEXUS redesign, push `feature/production-intelligence`, deploy production snapshot, verify `/api/health`, smoke 34/34, live UI overflow/screenshots + integration API and record live evidence.
+
+## Backlog
 - [ ] Notification channel adapters (email/SMS/push seams documented, no credentials).
 - [ ] Native review of te/hi translations (KI-002).
 - [ ] Replace showcase seed/demo accounts with real institution onboarding tooling; retire remaining stale Supabase wording in older design docs (KI-001).
 - [ ] Optional: bump `actions/checkout` / `actions/setup-node` majors in CI to clear Node 20 deprecation annotation.
+
+## Done — HOSTELOS // NEXUS visual redesign (2026-12-29)
+- [x] Redesign tokens + typography in `src/app/globals.css` / `src/app/layout.tsx`: NEXUS palette, `.hos-cosmos` deep-space scope, glass `.hos-panel`/`.hos-chip`, `.hos-gradient-text`, `.hos-orb*`/`.hos-grid-fade`/`.hos-orbit-ring`, `.hos-rail`/`.hos-topbar`, `.hos-command` deck + `.hos-cmd-*`/`.hos-command-tile`, `.hos-stat`/`.hos-easy-tile`/`.hos-student-status`/`.hos-student-backdrop`, `.hos-fab`; `Space_Grotesk` (`--font-display`) + `JetBrains_Mono` (`--font-mono`); full `html[data-high-contrast="true"]` resets; `themeColor: "#050711"`.
+- [x] Restyled UI primitives + logo: `button.tsx` gradient `.hos-btn-primary`, `card.tsx` display titles + hover pop, `form.tsx`, `misc.tsx` (`StatCard` variants `default|compact|command`, `PageHeader`/`Alert`/`EmptyState`/`SegmentedControl`), `table.tsx`, `tabs.tsx`, `logo.tsx` gradient mark + `.hos-logo-accent`.
+- [x] Redesigned landing `/` (`src/app/page.tsx` cosmos hero, telemetry chips, platform/role sections, CTA band; fixed `to-orange-550` → `to-orange-500`) and login `/login` (split cosmos auth + 7 demo cards); restyled `/report`, `/feedback` (`report-form.tsx`) and `/updates` (`updates-list.tsx`) in `.hos-cosmos`; all testids preserved; 5 new `landing.*` keys in `src/i18n/{en,te,hi}.ts`.
+- [x] Redesigned app chrome (`src/components/shared/shell.tsx` obsidian rail, glass topbars, student cosmos backdrop, gradient FAB, display headers) and dashboards: owner `/owner` (`.hos-command` live operations deck + 4 command KPIs + alerts/quick links panels + 11 compact KPIs), warden easy `/warden` (`.hos-easy-tile` tone glows + `.hos-stat` quick status), student `/student` (`.hos-student-status` cards); narrow-grid robustness fixes in monitor, warden overview, owner hostel detail, owner historical breakdown.
+- [x] Verified gates: `npm run lint` clean, `npx tsc --noEmit` clean, `npx vitest run` **131/131**, `npx playwright test` **21/21** (axe 6/6 + responsive 5/5), `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` PASS, `npm run test:sql` **24/24**; 19 after screenshots `/tmp/opencode/shots-after/`; landing overflow 0 at 1440/820/390; HC check `/tmp/opencode/high-contrast-check.mjs` → `data-high-contrast="true"`, 0 overflow / 0 errors on `/owner/issues`, `/owner`, `/updates`, `/report`, `/`, screenshots `/tmp/opencode/shots-hc/`.
+- [x] Updated docs: `docs/DESIGN_SYSTEM.md` (NEXUS rewrite), `docs/DECISIONS.md` D-026, `docs/RELEASE_NOTES.md` 0.2.0-nexus, `docs/FEATURE_REGISTRY.md` F-054, `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `docs/KNOWN_ISSUES.md` KI-002, `TASKS.md`.
+- [ ] Commit, push, deploy production and live-verify (in progress).
+
+## Files changed (HOSTELOS // NEXUS)
+- `src/app/{globals.css,layout.tsx,page.tsx,login/page.tsx,owner/page.tsx,warden/page.tsx,warden/overview/page.tsx,student/page.tsx,monitor/page.tsx,owner/hostels/[id]/hostel-detail.tsx}`
+- `src/components/shared/{logo,shell,report-form,updates-list}.tsx`, `src/components/ui/{button,card,form,misc,table,tabs}.tsx`
+- `src/i18n/{en,te,hi}.ts`, `TASKS.md`, `docs/{DESIGN_SYSTEM,DECISIONS,RELEASE_NOTES,FEATURE_REGISTRY,PROJECT_STATUS,SESSION_HANDOFF,KNOWN_ISSUES}.md`
 
 ## Done — 0.2.0-hardening: E2E + axe + CI + load test + a11y/responsive (2026-12-29)
 - [x] Playwright config `playwright.config.ts`: demo-mode Next dev server `127.0.0.1:3101` (no DB), cached Chromium executable fallback, `E2E_BASE_URL` override, CI 1 worker/1 retry.

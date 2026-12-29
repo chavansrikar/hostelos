@@ -142,7 +142,7 @@ function SidebarNav({
             data-testid={item.testId}
             data-active={active || undefined}
             className={cn(
-              "focus-ring flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
+              "hos-nav-item focus-ring flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
               active ? "bg-brand-50 text-brand-600" : "text-foreground/80 hover:bg-surface-2 hover:text-foreground",
             )}
           >
@@ -182,26 +182,30 @@ function SidebarLayout({
   return (
     <div className="min-h-dvh bg-background">
       <SkipLink />
-      <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-surface lg:flex">
-        <div className="flex h-16 items-center border-b border-border px-5">
+      <aside className="hos-rail no-print fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r lg:flex">
+        <div className="flex h-16 items-center border-b border-white/10 px-5">
           <Link href={home} className="focus-ring rounded-xl" aria-label="HOSTELOS">
-            <Logo />
+            <Logo inverted />
           </Link>
         </div>
         <div className="flex items-center justify-between gap-2 px-5 pt-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{roleLabel}</p>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#aab7d8]">{roleLabel}</p>
           <DemoPill />
         </div>
         <div className="hos-scroll flex-1 overflow-y-auto px-3 py-4">
           <SidebarNav items={items} home={home} />
         </div>
-        <div className="border-t border-border px-5 py-3">
-          <p className="text-[11px] leading-relaxed text-muted-foreground">{footerNote ?? t("app.demoNotice")}</p>
+        <div className="border-t border-white/10 px-5 py-3.5">
+          <p className="mb-1.5 flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-[#7dd3fc]">
+            <span className="hos-pulse-dot text-[#34d399]" aria-hidden="true" />
+            HOSTELOS // NEXUS
+          </p>
+          <p className="text-[11px] leading-relaxed text-[#9fb0d0]">{footerNote ?? t("app.demoNotice")}</p>
         </div>
       </aside>
 
       <div className="lg:pl-64">
-        <header className="no-print sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
+        <header className="hos-topbar no-print sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-xl">
           <div className="flex h-16 items-center justify-between gap-2 px-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-2">
               <button
@@ -229,8 +233,7 @@ function SidebarLayout({
               </span>
               <NotificationBell />
               <UserMenu />
-            </div>
-          </div>
+            </div>          </div>
         </header>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
@@ -335,7 +338,7 @@ export function WardenEasyShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-background">
       <SkipLink />
-      <header className="no-print sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
+      <header className="hos-topbar no-print sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-4xl items-center justify-between gap-2 px-3 sm:px-5">
           <Link href="/warden" className="focus-ring inline-flex items-center rounded-xl" aria-label="HOSTELOS — Warden">
             <span className="sm:hidden">
@@ -385,10 +388,10 @@ export function StudentShell({ children }: { children: ReactNode }) {
     { href: "/student/profile", key: "student.nav.profile", icon: UserRound, testId: "tab-profile" },
   ];
   return (
-    <div className="min-h-dvh bg-slate-200/70">
+    <div className="hos-student-backdrop min-h-dvh">
       <SkipLink />
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background shadow-xl">
-        <header className="no-print sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background shadow-2xl sm:border-x sm:border-border">
+        <header className="hos-topbar no-print sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-xl">
           <div className="flex h-14 items-center justify-between gap-2 px-3">
             <Link href="/student" className="focus-ring inline-flex items-center rounded-xl" aria-label="HOSTELOS">
               <Logo size="sm" />
@@ -405,7 +408,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
         </main>
         <nav
           aria-label="Student navigation"
-          className="no-print fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+          className="no-print fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
         >
           <ul className="grid grid-cols-5 items-end">
             {tabs.map((tab) => {
@@ -420,12 +423,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
                       aria-current={active ? "page" : undefined}
                       className="focus-ring -mt-5 flex min-w-16 flex-col items-center gap-0.5 rounded-2xl pb-1.5"
                     >
-                      <span
-                        className={cn(
-                          "flex size-13 items-center justify-center rounded-full text-white shadow-pop transition-colors",
-                          active ? "bg-brand-600" : "bg-brand hover:bg-brand-600",
-                        )}
-                      >
+                      <span className="hos-fab flex size-13 items-center justify-center rounded-full text-white transition-transform active:scale-95">
                         <Plus className="size-6" aria-hidden="true" />
                       </span>
                       <span className="text-[11px] font-semibold text-foreground">{t(tab.key as Parameters<typeof t>[0])}</span>
@@ -492,7 +490,7 @@ export function EasyPageHeader({
         </Link>
         {actions}
       </div>
-      <h1 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">{title}</h1>
+      <h1 className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">{title}</h1>
       {subtitle ? <p className="mt-1.5 text-base leading-relaxed text-muted-foreground sm:text-lg">{subtitle}</p> : null}
     </div>
   );

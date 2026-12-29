@@ -110,174 +110,246 @@ export default function OwnerOverviewPage() {
 
       {/* ── Live operations (real-time, independent of the date filter) ── */}
       <section className="space-y-5" data-testid="owner-live-section" aria-labelledby="owner-live-heading">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 id="owner-live-heading" className="flex items-center gap-2 text-lg font-semibold text-foreground">
-            <Activity className="size-5 text-success-700" aria-hidden="true" />
-            {t("owner.overview.liveTitle")}
-          </h2>
-          <Badge tone="success">LIVE</Badge>
-        </div>
-        <p className="text-sm text-muted-foreground">{t("owner.overview.liveSubtitle")}</p>
-
-        <section aria-label={t("owner.overview.kpis")}>
-          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("owner.overview.kpis")}
-          </h3>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <StatCard label={t("kpi.totalStudents")} value={overview.totalStudents} icon={Users} testId="kpi-students" />
-            <StatCard label={t("kpi.hostels")} value={overview.totalHostels} icon={Building2} testId="kpi-hostels" />
-            <StatCard label={t("kpi.inside")} value={overview.inside} tone="success" icon={Users} testId="kpi-inside" />
-            <StatCard label={t("kpi.outside")} value={overview.outside} tone="info" icon={DoorOpen} testId="kpi-outside" />
-            <StatCard label={t("kpi.pending")} value={overview.pending} tone="warning" icon={Clock} testId="kpi-pending" />
-            <StatCard label={t("kpi.overdue")} value={overview.overdue} tone="danger" icon={TriangleAlert} testId="kpi-overdue" />
-            <StatCard
-              label={t("kpi.approvedNotLeft")}
-              value={overview.approvedNotLeft}
-              tone="brand"
-              icon={CalendarClock}
-              testId="kpi-approved"
-            />
-            <StatCard
-              label={t("kpi.returnPending")}
-              value={overview.returnPending}
-              tone="violet"
-              icon={LogIn}
-              testId="kpi-return-pending"
-            />
-            <StatCard
-              label={t("kpi.todayDepartures")}
-              value={overview.todayDepartures}
-              tone="neutral"
-              icon={DoorOpen}
-              testId="kpi-departures"
-            />
-            <StatCard
-              label={t("kpi.todayReturns")}
-              value={overview.todayReturns}
-              tone="success"
-              icon={CalendarCheck}
-              testId="kpi-returns"
-            />
-            <StatCard
-              label={t("kpi.occupancy")}
-              value={`${overview.bedOccupancyPct}%`}
-              hint={`${overview.occupiedRooms}/${overview.totalRooms} ${t("kpi.rooms")}`}
-              icon={Building2}
-              testId="kpi-occupancy"
-            />
-            <StatCard label={t("kpi.wardens")} value={overview.totalWardens} icon={ShieldCheck} testId="kpi-wardens" />
-            <StatCard
-              label={t("kpi.emergencyPending")}
-              value={overview.emergencyPending}
-              tone={overview.emergencyPending > 0 ? "danger" : "neutral"}
-              icon={TriangleAlert}
-              testId="kpi-emergency"
-            />
-            <StatCard
-              label={t("kpi.needsClarification")}
-              value={overview.needsClarification}
-              tone="warning"
-              icon={ClipboardCheck}
-              testId="kpi-clarification"
-            />
-            <StatCard label={t("kpi.todayRequests")} value={overview.todayRequests} icon={FileText} testId="kpi-today-requests" />
+        <div className="hos-command p-5 sm:p-6 lg:p-7">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden hos-decor" aria-hidden="true">
+            <div className="hos-orb hos-orb-indigo -left-28 -top-32 size-80 opacity-40" />
+            <div className="hos-orb hos-orb-cyan -right-24 top-8 size-72 opacity-35" />
           </div>
-          <p className="mt-2 text-xs text-muted-foreground" data-testid="live-note">
-            {t("owner.overview.liveNote")}
-          </p>
-        </section>
 
-        <div className="grid gap-5 xl:grid-cols-3">
-          <Card className="xl:col-span-2">
-            <CardHeader className="flex-row items-center justify-between gap-2">
-              <CardTitle className="text-base">{t("owner.overview.alerts")}</CardTitle>
-              <Badge tone={alerts.some((a) => a.tone === "danger") ? "danger" : alerts.length ? "warning" : "success"}>
-                {alerts.length}
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              {alerts.length === 0 ? (
-                <p className="text-sm text-muted-foreground" data-testid="alerts-empty">
-                  {t("owner.overview.noAlerts")}
-                </p>
-              ) : (
-                <ul className="space-y-2" data-testid="owner-alerts">
-                  {alerts.slice(0, 8).map((a) => {
-                    const toneCls =
-                      a.tone === "danger"
-                        ? "border-danger/30 bg-danger-50/60"
-                        : a.tone === "warning"
-                          ? "border-warning/40 bg-warning-50/60"
-                          : "border-info/30 bg-info-50/60";
-                    const inner = (
-                      <>
-                        <span
-                          className={`mt-0.5 size-2.5 shrink-0 rounded-full ${
-                            a.tone === "danger" ? "bg-danger" : a.tone === "warning" ? "bg-warning" : "bg-info"
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-foreground">{a.title}</span>
-                          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{a.detail}</span>
-                        </span>
-                        {a.href ? <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
-                      </>
-                    );
+          <div className="relative">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="hos-eyebrow">LIVE OPERATIONS // REALTIME</p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                  <h2
+                    id="owner-live-heading"
+                    className="hos-cmd-fg flex items-center gap-2.5 font-display text-2xl font-semibold tracking-tight sm:text-[1.75rem]"
+                  >
+                    <span className="hos-pulse-dot text-[#34d399]" aria-hidden="true" />
+                    {t("owner.overview.liveTitle")}
+                  </h2>
+                  <Badge tone="success">LIVE</Badge>
+                </div>
+                <p className="hos-cmd-muted mt-2 max-w-2xl text-sm leading-relaxed">{t("owner.overview.liveSubtitle")}</p>
+              </div>
+              <span className="hos-chip hidden sm:inline-flex">SYNC // AUTO</span>
+            </div>
+
+            <section aria-label={t("owner.overview.kpis")} className="mt-7">
+              <h3 className="hos-cmd-muted font-mono text-[11px] font-semibold uppercase tracking-[0.16em]">
+                {t("owner.overview.kpis")}
+              </h3>
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <StatCard
+                  variant="command"
+                  label={t("kpi.inside")}
+                  value={overview.inside}
+                  tone="success"
+                  icon={Users}
+                  testId="kpi-inside"
+                />
+                <StatCard
+                  variant="command"
+                  label={t("kpi.outside")}
+                  value={overview.outside}
+                  tone="info"
+                  icon={DoorOpen}
+                  testId="kpi-outside"
+                />
+                <StatCard
+                  variant="command"
+                  label={t("kpi.pending")}
+                  value={overview.pending}
+                  tone="warning"
+                  icon={Clock}
+                  testId="kpi-pending"
+                />
+                <StatCard
+                  variant="command"
+                  label={t("kpi.overdue")}
+                  value={overview.overdue}
+                  tone="danger"
+                  icon={TriangleAlert}
+                  testId="kpi-overdue"
+                />
+              </div>
+              <p className="hos-cmd-muted mt-3 text-xs leading-relaxed" data-testid="live-note">
+                {t("owner.overview.liveNote")}
+              </p>
+            </section>
+
+            <div className="mt-6 grid gap-4 xl:grid-cols-3">
+              <div className="hos-cmd-panel xl:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
+                  <h3 className="hos-cmd-fg font-display text-base font-semibold">{t("owner.overview.alerts")}</h3>
+                  <Badge tone={alerts.some((a) => a.tone === "danger") ? "danger" : alerts.length ? "warning" : "success"}>
+                    {alerts.length}
+                  </Badge>
+                </div>
+                <div className="px-5 pb-5 pt-3">
+                  {alerts.length === 0 ? (
+                    <p className="hos-cmd-muted text-sm" data-testid="alerts-empty">
+                      {t("owner.overview.noAlerts")}
+                    </p>
+                  ) : (
+                    <ul className="space-y-2" data-testid="owner-alerts">
+                      {alerts.slice(0, 8).map((a) => {
+                        const inner = (
+                          <>
+                            <span
+                              className={`mt-1 size-2.5 shrink-0 rounded-full ${
+                                a.tone === "danger"
+                                  ? "bg-[#fb7185]"
+                                  : a.tone === "warning"
+                                    ? "bg-[#fbbf24]"
+                                    : "bg-[#67e8f9]"
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="hos-cmd-fg block text-sm font-semibold">{a.title}</span>
+                              <span className="hos-cmd-muted mt-0.5 block text-xs leading-relaxed">{a.detail}</span>
+                            </span>
+                            {a.href ? <ArrowRight className="hos-cmd-muted mt-1 size-4 shrink-0" aria-hidden="true" /> : null}
+                          </>
+                        );
+                        return (
+                          <li key={a.id} data-testid={`alert-${a.id}`} data-tone={a.tone}>
+                            {a.href ? (
+                              <Link
+                                href={a.href}
+                                data-tone={a.tone}
+                                className="hos-cmd-alert focus-ring flex items-start gap-3 rounded-xl px-3.5 py-2.5"
+                              >
+                                {inner}
+                              </Link>
+                            ) : (
+                              <div
+                                data-tone={a.tone}
+                                className="hos-cmd-alert flex items-start gap-3 rounded-xl px-3.5 py-2.5"
+                              >
+                                {inner}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <div className="hos-cmd-panel">
+                <div className="px-5 pt-5">
+                  <h3 className="hos-cmd-fg font-display text-base font-semibold">{t("owner.overview.quickTitle")}</h3>
+                </div>
+                <div className="grid grid-cols-2 gap-2 p-5 pt-3">
+                  {[
+                    { href: "/owner/movement?filter=overdue", label: t("nav.movement"), icon: DoorOpen },
+                    { href: "/owner/emergencies", label: t("nav.emergencies"), icon: ShieldAlert },
+                    { href: "/owner/analytics", label: t("nav.analytics"), icon: BarChart3 },
+                    { href: "/owner/reports", label: t("nav.reports"), icon: FileText },
+                    { href: "/owner/corrections", label: t("nav.corrections"), icon: ClipboardCheck },
+                    { href: "/owner/audit", label: t("nav.audit"), icon: ScrollText },
+                    { href: "/owner/settings", label: t("nav.settings"), icon: Settings },
+                  ].map((q) => {
+                    const Icon = q.icon;
                     return (
-                      <li key={a.id} data-testid={`alert-${a.id}`} data-tone={a.tone}>
-                        {a.href ? (
-                          <Link
-                            href={a.href}
-                            className={`focus-ring flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors hover:brightness-[0.98] ${toneCls}`}
-                          >
-                            {inner}
-                          </Link>
-                        ) : (
-                          <div className={`flex items-start gap-3 rounded-xl border px-3.5 py-2.5 ${toneCls}`}>{inner}</div>
-                        )}
-                      </li>
+                      <Link
+                        key={q.href}
+                        href={q.href}
+                        data-testid={`owner-quick-${q.href.split("/").pop()?.split("?")[0]}`}
+                        className="hos-cmd-link focus-ring flex min-h-16 flex-col justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold last:col-span-2"
+                      >
+                        <Icon className="size-4" aria-hidden="true" />
+                        {q.label}
+                      </Link>
                     );
                   })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">{t("owner.overview.quickTitle")}</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-2">
-              {[
-                { href: "/owner/movement?filter=overdue", label: t("nav.movement"), icon: DoorOpen },
-                { href: "/owner/emergencies", label: t("nav.emergencies"), icon: ShieldAlert },
-                { href: "/owner/analytics", label: t("nav.analytics"), icon: BarChart3 },
-                { href: "/owner/reports", label: t("nav.reports"), icon: FileText },
-                { href: "/owner/corrections", label: t("nav.corrections"), icon: ClipboardCheck },
-                { href: "/owner/audit", label: t("nav.audit"), icon: ScrollText },
-                { href: "/owner/settings", label: t("nav.settings"), icon: Settings },
-              ].map((q) => {
-                const Icon = q.icon;
-                return (
-                  <Link
-                    key={q.href}
-                    href={q.href}
-                    data-testid={`owner-quick-${q.href.split("/").pop()?.split("?")[0]}`}
-                    className="focus-ring flex min-h-16 flex-col justify-center gap-1 rounded-xl border border-border bg-surface-2/50 px-3 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-brand/40 hover:bg-brand-50/40"
-                  >
-                    <Icon className="size-4 text-brand" aria-hidden="true" />
-                    {q.label}
-                  </Link>
-                );
-              })}
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" data-testid="owner-secondary-kpis">
+          <StatCard
+            variant="compact"
+            label={t("kpi.totalStudents")}
+            value={overview.totalStudents}
+            icon={Users}
+            testId="kpi-students"
+          />
+          <StatCard variant="compact" label={t("kpi.hostels")} value={overview.totalHostels} icon={Building2} testId="kpi-hostels" />
+          <StatCard
+            variant="compact"
+            label={t("kpi.approvedNotLeft")}
+            value={overview.approvedNotLeft}
+            tone="brand"
+            icon={CalendarClock}
+            testId="kpi-approved"
+          />
+          <StatCard
+            variant="compact"
+            label={t("kpi.returnPending")}
+            value={overview.returnPending}
+            tone="violet"
+            icon={LogIn}
+            testId="kpi-return-pending"
+          />
+          <StatCard
+            variant="compact"
+            label={t("kpi.todayDepartures")}
+            value={overview.todayDepartures}
+            icon={DoorOpen}
+            testId="kpi-departures"
+          />
+          <StatCard
+            variant="compact"
+            label={t("kpi.todayReturns")}
+            value={overview.todayReturns}
+            tone="success"
+            icon={CalendarCheck}
+            testId="kpi-returns"
+          />
+          <StatCard
+            variant="compact"
+            label={t("kpi.occupancy")}
+            value={`${overview.bedOccupancyPct}%`}
+            hint={`${overview.occupiedRooms}/${overview.totalRooms} ${t("kpi.rooms")}`}
+            icon={Building2}
+            testId="kpi-occupancy"
+          />
+          <StatCard variant="compact" label={t("kpi.wardens")} value={overview.totalWardens} icon={ShieldCheck} testId="kpi-wardens" />
+          <StatCard
+            variant="compact"
+            label={t("kpi.emergencyPending")}
+            value={overview.emergencyPending}
+            tone={overview.emergencyPending > 0 ? "danger" : "neutral"}
+            icon={TriangleAlert}
+            testId="kpi-emergency"
+          />
+          <StatCard
+            variant="compact"
+            label={t("kpi.needsClarification")}
+            value={overview.needsClarification}
+            tone="warning"
+            icon={ClipboardCheck}
+            testId="kpi-clarification"
+          />
+          <StatCard
+            variant="compact"
+            label={t("kpi.todayRequests")}
+            value={overview.todayRequests}
+            icon={FileText}
+            testId="kpi-today-requests"
+            className="col-span-2"
+          />
         </div>
 
         <section aria-labelledby="owner-hostel-activity">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 id="owner-hostel-activity" className="text-base font-semibold text-foreground">
+            <h3 id="owner-hostel-activity" className="font-display text-base font-semibold text-foreground">
               {t("owner.overview.hostelActivity")}
             </h3>
             <Button asChild variant="ghost" size="sm">
@@ -341,7 +413,7 @@ export default function OwnerOverviewPage() {
 
         <section aria-labelledby="owner-recent-activity">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 id="owner-recent-activity" className="text-base font-semibold text-foreground">
+            <h3 id="owner-recent-activity" className="font-display text-base font-semibold text-foreground">
               {t("owner.overview.recent")}
             </h3>
             <Button asChild variant="ghost" size="sm">
@@ -381,7 +453,10 @@ export default function OwnerOverviewPage() {
         aria-labelledby="owner-historical-heading"
       >
         <div>
-          <h2 id="owner-historical-heading" className="text-lg font-semibold text-foreground">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-brand">
+            HISTORICAL // RANGE ANALYSIS
+          </p>
+          <h2 id="owner-historical-heading" className="mt-1.5 font-display text-xl font-semibold tracking-tight text-foreground">
             {t("owner.overview.historicalTitle")}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -592,7 +667,7 @@ export default function OwnerOverviewPage() {
           </CardContent>
         </Card>
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="insight-breakdown">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="insight-breakdown">
           <BreakdownCard title={t("owner.overview.academicSplit")} icon={BarChart3} testId="insight-academic">
             <StatLine label={t("owner.analytics.academic")} value={`${academic.academic} (${academic.academicPct}%)`} />
             <StatLine label={t("owner.analytics.nonAcademic")} value={academic.other} />

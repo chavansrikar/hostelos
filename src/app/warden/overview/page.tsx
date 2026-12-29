@@ -84,7 +84,7 @@ function WardenOverviewContent() {
         }
       />
 
-      <section aria-label={t("warden.overview.title")} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <section aria-label={t("warden.overview.title")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatCard label={t("kpi.outside")} value={overview.outside} tone="info" icon={DoorOpen} testId="kpi-outside" />
         <StatCard label={t("kpi.pending")} value={overview.pending} tone="warning" icon={Clock} testId="kpi-pending" />
         <StatCard label={t("kpi.overdue")} value={overview.overdue} tone="danger" icon={TriangleAlert} testId="kpi-overdue" />

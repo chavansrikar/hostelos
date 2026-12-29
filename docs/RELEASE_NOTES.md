@@ -1,5 +1,37 @@
 # HOSTELOS — Release Notes
 
+## 0.2.0-nexus — 2026-12-29 (HOSTELOS // NEXUS visual redesign)
+
+**Direction:** deep-space public/brand surfaces + porcelain-glass operational app with an obsidian navigation rail, gradient actions, command-deck owner overview, and Space Grotesk / JetBrains Mono typography. No route, testid, workflow, API, schema or i18n key was removed.
+
+### Added
+- **Deep-space public scope (`.hos-cosmos`)** overriding semantic CSS variables to a dark palette (`#050711` base, indigo/cyan/violet radial glows, fixed grid overlay) — used across `/`, `/login`, `/report`, `/feedback`, `/updates`. Glass `.hos-panel` cards, `.hos-chip` mono pills, gradient `.hos-gradient-text` headlines, `.hos-icon-tile` hero tiles, `.hos-orb*`/`.hos-grid-fade`/`.hos-orbit-ring`/`.hos-pulse-dot` decoration.
+- **New typography:** `Space Grotesk` (`--font-display`) for headings, KPI numbers and brand moments; `JetBrains Mono` (`--font-mono`) for uppercase technical eyebrows/chips/references; Inter and Noto Telugu/Devanagari retained.
+- **Obsidian app rail** (`.hos-rail`) with inverted logo, active-item gradient pill + cyan indicator bar, `HOSTELOS // NEXUS` footer status; glass `.hos-topbar` with gradient hairline; `.hos-student-backdrop` cosmos stage behind the mobile student frame; gradient `.hos-fab`.
+- **Owner “Live operations” command deck** (`.hos-command`): 4 dark `StatCard variant="command"` KPIs (inside/outside/pending/overdue) with tone accent lines, dark Alerts + Quick links panels (`.hos-cmd-panel`, `.hos-cmd-alert`, `.hos-cmd-link`), followed by 11 porcelain `variant="compact"` KPI cards, hostel activity, recent audit and historical range analysis.
+- **Tone-driven cards:** `.hos-stat` porcelain accent/glow, `.hos-easy-tile` warden Easy Mode tiles (`data-tone` brand/success/info/danger/violet), `.hos-student-status` student status/emergency/help cards.
+- **i18n:** 5 new landing keys in `en`/`te`/`hi` (`landing.platformEyebrow`, `landing.platformTitle`, `landing.rolesEyebrow`, `landing.ctaBandTitle`, `landing.ctaBandBody`); Telugu/Hindi remain drafts under KI-002.
+- **Docs:** `docs/DESIGN_SYSTEM.md` rewritten for NEXUS; decision D-026 recorded.
+
+### Changed
+- Landing `/` rebuilt as a cinematic cosmos page with telemetry chips, role grid, platform story and CTA band; login `/login` as split cosmos auth + 7 role-coloured demo account cards; report/feedback/updates restyled inside `.hos-cosmos` (dark inputs/selects, glass success panel, timeline update cards).
+- UI primitives refreshed: gradient `.hos-btn-primary`, display titles + hover `shadow-pop` cards, updated form/table/tabs styling, `StatCard` variants `default | compact | command`, gradient logo mark with theme-aware accent.
+- NEXUS token palette: indigo brand `#4338ca`, cool porcelain canvas `--background: #f3f5fb`, deep navy ink `#0b1020`.
+
+### Fixed
+- Invalid `to-orange-550` Tailwind class on landing corrected to `to-orange-500`.
+- Narrow-grid KPI robustness: monitor grid `grid-cols-2 md:grid-cols-3 xl:grid-cols-4`; warden overview and hostel detail `grid-cols-2 sm:grid-cols-3 xl:grid-cols-5`; owner historical breakdown `grid-cols-2 xl:grid-cols-4`.
+- `.hos-panel` no longer sets `position: relative` (it overrode Tailwind `absolute` on landing floating telemetry chips).
+
+### Accessibility & high contrast
+- `html[data-high-contrast="true"]` resets `.hos-cosmos`, `.hos-panel`, `.hos-chip`, `.hos-command`, `.hos-cmd-*`, `.hos-command-tile`, `.hos-easy-tile`, `.hos-stat`, `.hos-fab`, `.hos-icon-tile`, `.hos-student-backdrop` and `.hos-gradient-text` to opaque white/black tokens, hides `.hos-decor` and glow pseudo-elements; `.hos-rail` stays dark with explicit light hex text and yellow focus ring. Reduced-motion overrides continue to disable all animations/transitions.
+
+### Verification (local, 2026-12-29)
+- `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **131/131** · `npx playwright test` **21/21** (axe WCAG 2.1 A/AA 6/6, responsive 360/390/820/1280 5/5) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` **PASS** · `npm run test:sql` **24/24**.
+- Visual QA: 19 desktop/mobile/tablet screenshots (`/tmp/opencode/shots-after/`); landing overflow 0 at 1440/820/390; high-contrast pass (`/tmp/opencode/high-contrast-check.mjs`) `data-high-contrast="true"`, 0 overflow and 0 page errors on `/owner/issues`, `/owner`, `/updates`, `/report`, `/`, screenshots `/tmp/opencode/shots-hc/`.
+
+---
+
 ## 0.2.0-hardening — 2026-12-29 (E2E/axe test suite, CI, load test, accessibility & responsive hardening)
 
 **Live:** https://hostelos-kappa.vercel.app (Vercel production; Neon backend; `INTEGRATION_API_KEYS` active).

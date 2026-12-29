@@ -75,7 +75,7 @@ export default function MonitorPage() {
       </Alert>
 
       <section aria-label={t("monitor.hostels")}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-7">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           <StatCard label={t("monitor.students")} value={overview.totalStudents} icon={Users} testId="monitor-kpi-students" />
           <StatCard label={t("nav.hostels")} value={overview.totalHostels} icon={Building2} testId="monitor-kpi-hostels" />
           <StatCard label={t("kpi.inside")} value={overview.inside} tone="success" icon={Users} testId="monitor-kpi-inside" />

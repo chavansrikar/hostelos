@@ -2,8 +2,9 @@
 
 > Status is updated at the end of every working session. Evidence lives in
 > `FEATURE_REGISTRY.md` and `SESSION_HANDOFF.md`. Last update: 2026-12-29
-> (0.2.0 hardening: E2E + axe + responsive suite, CI workflow, load test,
-> accessibility/responsive fixes; Integration API live on Neon backend).
+> (HOSTELOS // NEXUS visual redesign: deep-space public surfaces, obsidian rail
+> + porcelain-glass app chrome, command-deck owner overview, Space Grotesk /
+> JetBrains Mono typography; 0.2.0 hardening E2E + axe + CI + load test intact).
 
 ## Current phase
 
@@ -14,8 +15,13 @@ website updates changelog, and the read-only integration API are implemented
 end-to-end with RLS + SECURITY DEFINER RPCs. Automated verification now spans
 unit tests (131), SQL/RLS tests (24/24), Playwright E2E + axe + responsive
 (21/21), a dependency-free load test, live smoke (34/34) and a GitHub Actions
-workflow. Remaining backlog: notification channel adapters, native translation
-review, real institution onboarding/seed replacement.
+workflow. The UI now follows the **HOSTELOS // NEXUS** design direction
+(`docs/DESIGN_SYSTEM.md`, D-026): deep-space `.hos-cosmos` public/auth pages,
+obsidian `.hos-rail` app navigation, glass top bars, gradient CTAs, a dark
+`.hos-command` live-operations deck on the owner overview with compact porcelain
+KPIs, tone-glowing Easy Mode and student cards, and full high-contrast resets.
+Remaining backlog: notification channel adapters, native translation review, real
+institution onboarding/seed replacement.
 
 ## Live deployment
 
@@ -46,7 +52,8 @@ review, real institution onboarding/seed replacement.
 | Website updates changelog | Complete (live) | `site_updates` + `/owner/updates` + public `/updates`; audit `site_update.save|delete` |
 | Profile photos (all roles) + monitor role + repeat-exit intelligence | Complete | `0009_profile_avatar.sql`, `0008_monitor_role.sql`, `0007_correction_keys.sql` |
 | Integration API `/api/v1/integration/*` | **Live** | `src/lib/integration/*` + routes + `0012_integration_api.sql`; vitest 9/9; SQL 11 PASS; live 2026-12-29: health 200, students 200 (`total:130`), requests 200, summary 200 (130 students / 4 hostels / 80 requests / 3 overdue), no auth 401, `limit=0` 422, wrong key 401 |
-| Playwright E2E + axe + responsive (`tests/e2e`) | Complete | `npx playwright test` **21/21 PASS** (axe 6/6, responsive 5/5, public feedback 3/3, owner updates 2/2, owner issues 1/1, authz 4/4); demo-mode server `127.0.0.1:3101` |
+| HOSTELOS // NEXUS redesign | Complete (tested) | `src/app/globals.css` tokens/scopes/helpers; `Space_Grotesk` + `JetBrains_Mono` in `src/app/layout.tsx`; landing/login/report/feedback/updates, shell rail, owner command deck, warden/student/UI primitives refreshed; docs/DESIGN_SYSTEM.md + D-026; 19 after screenshots + 5 HC screenshots (`/tmp/opencode/shots-after`, `/tmp/opencode/shots-hc`); overflow 0 at desktop/mobile/tablet; HC 0 overflow on 5 pages |
+| Playwright E2E + axe + responsive (`tests/e2e`) | Complete | `npx playwright test` **21/21 PASS** (axe 6/6, responsive 5/5, public feedback 3/3, owner updates 2/2, owner issues 1/1, authz 4/4); demo-mode server `127.0.0.1:3101`; re-run green after NEXUS redesign |
 | Load test (`scripts/load-test.mjs`) | Complete | `npm run test:load` local PASS: `GET /api/health` (Neon server), concurrency 5, 2s, 33 requests, 0 errors, p50 296ms, p95 498ms |
 | CI workflow (`.github/workflows/ci.yml`) | **Complete (green on GitHub)** | GitHub Actions run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on commit `2eb2aa8`: `quality` PASS (1m06s), `sql` PASS (27s), `e2e` PASS (3m43s) |
 | Vercel production deployment | **Live (Neon backend)** | https://hostelos-kappa.vercel.app |
@@ -58,7 +65,8 @@ review, real institution onboarding/seed replacement.
 - `npx vitest run` — PASS 131/131 (10 files).
 - `npm run test:sql` — PASS 24/24 (Docker `postgres:17-alpine`; migrations `0001..0012` + tests `00..11`).
 - `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` with no DB/env vars — PASS (CI-equivalent).
-- `npx playwright test` — PASS 21/21 (demo mode, 1.3 min).
+- `npx playwright test` — PASS 21/21 (demo mode, 1.3 min; re-run green after NEXUS redesign).
+- NEXUS visual QA — 19 screenshots captured (`/tmp/opencode/shots-after/`); landing overflow 0 at 1440/820/390; high-contrast check (`/tmp/opencode/high-contrast-check.mjs`) `data-high-contrast="true"`, 0 horizontal overflow and 0 page errors on `/owner/issues`, `/owner`, `/updates`, `/report`, `/` with screenshots in `/tmp/opencode/shots-hc/`.
 - `LOAD_DURATION_SECONDS=2 LOAD_CONCURRENCY=5 node scripts/load-test.mjs http://localhost:3100` — PASS (warm run: 33 requests, 0 errors, p50 295.8ms, p95 498.4ms; cold run p95 2251.7ms, 12 requests due to remote Neon `select 1` in `/api/health`).
 - Live integration API verification: `/api/health` `integrationApi:true`; no auth 401 `NOT_AUTHENTICATED`; Bearer health 200 `keyLabel:"ace"`; `x-api-key` students 200 `total:130`; requests `state=pending` 200 `total:6`; summary 200 (ACE, 130 students, 4 hostels, 80 requests, 3 overdue); `limit=0` 422 `VALIDATION`; wrong key 401.
 - GitHub Actions CI run `52477054873` (commit `2eb2aa8`) — **ALL GREEN**: quality 1m06s, SQL Postgres 17 27s, Playwright E2E + axe 3m43s.
