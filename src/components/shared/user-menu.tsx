@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { usePathname, useRouter } from "next/navigation";
-import { Bug, Camera, ChevronDown, LogOut, UserRound } from "lucide-react";
+import { Bug, Camera, ChevronDown, LogOut, Megaphone, MessageSquarePlus, UserRound } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { ProfilePhotoCard } from "@/components/shared/profile-photo";
 import { Modal } from "@/components/ui/dialog";
@@ -73,6 +73,26 @@ export function UserMenu({ className, compact = false }: { className?: string; c
               >
                 <Bug className="size-4" aria-hidden="true" />
                 {t("issues.reportProblem")}
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild>
+              <Link
+                href="/feedback"
+                data-testid="user-menu-feedback"
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground outline-none data-[highlighted]:bg-surface-2"
+              >
+                <MessageSquarePlus className="size-4" aria-hidden="true" />
+                {t("issues.feedbackLink")}
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild>
+              <Link
+                href="/updates"
+                data-testid="user-menu-updates"
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground outline-none data-[highlighted]:bg-surface-2"
+              >
+                <Megaphone className="size-4" aria-hidden="true" />
+                {t("issues.updatesLink")}
               </Link>
             </DropdownMenu.Item>
             <DropdownMenu.Item

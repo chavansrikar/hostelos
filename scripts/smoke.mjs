@@ -168,6 +168,13 @@ await step("landing renders with DEMO DATA pill", async () => {
   await expectVisible(page, "demo-pill");
 });
 
+await step("public report, feedback and updates pages render", async () => {
+  await visit(page, "/report", "report-page");
+  await expectVisible(page, "kind-suggestion");
+  await visit(page, "/feedback", "report-page");
+  await visit(page, "/updates", "updates-page");
+});
+
 // ── 1. Owner console ────────────────────────────────────────────────────────
 await step("owner sign-in lands on /owner", async () => {
   await signOut(page);
@@ -186,6 +193,8 @@ const OWNER_PAGES = [
   ["/owner/reports", "owner-reports-page"],
   ["/owner/corrections", "corrections-page"],
   ["/owner/audit", "audit-page"],
+  ["/owner/issues", "owner-issues-page"],
+  ["/owner/updates", "owner-updates-page"],
   ["/owner/settings", "owner-settings-page"],
 ];
 for (const [path, testId] of OWNER_PAGES) {

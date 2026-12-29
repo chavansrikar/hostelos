@@ -42,9 +42,9 @@ function parseWithSchema<T>(schema: z.ZodType<T>, value: unknown): T {
 }
 
 /**
- * Owner-only inbox of live issue reports (newest first). Optional `?status=`
- * filters by workflow status. Authorization is enforced inside the
- * SECURITY DEFINER RPC `owner_list_issue_reports` (super_admin only).
+ * Owner-only inbox of live issue, suggestion and feedback reports (newest
+ * first). Optional `?status=` and `?kind=` filters. Authorization is enforced
+ * inside the SECURITY DEFINER RPC `owner_list_issue_reports` (super_admin).
  */
 export async function GET(request: Request) {
   if (!neonMode()) return backendUnavailable();
@@ -53,13 +53,14 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const parsed = parseWithSchema(issueListQuerySchema, {
       status: url.searchParams.get("status") || undefined,
+      kind: url.searchParams.get("kind") || undefined,
     });
     const token = await readSessionToken();
     if (!token) throw new DomainError("NOT_AUTHENTICATED", "Please sign in to continue.");
     const issues = await withSessionContext(token, async (client) => {
       const { rows } = await client.query<{ data: IssueReport[] }>(
-        "select public.owner_list_issue_reports($1) as data",
-        [parsed.status ?? null],
+        "select public.owner_list_issue_reports($1, $2) as data",
+        [parsed.status ?? null, parsed.kind ?? null],
       );
       return rows[0]?.data ?? [];
     });
@@ -70,9 +71,9 @@ export async function GET(request: Request) {
 }
 
 /**
- * Submit an issue report. Works signed in (profile attached) or anonymously.
- * Rate-limited per client IP; the RPC validates every field and the caller's
- * identity comes only from the verified session, never from the request body.
+ * Submit an issue, suggestion or feedback. Works signed in (profile attached)
+ * or anonymously. Rate-limited per client IP; the RPC validates every field
+ * and the caller's identity comes only from the verified session.
  */
 export async function POST(request: Request) {
   if (!neonMode()) return backendUnavailable();
@@ -97,6 +98,7 @@ export async function POST(request: Request) {
       input.pageUrl,
       userAgent,
       JSON.stringify(input.diagnostics ?? {}),
+      input.kind,
     ];
 
     const token = await readSessionToken();
@@ -105,7 +107,7 @@ export async function POST(request: Request) {
       try {
         issue = await withSessionContext(token, async (client) => {
           const { rows } = await client.query<{ data: IssueReport }>(
-            "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb) as data",
+            "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb, $8) as data",
             args,
           );
           return rows[0]?.data ?? null;
@@ -118,7 +120,7 @@ export async function POST(request: Request) {
     if (!issue) {
       issue = await withServiceDb(async (client) => {
         const { rows } = await client.query<{ data: IssueReport }>(
-          "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb) as data",
+          "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb, $8) as data",
           args,
         );
         return rows[0]?.data ?? null;

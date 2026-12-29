@@ -3,22 +3,35 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Bug, CheckCircle2, ExternalLink, Send } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bug,
+  CheckCircle2,
+  ExternalLink,
+  Lightbulb,
+  Megaphone,
+  MessageSquareText,
+  Send,
+} from "lucide-react";
 import { useApp } from "@/components/providers";
 import { DemoPill } from "@/components/shared/demo";
 import { LanguagePill } from "@/components/shared/language";
 import { Logo } from "@/components/shared/logo";
-import { Alert } from "@/components/ui/misc";
+import { Alert, SegmentedControl, type SegmentOption } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
+import type { TranslationKey } from "@/i18n";
 import { addDemoIssue } from "@/lib/issues/demo-store";
 import {
   GITHUB_ISSUES_URL,
-  ISSUE_CATEGORIES,
+  ISSUE_CATEGORIES_BY_KIND,
+  ISSUE_KINDS,
   ISSUE_SEVERITIES,
   isIssueStatus,
   type IssueCategory,
+  type IssueKind,
   type IssueReport,
   type IssueSeverity,
 } from "@/lib/issues/types";
@@ -27,23 +40,49 @@ import { issueSubmitSchema } from "@/lib/issues/validation";
 const FIELD_KEYS = ["title", "description", "pageUrl"] as const;
 type FieldName = (typeof FIELD_KEYS)[number];
 
-function initialCategory(raw: string | null): IssueCategory {
-  return raw && (ISSUE_CATEGORIES as readonly string[]).includes(raw) ? (raw as IssueCategory) : "bug";
+const KIND_LABEL_KEYS: Record<IssueKind, TranslationKey> = {
+  issue: "issues.kind.issue",
+  suggestion: "issues.kind.suggestion",
+  feedback: "issues.kind.feedback",
+};
+
+const KIND_HINT_KEYS: Record<IssueKind, TranslationKey> = {
+  issue: "issues.kindIssueHint",
+  suggestion: "issues.kindSuggestionHint",
+  feedback: "issues.kindFeedbackHint",
+};
+
+function isIssueKind(value: string | null): value is IssueKind {
+  return value !== null && (ISSUE_KINDS as readonly string[]).includes(value);
+}
+
+function resolveInitialKind(initialKind: IssueKind | undefined, raw: string | null): IssueKind {
+  if (initialKind) return initialKind;
+  return isIssueKind(raw) ? raw : "issue";
+}
+
+function initialCategory(raw: string | null, kind: IssueKind): IssueCategory {
+  const allowed = ISSUE_CATEGORIES_BY_KIND[kind];
+  return raw && (allowed as readonly string[]).includes(raw) ? (raw as IssueCategory) : allowed[0];
 }
 
 /**
- * Public issue / bug report form. Works signed in or anonymously. Neon mode
- * posts to `/api/issues` (persisted in public.issue_reports); demo mode keeps
- * the report in this browser's localStorage and says so visibly.
+ * Public issue / suggestion / feedback form. Works signed in or anonymously.
+ * Neon mode posts to `/api/issues`; demo mode keeps the report in this
+ * browser's localStorage and says so visibly.
  */
-export function ReportForm() {
+export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
   const { t, profile, state } = useApp();
   const params = useSearchParams();
   const details = params.get("details")?.slice(0, 600) ?? null;
   const source = params.get("source") ?? (details ? "error-boundary" : "report-form");
 
+  const [kind, setKind] = useState<IssueKind>(() => resolveInitialKind(initialKind, params.get("kind")));
   const [title, setTitle] = useState(() => (params.get("title") ?? "").slice(0, 140));
-  const [category, setCategory] = useState<IssueCategory>(() => initialCategory(params.get("category")));
+  const [category, setCategory] = useState<IssueCategory>(() => {
+    const startingKind = resolveInitialKind(initialKind, params.get("kind"));
+    return initialCategory(params.get("category"), startingKind);
+  });
   const [severity, setSeverity] = useState<IssueSeverity>("medium");
   const [description, setDescription] = useState("");
   const [pageUrl, setPageUrl] = useState(() => (params.get("page") ?? "").slice(0, 500));
@@ -52,6 +91,18 @@ export function ReportForm() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<IssueReport | null>(null);
   const [usedDemo, setUsedDemo] = useState(false);
+
+  const kindOptions: SegmentOption<IssueKind>[] = ISSUE_KINDS.map((value) => ({
+    value,
+    label: t(KIND_LABEL_KEYS[value]),
+    testId: `kind-${value}`,
+  }));
+
+  const onKindChange = (next: IssueKind) => {
+    if (next === kind) return;
+    setKind(next);
+    setCategory(ISSUE_CATEGORIES_BY_KIND[next][0]);
+  };
 
   const resetForAnother = () => {
     setResult(null);
@@ -68,6 +119,7 @@ export function ReportForm() {
     setError(null);
     setFieldErrors({});
     const parsed = issueSubmitSchema.safeParse({
+      kind,
       title,
       description,
       category,
@@ -104,6 +156,7 @@ export function ReportForm() {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
+            kind: parsed.data.kind,
             title: parsed.data.title,
             description: parsed.data.description,
             category: parsed.data.category,
@@ -124,6 +177,7 @@ export function ReportForm() {
         setUsedDemo(false);
       } else {
         const report = addDemoIssue({
+          kind: parsed.data.kind,
           title: parsed.data.title,
           description: parsed.data.description,
           category: parsed.data.category,
@@ -145,6 +199,10 @@ export function ReportForm() {
     }
   };
 
+  const HeadingIcon = kind === "issue" ? Bug : kind === "suggestion" ? Lightbulb : MessageSquareText;
+  const headingTitle = kind === "issue" ? t("issues.reportTitle") : t("issues.feedbackTitle");
+  const headingSubtitle = kind === "issue" ? t("issues.reportSubtitle") : t("issues.feedbackSubtitle");
+
   return (
     <div className="min-h-dvh bg-background" data-testid="report-page">
       <header className="border-b border-border bg-surface">
@@ -159,22 +217,31 @@ export function ReportForm() {
         </div>
       </header>
       <main id="main" className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-        <Link
-          href="/"
-          className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-brand hover:bg-brand-50"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" /> {t("issues.backHome")}
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href="/"
+            className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-brand hover:bg-brand-50"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" /> {t("issues.backHome")}
+          </Link>
+          <Link
+            href="/updates"
+            data-testid="report-header-updates-link"
+            className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-brand hover:bg-brand-50"
+          >
+            {t("issues.whatsNew")} <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
         <div className="mt-2 flex items-start gap-3">
           <span
             className="mt-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"
             aria-hidden="true"
           >
-            <Bug className="size-5" />
+            <HeadingIcon className="size-5" />
           </span>
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("issues.reportTitle")}</h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">{t("issues.reportSubtitle")}</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{headingTitle}</h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">{headingSubtitle}</p>
           </div>
         </div>
 
@@ -212,6 +279,16 @@ export function ReportForm() {
                       <ExternalLink aria-hidden="true" /> {t("issues.githubLink")}
                     </a>
                   </Button>
+                  <Button type="button" variant="secondary" asChild>
+                    <Link href="/updates" data-testid="report-updates-link">
+                      <Megaphone aria-hidden="true" /> {t("issues.whatsNew")}
+                    </Link>
+                  </Button>
+                  <Button type="button" variant="secondary" asChild>
+                    <Link href="/feedback" data-testid="report-feedback-link">
+                      <MessageSquareText aria-hidden="true" /> {t("issues.feedbackLink")}
+                    </Link>
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -228,6 +305,19 @@ export function ReportForm() {
                       {error}
                     </Alert>
                   ) : null}
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-semibold leading-snug text-foreground">{t("issues.kindLabel")}</p>
+                    <SegmentedControl<IssueKind>
+                      options={kindOptions}
+                      value={kind}
+                      onChange={onKindChange}
+                      ariaLabel={t("issues.kindLabel")}
+                      className="w-full sm:w-auto"
+                    />
+                    <p className="text-xs leading-relaxed text-muted-foreground" data-testid="kind-hint">
+                      {t(KIND_HINT_KEYS[kind])}
+                    </p>
+                  </div>
                   <TextField
                     id="report-title"
                     label={t("issues.titleLabel")}
@@ -247,9 +337,9 @@ export function ReportForm() {
                       onChange={(e) => setCategory(e.target.value as IssueCategory)}
                       data-testid="report-category"
                     >
-                      {ISSUE_CATEGORIES.map((value) => (
+                      {ISSUE_CATEGORIES_BY_KIND[kind].map((value) => (
                         <option key={value} value={value}>
-                          {t(`issues.category.${value}` as Parameters<typeof t>[0])}
+                          {t(`issues.category.${value}` as TranslationKey)}
                         </option>
                       ))}
                     </SelectField>
@@ -262,7 +352,7 @@ export function ReportForm() {
                     >
                       {ISSUE_SEVERITIES.map((value) => (
                         <option key={value} value={value}>
-                          {t(`issues.severity.${value}` as Parameters<typeof t>[0])}
+                          {t(`issues.severity.${value}` as TranslationKey)}
                         </option>
                       ))}
                     </SelectField>

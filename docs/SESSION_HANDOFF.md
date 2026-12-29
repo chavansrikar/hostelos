@@ -1,60 +1,50 @@
 # Development Session Handoff
 
-> Last updated: 2026-12-28 (end of Phase 1 build + first live Vercel deploy).
+> Last updated: 2026-12-29 (end of Neon live backend + issue/feedback/updates v2 session).
 
 ## Project State
-HOSTELOS web app is built, lint/typecheck/unit/build/SQL gates pass, and it is
-**live on Vercel in demo backend mode** at https://hostelos-kappa.vercel.app.
-All three role experiences (Owner, Warden Easy + Advanced, Student) work and
-are verified by a 30-step live smoke script including the full request
-lifecycle. The SQL backend (schema, RLS, RPCs, append-only triggers) is tested
-locally on Postgres 17 Docker. **The Supabase client adapter (F-056) is not
-written yet**, so production multi-user persistence is the next task.
+HOSTELOS is **live at https://hostelos-kappa.vercel.app with the Neon Postgres backend**
+(`NEXT_PUBLIC_DATA_BACKEND=neon` set in Vercel for production/preview/development).
+All role experiences (Owner, Warden Easy + Advanced, Student, read-only Monitor)
+work against persisted Neon data with RLS + SECURITY DEFINER RPCs. Live v2 adds
+unified issue/suggestion/feedback reporting (`/report`, `/feedback`), owner triage
+inbox (`/owner/issues`), an owner-managed website updates changelog
+(`/owner/updates`) and the public "Website updates / What's new" page (`/updates`).
 
 ## Current Branch
-`feature/app-foundation` (merged to `develop`, then `main` after verification).
-
-## Last Commit
-See `git log -1` — `feat(app): build HOSTELOS web app …` plus docs/deploy sync commit.
+`feature/production-intelligence` — v1 commit `cae149d`; v2 changes committed on top
+(see `git log`).
 
 ## Live Deployment
 - URL: https://hostelos-kappa.vercel.app
-- Vercel project: `chavansrikars-projects/hostelos` (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`, `team_hUs9RAFo9j62iARCEDZUAr5V`), GitHub-connected to `chavansrikar/hostelos`.
-- Backend: `demo` (default, no env vars required). `/api/health` = 200 ok.
-- Verification: `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` → 30/30 PASS.
+- Vercel project: `chavansrikars-projects/hostelos` (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`), GitHub-connected to `chavansrikar/hostelos`.
+- Env: `NEXT_PUBLIC_DATA_BACKEND=neon` (production, preview, development) + Neon-provided `DATABASE_URL`/`PG*` vars; `NEON_AUTH_*` placeholders unused (own auth).
+- Health: `GET /api/health` → 200 `backend: "neon"`, `backendReady: true`, `version: "0.2.0"`.
+- Public pages: `/`, `/login`, `/report`, `/feedback`, `/updates`; owner console includes `/owner/issues` and `/owner/updates`.
 
-## Completed
-- Domain layer (`src/lib/domain/*`), demo seed, command reducer, store, queries; vitest 78/78.
-- i18n typed dictionaries en/te/hi (786 keys, critical-key parity test), deterministic voice intent parser + speech helpers.
-- UI primitives (`src/components/ui/*`), shared components (`src/components/shared/*`), Providers (prefs, toasts, live regions, overdue sweep), landing + login, role guards.
-- Warden Easy Mode: `/warden`, `/warden/going-out`, `/coming-back`, `/outside`, `/assistant`, `/settings`; Advanced Mode: `/overview`, `/requests`, `/students`, `/students/[id]`, `/reports`, `/notifications`.
-- Student app: `/student`, `/new` (draft/edit/resubmit/voice/photo/emergency), `/requests/[id]`, `/history`, `/notifications`, `/profile`, `/help`.
-- Owner console: `/owner`, `/hostels` (+`[id]`), `/students` (+`[id]`), `/wardens`, `/movement`, `/analytics` (Recharts + table alternatives), `/reports` (CSV + print), `/corrections`, `/audit`, `/settings`.
-- Supabase SQL backend: `supabase/migrations/000{1,2,3}_*.sql`, `supabase/tests/*.sql`, `scripts/test-sql.sh` — `npm run test:sql` 10/10 PASS.
-- Live smoke script `scripts/smoke.mjs` (role pages + full lifecycle) — 30/30 PASS local build and live URL.
-- Vercel production deployment live (demo backend); docs synced (PROJECT_STATUS, FEATURE_REGISTRY, SESSION_HANDOFF, RELEASE_NOTES, KNOWN_ISSUES, README, DECISIONS D-021).
+## Database
+- Migrations `db/migrations/0001..0011` applied to Neon (`schema_migrations`).
+- `0011_feedback_updates.sql`: `issue_reports.kind` + expanded category check; 8-arg `submit_issue_report(..., p_kind default 'issue')` (7-arg calls still resolve via default); 2-arg `owner_list_issue_reports(p_status default null, p_kind default null)`; `site_updates` table (RLS enabled, no direct grants) + RPCs `list_published_site_updates`, `owner_list_site_updates`, `owner_save_site_update`, `owner_delete_site_update` with audit actions `site_update.save`/`site_update.delete`.
+- SQL test suite `db/tests/01..10` + migration checks → **22/22 PASS** via `npm run test:sql` (Docker Postgres 17).
 
-## In Progress
-Nothing partially implemented — tree is clean and buildable.
+## Completed (v2 this session)
+- Kind-aware issues/feedback: `src/lib/issues/{types,validation,demo-store}.ts`, `/api/issues` (POST 8-arg, GET 2-arg), `/api/updates` (GET public / `?scope=owner`, POST, DELETE), vitest `src/lib/issues/__tests__/issues.test.ts` (11 tests).
+- UI: `report-form.tsx` kind selector + kind-specific categories + success links; `src/app/feedback/page.tsx`; `src/app/updates/page.tsx` + `src/components/shared/updates-list.tsx`; `src/app/owner/issues/page.tsx` kind filters/badges/updates link; `src/app/owner/updates/page.tsx` manager (draft/publish/edit/delete/linked report); `shell.tsx` nav; landing footer/login/user menu links; i18n en/te/hi keys; `error.tsx` + `global-error.tsx`.
+- Verified locally on Neon-backed prod server: API flows (suggestion 201, mismatched category 422, feedback 201 with reporter, owner kind filter, anon save 401, student owner-scope 403, draft hidden publicly, publish visible, delete works) and `scripts/smoke.mjs http://localhost:3100` **34/34 PASS**.
+- Cleaned temporary test rows from Neon issue_reports (including live smoke temp issue `12332345-d03b-4f9d-99a9-2bc988adcb6f`).
 
 ## Pending (in order)
-1. **F-056 Supabase adapter** (`src/lib/supabase/client.ts`, auth, query loaders, RPC command dispatch) and boot it from `Providers`/`store` when `NEXT_PUBLIC_DATA_BACKEND=supabase`; remove demo-only assumptions in Supabase mode; verify against a hosted Supabase project (needs credentials — BLOCKED for live testing, code can be written now).
-2. Playwright E2E suite in `tests/e2e` (golden lifecycle, clarify/reject/cancel, authz/RLS UI guards, voice fallback, preferences, owner admin CRUD, reports CSV, corrections, responsive matrix 320–1440, axe). Add `playwright.config.ts` (webServer on :3100; chromium executable fallback or `npx playwright install chromium`).
-3. `.github/workflows/ci.yml` with `quality` (npm ci, lint, typecheck, test, build), `e2e`, `sql` (postgres:17-alpine service) jobs; branch protection.
-4. Production Supabase project bootstrap (migrations, real institution/hostels/wardens/students), set Vercel env `NEXT_PUBLIC_DATA_BACKEND=supabase` + URL/anon key, redeploy, verify health + smoke.
-5. Native review of te/hi translations (KI-002); real-device camera/voice checks (KI-003/KI-007).
-
-## Files Modified (latest commit)
-- `src/**`, `public/**`, `supabase/**`, `scripts/**`, config files, `.gitignore` (`.env*`), `TASKS.md`, `docs/{PROJECT_STATUS,FEATURE_REGISTRY,SESSION_HANDOFF,RELEASE_NOTES,KNOWN_ISSUES,DECISIONS,DEPLOYMENT_GUIDE}.md`, `README.md`.
-
-## Database Changes
-- `supabase/migrations/0001_schema.sql`, `0002_functions.sql`, `0003_rls.sql` (local Docker verified; **not yet applied to any hosted Supabase project**).
+1. Integration API `/api/v1/integration/*` + `src/lib/integration/*` + docs + tests.
+2. Playwright E2E suite in `tests/e2e` (golden lifecycle, authz/RLS UI guards, feedback/updates flow, preferences, owner admin CRUD, reports CSV, corrections, responsive matrix, axe) + `playwright.config.ts`.
+3. `.github/workflows/ci.yml` with `quality` (lint/typecheck/test/build), `e2e`, `sql` (postgres:17-alpine) jobs.
+4. Load test script + rate-limit tuning; notification channel adapters (email/SMS/push seams exist, no credentials).
+5. Native review of te/hi translations (KI-002); retire stale Supabase adapter references in docs.
 
 ## Tests Run
-- `npm run lint` PASS · `npx tsc --noEmit` PASS · `npx vitest run` 78/78 PASS · `npm run build` PASS (33 routes) · `npm run test:sql` 10/10 PASS · `node scripts/smoke.mjs http://localhost:3100` 30/30 PASS · `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` 30/30 PASS.
+- `npm run lint` PASS · `npx tsc --noEmit` PASS · `npx vitest run` 122/122 PASS · `npm run test:sql` 22/22 PASS · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` PASS · local smoke 34/34 PASS · local Neon API suite PASS.
 
 ## Known Issues
-- KI-001 hosted Supabase credentials absent; KI-002 translations unreviewed; KI-003 browser voice support varies; KI-004/KI-010 live deployment runs demo localStorage backend (not a shared database); KI-007 camera device untested; Playwright E2E/axe/CI pending.
+- Neon remote latency (~seconds per cold request); integration/CI/E2E pending; KI-002 translations; real notification credentials absent.
 
 ## Next Exact Task
-Implement the Supabase adapter (F-056): `src/lib/supabase/` browser client (`@supabase/ssr`/`supabase-js`), session → profile mapping, role-scoped data loaders matching `src/lib/data/queries.ts` view shapes, and RPC-backed command dispatch mirroring `Command` in `commands.ts`; wire `Providers`/store to select backend via `NEXT_PUBLIC_DATA_BACKEND`. Then add Playwright E2E + CI workflow.
+Deploy/verify v2 on production (already shipped in snapshot deploy), then implement `/api/v1/integration/*` and the Playwright E2E + CI workflow.

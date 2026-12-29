@@ -215,3 +215,45 @@ No external API is published in v1 (internal RPC contract only). Any breaking
 RPC signature change requires: new migration, updated `API_DOCUMENTATION.md`,
 updated adapter, SQL + unit + E2E tests green. Future public API will be
 versioned under `/api/v1` with service keys and OpenAPI.
+
+## 8. HOSTELOS HTTP API (Next.js route handlers, v0.2.0)
+
+All JSON responses set `Cache-Control: no-store` and use the envelope
+`{ ok: true, ... }` or `{ ok: false, error: { code, message, field? } }`.
+Validation errors return `422 VALIDATION`, missing/invalid session `401
+NOT_AUTHENTICATED`, role violations `403 FORBIDDEN`, missing rows `404 NOT_FOUND`,
+rate limit `429 RATE_LIMITED`, and non-Neon deployments `503 INTERNAL` for
+Neon-only endpoints (`NEXT_PUBLIC_DATA_BACKEND !== "neon"` or DB unconfigured).
+
+### 8.1 Health
+- `GET /api/health` → `{ status: "ok", service: "hostelos", version, backend, backendReady, database, demoData, integrationApi, timestamp }` (no secrets).
+
+### 8.2 Auth and app state
+- `POST /api/auth/login` `{ email, password }` → sets `hostelos_session` cookie; body includes `role`, `backend`.
+- `POST /api/auth/logout` → clears session.
+- `GET /api/state` → role-scoped snapshot for the signed-in user (Neon) or demo state.
+- `POST /api/command` → authenticated command dispatch through SECURITY DEFINER RPCs (`withUserContext`).
+
+### 8.3 Issues, suggestions & feedback (`/api/issues`)
+Backed by `public.issue_reports` (migration 0010) and kind extension (0011).
+- `POST /api/issues` — **anyone** (anonymous or signed in; invalid/expired session falls back to anonymous). Body:
+  `{ kind?: "issue"|"suggestion"|"feedback" (default "issue"), title 3..140, description 5..4000, category, severity? "low"|"medium"|"high"|"critical" (default "medium"), pageUrl? <=500, userAgent? <=500, diagnostics? small JSON object }`.
+  Category must match kind: issue `bug|error|data|access|performance|other`; suggestion `feature|improvement|content|accessibility|other`; feedback `experience|praise|complaint|other`. Rate-limited per client IP. → `201 { ok: true, issue }` (`reference` = `HOS-<first 8 hex of id>`). Server side calls 8-arg `submit_issue_report`.
+- `GET /api/issues?status=&kind=` — **owner (super_admin) only**. Calls 2-arg `owner_list_issue_reports(p_status, p_kind)`, newest first. → `{ ok: true, issues: IssueReport[] }`.
+- `PATCH /api/issues` — **owner only**. Body `{ id: uuid, status: "open"|"triaged"|"resolved"|"closed", note? <=1000 }` (`note: ""` clears). Calls `owner_update_issue_report` (audited `issue_report.update`). → `{ ok: true, issue }`.
+
+### 8.4 Website updates (`/api/updates`)
+Backed by `public.site_updates` (migration 0011).
+- `GET /api/updates` — **public**, only `status = 'published'` rows newest published first via `list_published_site_updates()`. → `{ ok: true, updates: SiteUpdate[] }`.
+- `GET /api/updates?scope=owner` — **owner only**, includes drafts via `owner_list_site_updates()`. → `{ ok: true, updates: SiteUpdate[] }`.
+- `POST /api/updates` — **owner only**. Body `{ id?: uuid|null, title 3..140, body 5..4000, kind? "fix"|"improvement"|"new" (default "improvement"), status? "draft"|"published" (default "draft"), issueId?: uuid|null }`. Calls `owner_save_site_update` (audited `site_update.save`): creates (201) or updates (200); publish stamps `publishedAt` once, draft clears it; linked report returns `issueReference`. → `{ ok: true, update: SiteUpdate }`.
+- `DELETE /api/updates?id=<uuid>` — **owner only**. Calls `owner_delete_site_update` (audited `site_update.delete`). → `{ ok: true, deleted: "<uuid>" }`.
+
+`SiteUpdate` JSON shape (camelCase): `{ id, title, body, kind, status, issueId, issueReference, publishedAt, createdAt, updatedAt }`.
+
+### 8.5 Demo mode
+In demo mode (`NEXT_PUBLIC_DATA_BACKEND` unset), the UI does not call
+`/api/issues` or `/api/updates`; issues/suggestions/feedback live in
+`localStorage` key `hostelos.issues.v1` and updates in `hostelos.updates.v1`
+(loaded/published via `src/lib/issues/demo-store.ts`), always labelled
+`DEMO DATA`.

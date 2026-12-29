@@ -172,7 +172,7 @@ export default function LoginPage() {
               <p className="text-xs leading-relaxed text-muted-foreground">{t("login.noAccount")}</p>
             </form>
 
-            <p className="mt-3 text-sm">
+            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
               <Link
                 href="/report"
                 data-testid="login-report-link"
@@ -180,6 +180,20 @@ export default function LoginPage() {
               >
                 <Bug className="size-4" aria-hidden="true" />
                 {t("issues.reportProblem")}
+              </Link>
+              <Link
+                href="/feedback"
+                data-testid="login-feedback-link"
+                className="focus-ring inline-flex items-center gap-1.5 rounded-md font-semibold text-brand hover:underline"
+              >
+                {t("issues.feedbackLink")}
+              </Link>
+              <Link
+                href="/updates"
+                data-testid="login-updates-link"
+                className="focus-ring inline-flex items-center gap-1.5 rounded-md font-semibold text-brand hover:underline"
+              >
+                {t("issues.updatesLink")}
               </Link>
             </p>
 

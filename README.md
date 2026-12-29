@@ -76,6 +76,9 @@ Highlights:
 - Owner console with KPIs, charts, hostel/student/warden management, movement
   monitor, analytics, reports with CSV + print PDF, corrections, audit log,
   settings.
+- Live issue reporting, suggestions & feedback (`/report`, `/feedback`, owner
+  triage inbox `/owner/issues`) and a public website updates changelog
+  (`/updates`) managed by the owner at `/owner/updates`.
 - i18n: English, Telugu, Hindi (engineering translations — institutional
   review pending before production).
 - Supabase backend artefacts: schema, RPCs, RLS, append-only triggers, SQL test
@@ -88,9 +91,13 @@ Highlights:
 - `src/lib/domain/` — pure domain: state machine, policies, zod validation,
   timezone, analytics, CSV.
 - `src/lib/data/` — deterministic demo seed + pure command reducers + store.
-- `src/lib/supabase/` — Supabase client + backend adapter.
-- `supabase/migrations/` — SQL schema, functions, RLS (source of truth for
-  production). `supabase/tests/` — SQL assertions.
+- `src/lib/db/` — Neon Postgres pg Pool, session context, HTTP helpers.
+- `src/lib/issues/` — issue/suggestion/feedback + website updates types,
+  zod schemas and demo localStorage store.
+- `src/app/api/` — `/api/health`, `/api/auth/*`, `/api/state`, `/api/command`,
+  `/api/issues` (report/triage), `/api/updates` (public changelog + owner manager).
+- `db/migrations/` — SQL schema, RPCs, RLS, audit (source of truth for Neon);
+  `db/tests/` — SQL assertions. (`supabase/` is legacy pre-Neon.)
 - `src/i18n/` — typed en/te/hi dictionaries.
 - Detailed docs: `docs/SYSTEM_ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md`,
   `docs/API_DOCUMENTATION.md`, `docs/AUTHORIZATION_MATRIX.md`,
@@ -115,12 +122,15 @@ Copy `.env.example` to `.env.local` only if you want Supabase mode:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `NEXT_PUBLIC_DATA_BACKEND` | `demo` | `demo` or `supabase` |
-| `NEXT_PUBLIC_SUPABASE_URL` | — | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | — | Supabase anon (public) key |
+| `NEXT_PUBLIC_DATA_BACKEND` | `demo` | `demo` (browser localStorage, labelled `DEMO DATA`) or `neon` (live Neon Postgres via server API) |
+| `DATABASE_URL` | — | Neon pooled Postgres connection string (server-only; also accepts Neon's `PG*`/`POSTGRES_*` Vercel vars) |
+| `SESSION_SECRET` / `NEON_AUTH_*` | — | Reserved; own auth uses `hostelos_session` cookie + scrypt password hashes. `NEON_AUTH_*` placeholders are unused |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical URL |
 
-Never put a service-role key in `NEXT_PUBLIC_*` or commit `.env*` files.
+Never put a database URL or secrets in `NEXT_PUBLIC_*` or commit `.env*` files.
+For Neon mode run `npm run db:migrate` (or `bash scripts/db-migrate.sh`) with
+`DATABASE_URL` set; migrations live in `db/migrations/` and SQL tests in
+`db/tests/` (`npm run test:sql`).
 
 ## Branching & contribution
 

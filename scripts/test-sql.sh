@@ -152,10 +152,13 @@ fi
 if [ "$setup_failed" -eq 0 ]; then
   run_step "0010_issue_reports.sql" "$MIGRATIONS_DIR/0010_issue_reports.sql" || setup_failed=1
 fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0011_feedback_updates.sql" "$MIGRATIONS_DIR/0011_feedback_updates.sql" || setup_failed=1
+fi
 
 if [ "$setup_failed" -eq 0 ]; then
   echo "== Running SQL assertion suites =="
-  for t in 01_schema.sql 02_workflow.sql 03_rls_isolation.sql 04_concurrency_authz.sql 05_append_only_audit.sql 06_corrections.sql 07_geofence_emergency.sql 08_profile_avatar.sql 09_issue_reports.sql; do
+  for t in 01_schema.sql 02_workflow.sql 03_rls_isolation.sql 04_concurrency_authz.sql 05_append_only_audit.sql 06_corrections.sql 07_geofence_emergency.sql 08_profile_avatar.sql 09_issue_reports.sql 10_feedback_updates.sql; do
     # Each suite is independent; RLS/assertion failures must not stop later suites from reporting.
     run_step "$t" "$TESTS_DIR/$t" || true
   done

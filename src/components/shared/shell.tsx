@@ -17,6 +17,7 @@ import {
   Home,
   LayoutDashboard,
   LifeBuoy,
+  Megaphone,
   Menu,
   Plus,
   ReceiptText,
@@ -275,6 +276,7 @@ const OWNER_NAV: NavItem[] = [
   { href: "/owner/corrections", key: "nav.corrections", icon: ClipboardCheck },
   { href: "/owner/audit", key: "nav.audit", icon: ScrollText },
   { href: "/owner/issues", key: "nav.issues", icon: Bug },
+  { href: "/owner/updates", key: "nav.updates", icon: Megaphone },
   { href: "/owner/settings", key: "nav.settings", icon: Settings },
 ];
 

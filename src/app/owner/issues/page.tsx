@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Bug,
   CheckCircle2,
   Clock3,
   ExternalLink,
   Inbox,
+  Megaphone,
   RefreshCw,
   SearchCheck,
 } from "lucide-react";
@@ -22,12 +24,15 @@ import { formatSmartDateTime } from "@/lib/domain/time";
 import { loadDemoIssues, updateDemoIssue } from "@/lib/issues/demo-store";
 import {
   GITHUB_ISSUES_URL,
+  ISSUE_KINDS,
   ISSUE_STATUSES,
+  type IssueKind,
   type IssueReport,
   type IssueStatus,
 } from "@/lib/issues/types";
 
 type FilterKey = "all" | IssueStatus;
+type KindFilterKey = "all" | IssueKind;
 
 interface IssuesResponse {
   ok?: boolean;
@@ -67,6 +72,17 @@ function statusTone(status: IssueStatus): BadgeTone {
   }
 }
 
+function kindTone(kind: IssueKind): BadgeTone {
+  switch (kind) {
+    case "issue":
+      return "warning";
+    case "suggestion":
+      return "brand";
+    default:
+      return "violet";
+  }
+}
+
 export default function OwnerIssuesPage() {
   const { t, lang, db, state, toast } = useApp();
   const now = useNow(60_000);
@@ -77,6 +93,7 @@ export default function OwnerIssuesPage() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [kindFilter, setKindFilter] = useState<KindFilterKey>("all");
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [statusDraft, setStatusDraft] = useState<IssueStatus>("open");
@@ -107,6 +124,8 @@ export default function OwnerIssuesPage() {
   }, [neon, t]);
 
   useEffect(() => {
+    // Load the inbox when the page mounts (async state updates are intentional).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
   }, [refresh]);
 
@@ -118,7 +137,11 @@ export default function OwnerIssuesPage() {
     triaged: all.filter((issue) => issue.status === "triaged").length,
     resolved: all.filter((issue) => issue.status === "resolved").length,
   };
-  const visible = filter === "all" ? all : all.filter((issue) => issue.status === filter);
+  const visible = all.filter(
+    (issue) =>
+      (filter === "all" || issue.status === filter) &&
+      (kindFilter === "all" || issue.kind === kindFilter),
+  );
 
   const filterOptions: { value: FilterKey; label: string; testId: string }[] = [
     { value: "all", label: `${t("issues.filterAll")} (${all.length})`, testId: "issues-filter-all" },
@@ -126,6 +149,15 @@ export default function OwnerIssuesPage() {
       value: status as FilterKey,
       label: `${t(`issues.status.${status}` as Parameters<typeof t>[0])} (${all.filter((i) => i.status === status).length})`,
       testId: `issues-filter-${status}`,
+    })),
+  ];
+
+  const kindFilterOptions: { value: KindFilterKey; label: string; testId: string }[] = [
+    { value: "all", label: `${t("issues.allKinds")} (${all.length})`, testId: "kind-filter-all" },
+    ...ISSUE_KINDS.map((kind) => ({
+      value: kind as KindFilterKey,
+      label: `${t(`issues.kindBadge.${kind}` as Parameters<typeof t>[0])} (${all.filter((i) => i.kind === kind).length})`,
+      testId: `kind-filter-${kind}`,
     })),
   ];
 
@@ -193,6 +225,12 @@ export default function OwnerIssuesPage() {
         description={t("issues.inboxSubtitle")}
         actions={
           <>
+            <Button asChild variant="secondary" size="md">
+              <Link href="/owner/updates" data-testid="owner-updates-link">
+                <Megaphone aria-hidden="true" />
+                {t("issues.updatesTitle")}
+              </Link>
+            </Button>
             <Button
               type="button"
               variant="secondary"
@@ -252,12 +290,20 @@ export default function OwnerIssuesPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedControl
-          options={filterOptions}
-          value={filter}
-          onChange={setFilter}
-          ariaLabel={t("issues.filterLabel")}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl
+            options={kindFilterOptions}
+            value={kindFilter}
+            onChange={setKindFilter}
+            ariaLabel={t("issues.filterKindLabel")}
+          />
+          <SegmentedControl
+            options={filterOptions}
+            value={filter}
+            onChange={setFilter}
+            ariaLabel={t("issues.filterLabel")}
+          />
+        </div>
       </div>
 
       {loadError ? (
@@ -280,7 +326,10 @@ export default function OwnerIssuesPage() {
         />
       ) : visible.length === 0 ? (
         <div data-testid="issues-empty">
-          <EmptyState icon={Inbox} title={filter === "all" ? t("issues.empty") : t("issues.emptyFiltered")} />
+          <EmptyState
+            icon={Inbox}
+            title={filter === "all" && kindFilter === "all" ? t("issues.empty") : t("issues.emptyFiltered")}
+          />
         </div>
       ) : (
         <TableWrap label={t("issues.inboxTitle")}>
@@ -289,6 +338,7 @@ export default function OwnerIssuesPage() {
               <TR>
                 <TH>{t("issues.reference")}</TH>
                 <TH>{t("issues.colTitle")}</TH>
+                <TH>{t("issues.colKind")}</TH>
                 <TH>{t("issues.colCategory")}</TH>
                 <TH>{t("issues.colSeverity")}</TH>
                 <TH>{t("issues.statusLabel")}</TH>
@@ -302,7 +352,12 @@ export default function OwnerIssuesPage() {
             </THead>
             <TBody>
               {visible.map((issue) => (
-                <TR key={issue.id} data-testid={`issue-row-${issue.id}`} data-status={issue.status}>
+                <TR
+                  key={issue.id}
+                  data-testid={`issue-row-${issue.id}`}
+                  data-status={issue.status}
+                  data-kind={issue.kind}
+                >
                   <TD className="whitespace-nowrap font-mono text-xs font-semibold text-foreground">
                     {issue.reference}
                   </TD>
@@ -311,6 +366,11 @@ export default function OwnerIssuesPage() {
                     <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {issue.description}
                     </p>
+                  </TD>
+                  <TD>
+                    <Badge tone={kindTone(issue.kind)}>
+                      {t(`issues.kindBadge.${issue.kind}` as Parameters<typeof t>[0])}
+                    </Badge>
                   </TD>
                   <TD className="whitespace-nowrap text-xs text-muted-foreground">
                     {t(`issues.category.${issue.category}` as Parameters<typeof t>[0])}
@@ -375,6 +435,9 @@ export default function OwnerIssuesPage() {
         {selected ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={kindTone(selected.kind)} data-testid="issue-kind-badge">
+                {t(`issues.kindBadge.${selected.kind}` as Parameters<typeof t>[0])}
+              </Badge>
               <Badge tone={statusTone(selected.status)}>
                 {t(`issues.status.${selected.status}` as Parameters<typeof t>[0])}
               </Badge>

@@ -19,13 +19,13 @@ select tests.assert_true(
 
 do $$
 begin
-  if not has_function_privilege('anon', 'public.submit_issue_report(text, text, text, text, text, text, jsonb)', 'EXECUTE') then
+  if not has_function_privilege('anon', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text)', 'EXECUTE') then
     raise exception 'ASSERT FAILED: anon cannot execute submit_issue_report';
   end if;
-  if not has_function_privilege('authenticated', 'public.submit_issue_report(text, text, text, text, text, text, jsonb)', 'EXECUTE') then
+  if not has_function_privilege('authenticated', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text)', 'EXECUTE') then
     raise exception 'ASSERT FAILED: authenticated cannot execute submit_issue_report';
   end if;
-  if has_function_privilege('anon', 'public.owner_list_issue_reports(text)', 'EXECUTE') then
+  if has_function_privilege('anon', 'public.owner_list_issue_reports(text, text)', 'EXECUTE') then
     raise exception 'ASSERT FAILED: anon can execute owner_list_issue_reports';
   end if;
   if has_function_privilege('anon', 'public.owner_update_issue_report(uuid, text, text)', 'EXECUTE') then

@@ -1,61 +1,63 @@
 # HOSTELOS — Project Status
 
 > Status is updated at the end of every working session. Evidence lives in
-> `FEATURE_REGISTRY.md` and `SESSION_HANDOFF.md`. Last update: 2026-12-28
-> (Phase 1 prototype deployed live in demo mode; Phase 2 SQL backend tested locally).
+> `FEATURE_REGISTRY.md` and `SESSION_HANDOFF.md`. Last update: 2026-12-29
+> (v2 live feedback/suggestions + website updates; Neon live backend).
 
 ## Current phase
 
-**Phase 1 — interactive prototype (live, demo backend)** with the Phase 0
-blueprint complete and Phase 2 SQL backend (schema/RLS/RPCs/tests) tested
-locally on Postgres 17. The Supabase client adapter (F-056) is the next
-priority for production-mode multi-user persistence.
+**Production-capable app live on Vercel with Neon Postgres backend.** Owner,
+Warden Easy + Advanced, Student, and read-only Monitor experiences are complete.
+Live issue reporting, suggestions & feedback, owner triage inbox, and a public
+website updates changelog are implemented end-to-end with RLS + SECURITY DEFINER
+RPCs. Remaining backlog: integration API, Playwright E2E/axe/CI, notification
+channel adapters.
 
 ## Live deployment
 
 - **Production URL:** https://hostelos-kappa.vercel.app
 - **Project:** `chavansrikars-projects/hostelos` (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`), connected to GitHub `chavansrikar/hostelos`.
-- **Backend on live:** `demo` (browser `localStorage`, visibly labelled `DEMO DATA`; no server-side persistence yet).
-- **Health:** `GET /api/health` → `200` `{"status":"ok","service":"hostelos","backend":"demo","backendReady":true}`.
-- **Live verification (2026-12-28):** `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` → **30/30 PASS** — landing, owner console (all 10 pages + hostel detail + overdue filter), student submit, warden approve + verify exit, Easy + Advanced pages, student confirm return, warden verify return, student history RETURNED, sign-out, 0 page/console errors.
+- **Backend on live:** `neon` (Neon Postgres via `NEXT_PUBLIC_DATA_BACKEND=neon`; Vercel env for production/preview/development). Demo mode remains the default when the variable is unset and is always labelled `DEMO DATA`.
+- **Health:** `GET /api/health` → `200` `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":false,...}`.
+- **Public live pages:** `/report` (unified issue/suggestion/feedback form), `/feedback` (suggestions & feedback), `/updates` (Website updates / What's new), plus role consoles.
+- **Owner inbox:** `/owner/issues` (status + kind filters, triage note, audit); **owner updates manager:** `/owner/updates` (draft/published, kind, linked report, delete) — published entries appear on `/updates`.
 
 ## Snapshot
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Phase 0 blueprint (docs/, AGENTS.md) | Complete | 23 docs + AGENTS.md committed |
-| App scaffold (Next.js 16.5.3, React 19.3, TS 5.9, Tailwind v4) | Complete | `npm run build` 33 routes |
-| Domain layer + unit tests | Complete | `npx vitest run` 78/78 (6 files) |
-| Demo seed + command layer + store + queries | Complete | `src/lib/data/*`; unit tests CM/WF/AU/AN/VOI |
-| i18n en/te/hi + preferences + accessibility + voice | Complete (translations flagged KI-002) | `src/i18n/*`, `src/lib/voice/*`, `src/components/providers.tsx` |
-| Auth shell + landing + login + role guards | Complete (demo accounts) | `/`, `/login`, `RoleGuard` |
-| Warden Easy Mode / Advanced Mode | Complete | 6 easy + 5 advanced routes, detail route; live smoke PASS |
-| Student mobile app | Complete | 8 routes; live lifecycle smoke PASS |
-| Owner console | Complete | 10 routes + 2 detail routes; live smoke PASS |
-| Voice assistant + tutorials | Complete (browser API dependent, KI-003/KI-007) | `src/lib/voice/assistant.ts` tests; tutorial dialogs |
-| Supabase migrations + RLS + RPCs + SQL tests | Complete, tested locally on Docker Postgres 17 | `npm run test:sql` 10/10 PASS (2026-12-28) |
-| Supabase client adapter (F-056) | **Not started — next priority** | `src/lib/supabase/*` absent |
-| Playwright E2E + axe + responsive (`tests/e2e`) | Pending (smoke script covers lifecycle + pages only) | `scripts/smoke.mjs` 30/30 live |
+| Phase 0 blueprint (docs/, AGENTS.md) | Complete (Neon-era docs sync in progress) | 23 docs + AGENTS.md committed |
+| App scaffold (Next.js 16, React 19, TS strict, Tailwind v4) | Complete | `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` PASS |
+| Domain layer + unit tests | Complete | `npx vitest run` **122/122 PASS** (9 files) |
+| Demo seed + command layer + store + queries | Complete | `src/lib/data/*` |
+| Neon Postgres backend + own auth | Live | `db/migrations/0001..0011` applied to Neon; own scrypt auth + `hostelos_session` cookie; pg Pool `src/lib/db/client.ts` |
+| RLS + SECURITY DEFINER RPCs + SQL tests | Complete | `npm run test:sql` **22/22 PASS** (Docker Postgres 17; 0011 applied to Neon) |
+| Warden Easy Mode / Advanced Mode | Complete | 6 easy + 5 advanced routes + detail |
+| Student mobile app | Complete | 8 routes + lifecycle |
+| Owner console | Complete | 11 routes + 2 detail routes incl. `/owner/issues`, `/owner/updates` |
+| Issue reporting (anon + signed in) | Complete (v1 live) | `/report` → `POST /api/issues` → `submit_issue_report`; `/owner/issues` triage |
+| Suggestions & feedback | Complete (v2 live) | kind-aware form + `/feedback`; `issue_reports.kind`, categories per kind; owner kind filter |
+| Website updates changelog | Complete (v2 live) | `site_updates` + `/owner/updates` + public `/updates`; audit `site_update.save|delete` |
+| Profile photos (all roles) + monitor role + repeat-exit intelligence | Complete | `0009_profile_avatar.sql`, `0008_monitor_role.sql`, `0007_correction_keys.sql` |
+| Integration API `/api/v1/integration/*` | Pending | — |
+| Playwright E2E + axe + responsive (`tests/e2e`) | Pending | `scripts/smoke.mjs` covers pages + lifecycle + public v2 pages |
 | CI workflow (`.github/workflows/ci.yml`) | Pending | — |
-| Vercel production deployment | **Live (demo backend)** | https://hostelos-kappa.vercel.app, 30/30 smoke |
+| Vercel production deployment | **Live (Neon backend)** | https://hostelos-kappa.vercel.app |
 
-## Checks run (2026-12-28)
+## Checks run (2026-12-29)
 
 - `npm run lint` — PASS (0 errors, 0 warnings).
 - `npx tsc --noEmit` — PASS.
-- `npx vitest run` — PASS 78/78 (6 files).
-- `npm run build` — PASS, 33 routes.
-- `npm run test:sql` — PASS 10/10 (Docker `postgres:17-alpine`).
-- `node scripts/smoke.mjs http://localhost:3100` — PASS 30/30 (production build).
-- `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` — PASS 30/30 (live).
+- `npx vitest run` — PASS 122/122 (9 files).
+- `npm run test:sql` — PASS 22/22 (Docker `postgres:17-alpine`).
+- `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` — PASS.
+- `node scripts/smoke.mjs http://localhost:3100` — PASS 34/34 (local Neon-backed production build).
+- API verification on local Neon-backed server: anon suggestion 201 / mismatched category 422 / signed-in feedback 201 with profile / owner kind-filtered list / anon update save 401 / student owner-scope 403 / owner draft→publish→public visibility→delete.
 
 ## Risks / watch items
 
-- **Live deployment is demo mode**: data lives in each visitor's browser
-  `localStorage`; it is not a shared multi-user database. Real institutional
-  use needs F-056 (Supabase adapter) + a hosted Supabase project
-  (`NEXT_PUBLIC_DATA_BACKEND=supabase`), see KI-001/KI-004/KI-010.
-- No hosted Supabase credentials in this environment → SQL verified on
-  Postgres 17 with auth shim only.
+- Neon queries are remote (us-east-1) and add latency (~seconds per cold request); `net.setDefaultAutoSelectFamilyAttemptTimeout(3000)` in `src/lib/db/client.ts` mitigates connect stalls.
+- Demo mode remains browser `localStorage` and labelled `DEMO DATA`; Neon mode requires `NEXT_PUBLIC_DATA_BACKEND=neon` + database env vars.
 - Telugu/Hindi translations are engineering drafts pending native review (KI-002).
-- Playwright E2E suite, axe checks, and GitHub Actions CI are still pending.
+- Real email/SMS/push credentials absent — documented seams/no-op adapters.
+- Playwright E2E suite, axe checks, load test, integration API, and GitHub Actions CI are still pending.

@@ -13,6 +13,8 @@ import {
   Languages,
   LifeBuoy,
   LogOut,
+  Megaphone,
+  MessageSquarePlus,
   Mic,
   ShieldCheck,
   Smartphone,
@@ -210,6 +212,22 @@ export default function LandingPage() {
             >
               <Bug className="size-4" aria-hidden="true" />
               {t("issues.footerReport")}
+            </Link>
+            <Link
+              href="/feedback"
+              data-testid="footer-feedback-link"
+              className="focus-ring inline-flex items-center gap-1.5 rounded-md font-semibold text-brand hover:underline"
+            >
+              <MessageSquarePlus className="size-4" aria-hidden="true" />
+              {t("issues.feedbackLink")}
+            </Link>
+            <Link
+              href="/updates"
+              data-testid="footer-updates-link"
+              className="focus-ring inline-flex items-center gap-1.5 rounded-md font-semibold text-brand hover:underline"
+            >
+              <Megaphone className="size-4" aria-hidden="true" />
+              {t("issues.updatesLink")}
             </Link>
             <a
               href={GITHUB_ISSUES_URL}

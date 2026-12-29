@@ -1,11 +1,37 @@
 /**
- * Live issue / bug reports. Shared by the public report form, the owner
- * triage page and the `/api/issues` route. Persistence lives in Neon
- * (`public.issue_reports`, migration 0010) or browser storage in demo mode.
+ * Live issue / suggestion / feedback reports and public website updates.
+ * Shared by the public report & feedback pages, the owner inbox and updates
+ * manager, and the `/api/issues` + `/api/updates` routes. Persistence lives in
+ * Neon (`public.issue_reports`, `public.site_updates`, migrations 0010/0011)
+ * or browser storage in demo mode.
  */
 
-export const ISSUE_CATEGORIES = ["bug", "error", "data", "access", "performance", "other"] as const;
-export type IssueCategory = (typeof ISSUE_CATEGORIES)[number];
+export const ISSUE_KINDS = ["issue", "suggestion", "feedback"] as const;
+export type IssueKind = (typeof ISSUE_KINDS)[number];
+
+export const ISSUE_CATEGORIES_BY_KIND = {
+  issue: ["bug", "error", "data", "access", "performance", "other"],
+  suggestion: ["feature", "improvement", "content", "accessibility", "other"],
+  feedback: ["experience", "praise", "complaint", "other"],
+} as const satisfies Record<IssueKind, readonly string[]>;
+
+export type IssueCategory = (typeof ISSUE_CATEGORIES_BY_KIND)[IssueKind][number];
+
+export const ISSUE_CATEGORIES = [
+  "bug",
+  "error",
+  "data",
+  "access",
+  "performance",
+  "other",
+  "feature",
+  "improvement",
+  "content",
+  "accessibility",
+  "experience",
+  "praise",
+  "complaint",
+] as const satisfies readonly IssueCategory[];
 
 export const ISSUE_SEVERITIES = ["low", "medium", "high", "critical"] as const;
 export type IssueSeverity = (typeof ISSUE_SEVERITIES)[number];
@@ -16,6 +42,7 @@ export type IssueStatus = (typeof ISSUE_STATUSES)[number];
 export interface IssueReport {
   id: string;
   reference: string;
+  kind: IssueKind;
   title: string;
   description: string;
   category: IssueCategory;
@@ -34,6 +61,25 @@ export interface IssueReport {
   updatedAt: string;
 }
 
+export const SITE_UPDATE_KINDS = ["fix", "improvement", "new"] as const;
+export type SiteUpdateKind = (typeof SITE_UPDATE_KINDS)[number];
+
+export const SITE_UPDATE_STATUSES = ["draft", "published"] as const;
+export type SiteUpdateStatus = (typeof SITE_UPDATE_STATUSES)[number];
+
+export interface SiteUpdate {
+  id: string;
+  title: string;
+  body: string;
+  kind: SiteUpdateKind;
+  status: SiteUpdateStatus;
+  issueId: string | null;
+  issueReference: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** Public issue tracker for anything that needs follow-up outside the app. */
 export const GITHUB_ISSUES_URL = "https://github.com/chavansrikar/hostelos/issues";
 
@@ -44,4 +90,24 @@ export function issueReference(id: string): string {
 
 export function isIssueStatus(value: unknown): value is IssueStatus {
   return typeof value === "string" && (ISSUE_STATUSES as readonly string[]).includes(value);
+}
+
+export function isIssueKind(value: unknown): value is IssueKind {
+  return typeof value === "string" && (ISSUE_KINDS as readonly string[]).includes(value);
+}
+
+export function isIssueCategoryForKind(kind: IssueKind, category: string): boolean {
+  return (ISSUE_CATEGORIES_BY_KIND[kind] as readonly string[]).includes(category);
+}
+
+export function defaultIssueCategory(kind: IssueKind): IssueCategory {
+  return ISSUE_CATEGORIES_BY_KIND[kind][0];
+}
+
+export function isSiteUpdateKind(value: unknown): value is SiteUpdateKind {
+  return typeof value === "string" && (SITE_UPDATE_KINDS as readonly string[]).includes(value);
+}
+
+export function isSiteUpdateStatus(value: unknown): value is SiteUpdateStatus {
+  return typeof value === "string" && (SITE_UPDATE_STATUSES as readonly string[]).includes(value);
 }

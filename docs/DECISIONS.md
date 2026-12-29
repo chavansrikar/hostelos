@@ -240,3 +240,45 @@ date · status. Future models must read this before changing architecture.
   plus Supabase env vars (`NEXT_PUBLIC_DATA_BACKEND=supabase`,
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) configured in
   Vercel. `scripts/smoke.mjs` is the reproducible live verification (30/30).
+
+### D-022 — Neon Postgres + own auth replaces the planned Supabase adapter
+- **Date:** 2026-12-29 · **Status:** Accepted
+- **Decision:** Use Vercel-provisioned Neon Postgres (`DATABASE_URL` pooled)
+  through a server-side `pg` Pool with three access paths: `withServiceDb`
+  (public/service RPCs only), `withUserContext` (command RPCs with JWT-like
+  claims), and `withSessionContext` (cookie session token → claims). Own auth:
+  scrypt password hashes, `hostelos_session` httpOnly cookie (7-day TTL),
+  sign-in lockout, and role guards. No direct table privileges for `anon` /
+  `authenticated`; all mutations go through SECURITY DEFINER RPCs with RLS
+  enabled as a backstop. `NEXT_PUBLIC_DATA_BACKEND=neon` selects Neon; unset
+  stays demo/localStorage.
+- **Reason:** Vercel provisioned Neon directly; Supabase was never hosted and
+  the adapter (F-056) was not written. Server-side pg + own auth avoids
+  exposing a public anon key path while preserving the SQL/RLS/RPC design.
+- **Consequences:** Supabase adapter is superseded. Database credentials stay
+  server-only (never `NEXT_PUBLIC_*`). `net.setDefaultAutoSelectFamilyAttemptTimeout(3000)`
+  needed in `src/lib/db/client.ts` for reliable Neon connectivity.
+
+### D-023 — Unified issue/suggestion/feedback kinds + owner-published site updates
+- **Date:** 2026-12-29 · **Status:** Accepted
+- **Decision:** Extend `issue_reports` with `kind in ('issue','suggestion','feedback')`
+  and kind-specific category allow-lists (validated in SQL RPC and zod). Replace
+  the 7-arg `submit_issue_report` with an 8-arg function whose `p_kind` defaults
+  to `'issue'` (drop the old 7-arg signature so calls with 7 args resolve via
+  defaults; update tests' `has_function_privilege` to the 8-arg signature).
+  Replace 1-arg `owner_list_issue_reports(p_status)` with 2-arg
+  `(p_status default null, p_kind default null)`. Add `public.site_updates`
+  (title, body, kind `fix|improvement|new`, status `draft|published`, optional
+  linked `issue_id`, `published_at`) with RPCs `list_published_site_updates`
+  (public, only published), `owner_list_site_updates`, `owner_save_site_update`
+  (sets `published_at` on first publish, clears it on draft), and
+  `owner_delete_site_update`, all audited (`site_update.save|delete`). Public
+  `/feedback` and `/updates` pages complete the feedback loop; owner manages
+  entries from `/owner/updates`.
+- **Reason:** User asked for a suggestions & feedback section and a way for
+  students/staff to send website improvement input and see what changed.
+- **Consequences:** Deleting an old function signature breaks queries that name
+  the exact argument list (`has_function_privilege`, `to_regprocedure`) — tests
+  were updated accordingly. Existing 7-arg calls, existing issue data, and
+  legacy demo localStorage records (normalized to `kind: "issue"`) remain
+  compatible.

@@ -10,14 +10,16 @@
 > - `DEPLOYED` — verified live URL for that feature (production/preview).
 > - `BLOCKED` — cannot proceed without external input/credentials.
 >
-> Last full reconciliation: 2026-12-28 — see `docs/PROJECT_STATUS.md`.
+> Last full reconciliation: 2026-12-29 — see `docs/PROJECT_STATUS.md`.
 >
 > **Live deployment note:** `https://hostelos-kappa.vercel.app` runs the
-> **demo data backend** (`NEXT_PUBLIC_DATA_BACKEND=demo`, browser
-> `localStorage`, visibly labelled `DEMO DATA`). `DEPLOYED` below means the
-> feature is verified on that live URL in demo mode via `scripts/smoke.mjs`.
-> Production-mode persistence (Supabase Auth/RLS/RPC adapter, F-056) is the
-> next planned item; the SQL backend (F-055) is tested locally only.
+> **Neon Postgres live backend** (`NEXT_PUBLIC_DATA_BACKEND=neon`, own scrypt
+> auth + `hostelos_session` cookie, RLS + SECURITY DEFINER RPCs, migrations
+> `db/migrations/0001..0011` applied to Neon). Demo mode remains the default
+> when the variable is unset and is visibly labelled `DEMO DATA`. The Supabase
+> adapter (F-056) was superseded by Neon + own auth; Supabase docs are stale.
+> `DEPLOYED` below means verified on the live URL (smoke 34/34 + live API
+> checks on 2026-12-29).
 
 ## Essential MVP — core workflow
 
@@ -123,3 +125,9 @@
 | F-088 | Institutional SSO / identity providers (SAML/OIDC) | 4 | PLANNED |
 | F-089 | Multi-institution tenancy | 4 | PLANNED |
 | F-090 | Scheduled overdue sweep via pg_cron / Vercel cron | 3 | DESIGNED |
+
+| F-060 | Neon Postgres live backend + own auth (scrypt, session cookie, login lockout) + `/api/{auth/login,auth/logout,state,command}` | Platform | DEPLOYED | src/lib/db, src/app/api, db/migrations | DB credentials server-side only; RLS+RPC authority | n/a | `/api/health` backend neon live; `npm run test:sql` 22/22; live login/state/command via smoke 34/34 |
+| F-061 | Live issue reporting + owner triage inbox (anon or signed in, status + note, audit, GitHub Issues link) | All | DEPLOYED | /report, /owner/issues, /api/issues, db/migrations/0010 | Rate-limited; validation in SQL + zod; owner-only RPC | `kind-*`, form labels, testids | vitest 122/122; SQL 09/10 PASS; live v1/v2 API verified (201 submit, 200 list, 422 mismatch) |
+| F-062 | Suggestions & feedback (`kind = suggestion|feedback`, kind-specific categories, public `/feedback`) | All | DEPLOYED | /feedback, report-form.tsx, db/migrations/0011 | Validation per kind in SQL + zod | Kind segmented control + hints | `issues.test.ts` 11/11; SQL `10_feedback_updates.sql` PASS; live suggestion/feedback 201 + owner kind filter 200 |
+| F-063 | Website updates changelog: owner `/owner/updates` (draft/publish, kind, linked report, delete; audited) + public `/updates` | Owner + public | DEPLOYED | /owner/updates, /updates, updates-list.tsx, /api/updates, db/migrations/0011 | Owner RPC checks super_admin; public sees published only | Public list cards, empty/error states | SQL 10 PASS; live draft hidden publicly, publish visible, delete works; local smoke 34/34 |
+| F-064 | Profile photo upload (all roles) + read-only Monitor role + repeat-exit/home-visit intelligence | All | DEPLOYED | /profile pages, db/migrations/0008, 0009 | Own-photo RPC; monitor read-only | — | SQL 08/09 PASS; smoke monitor + profile checks PASS |
