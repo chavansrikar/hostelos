@@ -90,6 +90,25 @@ export async function withServiceTx<T>(fn: (client: PoolClient) => Promise<T>): 
 }
 
 /**
+ * Run `fn` inside a transaction as `service_role` (trusted server-side
+ * integrations only; keys are verified before entering this context).
+ */
+export async function withServiceRoleContext<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  return withServiceDb(async (client) => {
+    await client.query("begin");
+    try {
+      await client.query("select set_config('role', 'service_role', true)");
+      const result = await fn(client);
+      await client.query("commit");
+      return result;
+    } catch (error) {
+      await client.query("rollback").catch(() => {});
+      throw error;
+    }
+  });
+}
+
+/**
  * Run `fn` inside a transaction as `authenticated` with the given profile as
  * the JWT subject. Everything inside is subject to RLS and RPC authz checks.
  */

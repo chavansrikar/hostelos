@@ -121,3 +121,24 @@ the identical rules in `commands.ts` via `policies.ts`.
 - E2E: `tests/e2e/authorization.spec.ts` (student cannot open another
   student's request; warden cannot see unassigned hostel; owner has no
   approve/verify controls).
+
+## 8. Integration API (`/api/v1/integration/*`)
+
+- **Callers:** external institutional systems holding a key from the
+  server-only `INTEGRATION_API_KEYS` env var (`Authorization: Bearer` or
+  `x-api-key`). Keys are compared in constant time by SHA-256 digest; keys
+  shorter than 16 characters are ignored.
+- **What they can read:** student directory (whitelisted columns only), exit
+  requests, aggregate summary, and their own key label in `/health`. There are
+  no write endpoints.
+- **Database enforcement:** handlers authenticate the key, then enter
+  `withServiceRoleContext` (`set local role service_role`) and call
+  `integration_students`, `integration_requests`, `integration_summary`.
+  Those RPCs are `SECURITY DEFINER`, revoked from `public`, `anon` and
+  `authenticated`, and granted only to `service_role` (migration
+  `0012_integration_api.sql`; tests in `db/tests/11_integration_api.sql`).
+- **Rate limit:** 120 requests/minute per key label, in-memory per warm
+  instance; `429 RATE_LIMITED` beyond that.
+- **Error surface:** `401` missing/invalid key, `503 INTEGRATION_DISABLED`
+  when no keys are configured, `503 SERVICE_UNAVAILABLE` off Neon, `422`
+  validation.

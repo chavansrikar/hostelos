@@ -229,3 +229,20 @@ is mapped to `DUPLICATE_ACTIVE_REQUEST`).
 | Demo data | Browser localStorage only | cleared by "Reset demo data" / browser storage clear |
 
 Details and legal responsibilities: `DATA_RETENTION_POLICY.md`.
+
+
+## 8. Integration API RPCs (migration `0012_integration_api.sql`)
+
+Read-only exports for `/api/v1/integration/*`, executable only by
+`service_role` (revoked from `public`, `anon`, `authenticated`). Each is
+`SECURITY DEFINER` with `set search_path = ''`; no direct table grants are
+added for `service_role`.
+
+| RPC | Args | Returns |
+| --- | --- | --- |
+| `integration_students` | `p_query text, p_hostel_id uuid, p_status text, p_limit int=100, p_offset int=0` | `{ items: [...whitelisted student fields], total, limit, offset }`; validates limit 1..500, offset ≥ 0, status `active|inactive`. |
+| `integration_requests` | `p_state text, p_hostel_id uuid, p_from timestamptz, p_to timestamptz, p_limit int=100, p_offset int=0` | `{ items: [...request fields], total, limit, offset }`; validates state enum, date range, pagination. |
+| `integration_summary` | — | `{ generatedAt, institution, students, hostels, requests{total,active,overdue,byState}, issues, updates }` aggregate counts. |
+
+Tests: `db/tests/11_integration_api.sql` (privilege checks, `anon`/
+`authenticated` denial, filters, pagination, validation, summary counts).

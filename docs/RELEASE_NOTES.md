@@ -11,11 +11,12 @@
 - **Website updates / What's new (v2):** owner `/owner/updates` manager (draft/published, kind `fix|improvement|new`, optional linked report, publish/unpublish, edit, delete; audited `site_update.save` / `site_update.delete`) publishing to public `/updates`; new `site_updates` table + RPCs.
 - **Profile photo upload** for all roles (`0009_profile_avatar.sql`); **Monitor (semi-admin) role** read-only across hostels except own profile photo (`0008_monitor_role.sql`); repeat-exit + home-visit intelligence.
 - **Error boundaries:** `src/app/error.tsx` and `src/app/global-error.tsx` with retry + prefilled report link.
-- **API endpoints:** `/api/issues` (GET/POST/PATCH), `/api/updates` (GET public/owner, POST owner, DELETE owner), `/api/auth/login`, `/api/auth/logout`, `/api/state`, `/api/command`, `/api/health`.
-- SQL tests extended to migration `0011` + `10_feedback_updates.sql` (**22/22 PASS**); unit tests **122/122 PASS** (9 files); smoke script extended for `/report`, `/feedback`, `/updates`, `/owner/issues`, `/owner/updates` (**34/34 PASS** local).
+- **Read-only Integration API:** `/api/v1/integration/{health,students,requests,summary}` for ERP/SIS clients. API-key auth from server-only `INTEGRATION_API_KEYS` (`Authorization: Bearer` or `x-api-key`, SHA-256 constant-time compare, min 16 chars, 120 req/min per key label); errors `401 NOT_AUTHENTICATED`, `503 INTEGRATION_DISABLED` / `SERVICE_UNAVAILABLE`, `422 VALIDATION`, `429 RATE_LIMITED`. Backed by service-role-only SECURITY DEFINER RPCs in migration `0012_integration_api.sql` (`integration_students`, `integration_requests`, `integration_summary`) run via `withServiceRoleContext`. `/api/health` reports `integrationApi`.
+- **API endpoints:** `/api/issues` (GET/POST/PATCH), `/api/updates` (GET public/owner, POST owner, DELETE owner), `/api/v1/integration/*` (GET), `/api/auth/login`, `/api/auth/logout`, `/api/state`, `/api/command`, `/api/health`.
+- SQL tests extended to migration `0012` + `10_feedback_updates.sql` + `11_integration_api.sql` (**24/24 PASS**); unit tests **131/131 PASS** (10 files); smoke script extended for `/report`, `/feedback`, `/updates`, `/owner/issues`, `/owner/updates` (**34/34 PASS** local).
 
 ### Known limitations at this release
-- Integration API `/api/v1/integration/*`, Playwright E2E/axe suite, load test and GitHub Actions CI are still pending.
+- Playwright E2E/axe suite, load test and GitHub Actions CI are still pending. Integration API rate limit is per warm server instance (in-memory).
 - Neon latency on remote queries; real email/SMS/push credentials absent (no-op seams).
 - Telugu/Hindi translations are engineering drafts pending native review.
 

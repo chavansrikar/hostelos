@@ -257,3 +257,53 @@ In demo mode (`NEXT_PUBLIC_DATA_BACKEND` unset), the UI does not call
 `localStorage` key `hostelos.issues.v1` and updates in `hostelos.updates.v1`
 (loaded/published via `src/lib/issues/demo-store.ts`), always labelled
 `DEMO DATA`.
+
+## 9. Integration API (`/api/v1/integration/*`, v1)
+
+Read-only exports for ERP/SIS/institutional integrations. Requires the Neon
+backend and at least one configured key in the server-only
+`INTEGRATION_API_KEYS` env var (comma-separated `label=key` or raw keys;
+minimum key length 16 characters; duplicate/weak keys are ignored). API keys
+are never exposed to the browser.
+
+### Authentication
+
+Send either header (constant-time SHA-256 comparison against configured keys):
+
+- `Authorization: Bearer <key>`
+- `x-api-key: <key>`
+
+Errors: `401 NOT_AUTHENTICATED` (missing/invalid key), `503
+INTEGRATION_DISABLED` (no usable keys configured), `503 SERVICE_UNAVAILABLE`
+(non-Neon backend or database not configured), `429 RATE_LIMITED` (120
+requests/minute per key label, `Retry-After: 60`), `422 VALIDATION`,
+`500 INTERNAL`.
+
+All responses are JSON with `Cache-Control: no-store`, `X-Content-Type-Options:
+nosniff`, `X-Integration-Api-Version: 1`; errors use
+`{ "ok": false, "error": { "code, "message" } }`.
+
+Server side, handlers enter `withServiceRoleContext` (`set local role
+service_role`) and call service-role-only SECURITY DEFINER RPCs from
+`db/migrations/0012_integration_api.sql`; `anon` and `authenticated` cannot
+execute them.
+
+### Endpoints
+
+- `GET /api/v1/integration/health` — authenticated readiness probe →
+  `{ ok: true, service: "hostelos", apiVersion: 1, keyLabel, backend: "neon", timestamp }`.
+- `GET /api/v1/integration/students?q=&hostelId=&status=&limit=&offset=` —
+  student directory export. `q` (≤120 chars) matches roll number, full name or
+  email case-insensitively; `hostelId` UUID; `status` `active|inactive`;
+  `limit` 1..500 (default 100); `offset` ≥0 (default 0). →
+  `{ ok: true, data: [{ id, profileId, rollNo, fullName, email, phone, department, departmentCode, academicYear, hostelId, hostelCode, hostelName, roomId, roomNumber, status, joinedAt }], pagination: { total, limit, offset } }`.
+- `GET /api/v1/integration/requests?state=&hostelId=&from=&to=&limit=&offset=` —
+  exit request export. `state` enum (case-insensitive, e.g. `pending`);
+  `hostelId` UUID; `from`/`to` ISO-8601 timestamps filtering on `createdAt`
+  (`from <= to`); pagination as above. →
+  `{ ok: true, data: [{ id, studentId, rollNo, studentName, hostelId, hostelCode, destination, reasonCategory, reasonText, expectedReturnAt, state, version, isEmergency, submittedAt, decidedAt, exitedAt, returnConfirmedAt, returnedAt, overdueFlaggedAt, createdAt, updatedAt }], pagination: { total, limit, offset } }`.
+- `GET /api/v1/integration/summary` — aggregate metrics →
+  `{ ok: true, data: { generatedAt, institution: { name, shortName, timezone }, students: { total, active }, hostels: { total, active }, requests: { total, active, overdue, byState }, issues: { open, triaged, resolved, closed }, updates: { published, draft } } }`.
+
+`GET /api/health` reports `integrationApi: true` when at least one usable key
+is configured.

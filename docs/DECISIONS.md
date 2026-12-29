@@ -282,3 +282,25 @@ date · status. Future models must read this before changing architecture.
   were updated accordingly. Existing 7-arg calls, existing issue data, and
   legacy demo localStorage records (normalized to `kind: "issue"`) remain
   compatible.
+
+### D-024 — Integration API uses API keys + service_role RPCs (read-only)
+- **Date:** 2026-12-29 · **Status:** Accepted
+- **Decision:** Implement `/api/v1/integration/{health,students,requests,summary}`
+  as read-only exports. API keys are configured server-side via comma-separated
+  `INTEGRATION_API_KEYS` (`label=key` or raw, min 16 chars), sent as
+  `Authorization: Bearer` or `x-api-key`, compared in constant time via
+  SHA-256 digests, and rate-limited in-memory at 120/min per key label. Handlers
+  run inside `withServiceRoleContext` (`set local role service_role`) and call
+  three new service-role-only SECURITY DEFINER RPCs in migration
+  `0012_integration_api.sql` (`integration_students`, `integration_requests`,
+  `integration_summary`). No direct table access is granted to `service_role`;
+  all exports use explicit whitelisted fields and bounded pagination (limit
+  1..500).
+- **Reason:** ERP/SIS integration requirement; keeps key material server-only
+  and reuses the RLS/RPC authority model with a separate least-privilege role.
+- **Consequences:** Keys are static env values (rotate by updating
+  `INTEGRATION_API_KEYS` and redeploying); rate limit is per warm server
+  instance, not a distributed quota (documented limitation). When no usable
+  keys are configured the API returns `503 INTEGRATION_DISABLED` and
+  `/api/health` reports `integrationApi: false`. Demo mode returns `503
+  SERVICE_UNAVAILABLE`.

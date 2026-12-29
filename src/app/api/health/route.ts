@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasDatabase, withServiceDb } from "@/lib/db/client";
+import { hasIntegrationKeys } from "@/lib/integration/keys";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -30,7 +31,7 @@ export async function GET() {
       backendReady,
       database: hasDatabase() ? "configured" : "missing",
       demoData: true,
-      integrationApi: Boolean(process.env.INTEGRATION_API_KEYS),
+      integrationApi: hasIntegrationKeys(),
       timestamp: new Date().toISOString(),
     },
     { status: backendReady ? 200 : 503, headers: { "Cache-Control": "no-store" } },

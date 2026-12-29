@@ -4,13 +4,21 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- Integration API `/api/v1/integration/*` + `src/lib/integration/*` + docs + tests.
+- Commit/deploy Integration API; set Vercel `INTEGRATION_API_KEYS`; verify live.
 
 ## Next
 - [ ] Playwright E2E (`tests/e2e`) + axe + responsive matrix + `playwright.config.ts`.
 - [ ] Load test script + `.github/workflows/ci.yml` quality/e2e/sql jobs.
 - [ ] Native review of te/hi translations (KI-002); real notification channel adapters (email/SMS/push seams documented).
 - [ ] Supabase adapter F-056 — superseded by Neon (own auth + Neon Postgres); no Supabase project was ever provisioned. Remove/retire stale Supabase docs.
+
+## Done — Integration API `/api/v1/integration/*` (2026-12-29)
+- [x] Migration `db/migrations/0012_integration_api.sql`: service_role-only SECURITY DEFINER RPCs `integration_students`, `integration_requests`, `integration_summary` (whitelisted fields, validation, pagination 1..500); applied to Neon (`pg_proc` confirmed).
+- [x] SQL test `db/tests/11_integration_api.sql` + `scripts/test-sql.sh` (0012 + test 11) → `npm run test:sql` **24/24 PASS**.
+- [x] `src/lib/db/client.ts` `withServiceRoleContext`; `src/lib/integration/{keys,rate-limit,validation,http}.ts`; routes `src/app/api/v1/integration/{health,students,requests,summary}/route.ts`; `/api/health` uses `hasIntegrationKeys()`.
+- [x] Unit tests `src/lib/integration/__tests__/integration.test.ts` 9/9; full `npx vitest run` **131/131 PASS** (10 files); `npx tsc --noEmit` clean; `npm run lint` clean.
+- [x] Local Neon-backed prod server (`PORT=3100`, test key): health `integrationApi:true`; no auth 401; Bearer health 200; students 200 (`total:130`, first `23CIVIL153`); requests `state=pending` 200; summary 200 (ACE Engineering College, 130 students, 4 hostels, 80 requests, 3 overdue); `limit=0` 422 VALIDATION.
+- [x] Docs synced: API_DOCUMENTATION §9, DATABASE_SCHEMA §8, AUTHORIZATION_MATRIX §8, DECISIONS D-024, FEATURE_REGISTRY F-065, DEPLOYMENT_GUIDE, README, `.env.example`, PROJECT_STATUS, SESSION_HANDOFF, RELEASE_NOTES, KNOWN_ISSUES.
 
 ## Done — v2 production deploy + live verification (2026-12-29)
 - [x] Deployed v2 snapshot to Vercel production → https://hostelos-kappa.vercel.app (commit on `feature/production-intelligence`).
@@ -49,7 +57,8 @@
 ## Blockers
 - Real email/SMS/push credentials absent → documented seams / no-op adapters.
 - `NEON_AUTH_*` env values are placeholders ("provisioning") and unused (own auth).
-- Integration API `/api/v1/integration/*`, Playwright E2E/axe suite, load test, CI workflow still pending.
+- Integration API not yet deployed to Vercel production (code+docs done, key wiring pending).
+- Playwright E2E/axe suite, load test, CI workflow still pending.
 
 ## Files changed (v2)
 - `db/migrations/0011_feedback_updates.sql`, `db/tests/{09_issue_reports,10_feedback_updates}.sql`, `scripts/test-sql.sh`, `scripts/smoke.mjs`

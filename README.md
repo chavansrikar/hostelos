@@ -95,7 +95,8 @@ Highlights:
 - `src/lib/issues/` — issue/suggestion/feedback + website updates types,
   zod schemas and demo localStorage store.
 - `src/app/api/` — `/api/health`, `/api/auth/*`, `/api/state`, `/api/command`,
-  `/api/issues` (report/triage), `/api/updates` (public changelog + owner manager).
+  `/api/issues` (report/triage), `/api/updates` (public changelog + owner manager),
+  `/api/v1/integration/*` (read-only ERP/SIS exports, API-key auth).
 - `db/migrations/` — SQL schema, RPCs, RLS, audit (source of truth for Neon);
   `db/tests/` — SQL assertions. (`supabase/` is legacy pre-Neon.)
 - `src/i18n/` — typed en/te/hi dictionaries.
@@ -125,6 +126,7 @@ Copy `.env.example` to `.env.local` only if you want Supabase mode:
 | `NEXT_PUBLIC_DATA_BACKEND` | `demo` | `demo` (browser localStorage, labelled `DEMO DATA`) or `neon` (live Neon Postgres via server API) |
 | `DATABASE_URL` | — | Neon pooled Postgres connection string (server-only; also accepts Neon's `PG*`/`POSTGRES_*` Vercel vars) |
 | `SESSION_SECRET` / `NEON_AUTH_*` | — | Reserved; own auth uses `hostelos_session` cookie + scrypt password hashes. `NEON_AUTH_*` placeholders are unused |
+| `INTEGRATION_API_KEYS` | — | Server-only API keys for `/api/v1/integration/*` (comma-separated `label=key` or raw, min 16 chars) |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical URL |
 
 Never put a database URL or secrets in `NEXT_PUBLIC_*` or commit `.env*` files.

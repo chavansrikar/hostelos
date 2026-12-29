@@ -1,30 +1,33 @@
 # HOSTELOS — Deployment & Operations Guide
 
 Target topology: **GitHub** (source, CI) → **Vercel** (Next.js hosting, preview
-+ production) → **Supabase** (PostgreSQL, Auth, Storage, Realtime).
++ production) → **Neon Postgres** (database; server-side `pg` Pool + own auth +
+RLS/SECURITY DEFINER RPCs). Demo mode (`NEXT_PUBLIC_DATA_BACKEND` unset) uses
+browser `localStorage` and is always labelled `DEMO DATA`.
 
 ## 1. Prerequisites
 
 - Node.js ≥ 22 (built/verified on Node 26), npm ≥ 10.
 - GitHub repository with Actions enabled.
-- Vercel account/project linked to the repository.
-- Supabase project (for production data mode).
-- Supabase CLI locally (`supabase`), Docker (for local Postgres SQL tests).
+- Vercel account/project linked to the repository (Neon Postgres provisioned
+  via Vercel Marketplace or any Postgres 17 with a `DATABASE_URL`).
+- Docker locally (for the Postgres 17 SQL test runner), or `TEST_DATABASE_URL`
+  pointing at a disposable Postgres database.
 
 ## 2. Environment variables
 
 | Variable | Where | Required | Notes |
 | --- | --- | --- | --- |
-| `NEXT_PUBLIC_DATA_BACKEND` | Vercel (all envs), local `.env.local` | no (default `demo`) | `demo` or `supabase` |
-| `NEXT_PUBLIC_SUPABASE_URL` | Vercel, local | when backend=supabase | Project URL (public) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel, local | when backend=supabase | Anon/publishable key (public; RLS protects data) |
+| `NEXT_PUBLIC_DATA_BACKEND` | Vercel (all envs), local `.env.local` | no (default `demo`) | `demo` or `neon` |
+| `DATABASE_URL` | Vercel (all envs), local `.env.local` | when backend=neon | Neon pooled Postgres URL (server-only; Neon's `POSTGRES_*`/`PG*` vars are also accepted) |
+| `INTEGRATION_API_KEYS` | Vercel (all envs), local `.env.local` | for `/api/v1/integration/*` | Server-only comma-separated `label=key` or raw keys, min 16 chars; unset → integration endpoints return `503 INTEGRATION_DISABLED` |
 | `NEXT_PUBLIC_SITE_URL` | Vercel | recommended | Canonical URL for metadata |
-| `SUPABASE_SERVICE_ROLE_KEY` | GitHub Actions / server scripts only | migrations/admin only | **Never** prefix `NEXT_PUBLIC_`, never expose to browser |
-| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `SUPABASE_DB_PASSWORD` | GitHub Actions secrets (optional) | CI migrations | Server-side only |
+| `SESSION_SECRET`, `NEON_AUTH_*` | — | reserved | Unused: own auth uses scrypt password hashes + `hostelos_session` cookie; `VITE_NEON_AUTH_URL` placeholder is unused |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions secrets | optional CI deploy | Not needed if Vercel Git integration is used |
 
-Copy `.env.example` → `.env.local` for local Supabase mode. `.env*` files are
-git-ignored.
+Copy `.env.example` → `.env.local` and set `NEXT_PUBLIC_DATA_BACKEND=neon` +
+`DATABASE_URL` for local Neon mode. `.env*` files are git-ignored. Never place
+database URLs or API keys in `NEXT_PUBLIC_*` variables.
 
 ## 3. Local development
 
@@ -80,32 +83,39 @@ Rules:
    staging project or use `supabase/tests` locally); set `NEXT_PUBLIC_DATA_BACKEND=supabase`
    in Vercel production environment.
 
-## 5b. Current live deployment (2026-12-28)
+## 5b. Current live deployment (2026-12-29)
 
 - **Production URL:** https://hostelos-kappa.vercel.app
 - **Vercel project:** `chavansrikars-projects/hostelos`
   (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`, org `team_hUs9RAFo9j62iARCEDZUAr5V`),
   linked to GitHub `chavansrikar/hostelos`.
-- **Mode:** demo backend (no env vars set) — clearly labelled `DEMO DATA`;
-  see D-021 and KI-010.
-- **Deploy command used:** `npx vercel@latest deploy --prod --yes` from the
-  repo root after `npm run lint && npm run typecheck && npm test && npm run build`.
-- **Verification:** `GET /api/health` → 200 `status: ok, backend: demo,
-  backendReady: true`; `node scripts/smoke.mjs https://hostelos-kappa.vercel.app`
-  → 30/30 checks pass (all role pages + submit → approve → verify exit →
-  confirm return → verify return → history).
-- **Switching to Supabase later:** implement F-056 adapter, set
-  `NEXT_PUBLIC_DATA_BACKEND=supabase`, `NEXT_PUBLIC_SUPABASE_URL`,
-  `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel (Production + Preview), redeploy,
-  and re-run the SQL tests against the hosted project first.
+- **Mode:** live Neon backend (`NEXT_PUBLIC_DATA_BACKEND=neon` in Production,
+  Preview and Development) with migrations `db/migrations/0001..0012` applied
+  to Neon. Demo mode remains the default when the variable is unset.
+- **Deploy command used:** snapshot copy excluding `node_modules`, `.next`,
+  `.git`, `.env*` → `vercel --prod --yes`, after `npm run lint && npm run
+  typecheck && npm test && npm run build` and `npm run test:sql`.
+- **Verification:** `GET /api/health` → 200 `status: ok, backend: neon,
+  backendReady: true, integrationApi: true`; `node scripts/smoke.mjs
+  https://hostelos-kappa.vercel.app` → 34/34 checks pass; authenticated
+  `/api/v1/integration/*` endpoints return 200 while unauthenticated calls
+  return 401.
+- **Integration API keys:** generate with `openssl rand -hex 24` and add
+  `INTEGRATION_API_KEYS=<label>=<key>` (comma-separate multiple keys) in Vercel
+  for Production, Preview and Development (`vercel env add INTEGRATION_API_KEYS
+  production`, etc.), then redeploy. Rotate by replacing the env value and
+  redeploying. Keys are never logged or exposed to the browser.
+- **Database migrations:** `DATABASE_URL=... npm run db:migrate` applies new
+  `db/migrations/*.sql` idempotently and records them in
+  `public.schema_migrations`.
 
 ## 6. Vercel deployment
 
 1. Import the GitHub repo into Vercel (framework preset: Next.js, Node 22+).
 2. Production branch: `main`. Preview deployments for `develop` and feature
    PRs are automatic.
-3. Set environment variables per environment (Preview uses demo backend or a
-   staging Supabase project; Production uses production Supabase).
+3. Set environment variables per environment (Production/Preview/Development:
+   `NEXT_PUBLIC_DATA_BACKEND=neon`, Neon `DATABASE_URL`, `INTEGRATION_API_KEYS`).
 4. Build command `npm run build`; install `npm ci`; output auto.
 5. CLI alternative: `vercel link`, `vercel --prod` (with Vercel token env in
    CI). CI workflow `.github/workflows/ci.yml` runs gates; Vercel's Git
@@ -157,7 +167,7 @@ passing checks (admins may bypass for emergency hotfixes; document in PR).
 
 - [ ] Institution privacy notice, consent and retention approved; translations
       professionally reviewed.
-- [ ] Demo mode disabled in production env (`NEXT_PUBLIC_DATA_BACKEND=supabase`).
+- [ ] Demo mode disabled in production env (`NEXT_PUBLIC_DATA_BACKEND=neon` + `DATABASE_URL`).
 - [ ] No demo accounts/data in production database.
 - [ ] RLS + SQL tests pass on Postgres 17 and staging.
 - [ ] E2E, a11y, responsive matrix pass on the production build.
