@@ -18,6 +18,9 @@ export function NotificationBell({ className }: { className?: string }) {
   const viewAll =
     profile.role === "student" ? "/student/notifications" : profile.role === "warden" ? "/warden/notifications" : null;
   const now = new Date();
+  // Match the visible badge text (e.g. "9+") in the accessible name so
+  // WCAG 2.5.3 Label in Name is satisfied.
+  const unreadBadge = unread > 9 ? "9+" : String(unread);
 
   return (
     <DropdownMenu.Root>
@@ -25,19 +28,23 @@ export function NotificationBell({ className }: { className?: string }) {
         <button
           type="button"
           data-testid="notification-bell"
-          aria-label={`${t("common.notifications")}${unread ? ` (${unread})` : ""}`}
           className={cn(
             "focus-ring relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-foreground shadow-sm transition-colors hover:bg-surface-2",
             className,
           )}
         >
           <Bell className="size-[18px]" aria-hidden="true" />
+          <span className="sr-only">
+            {t("common.notifications")}
+            {unread ? ` (${unreadBadge})` : ""}
+          </span>
           {unread > 0 ? (
             <span
               data-testid="unread-count"
+              aria-hidden="true"
               className="tabular absolute -right-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-5 text-white"
             >
-              {unread > 9 ? "9+" : unread}
+              {unreadBadge}
             </span>
           ) : null}
         </button>

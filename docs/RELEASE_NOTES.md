@@ -1,5 +1,30 @@
 # HOSTELOS — Release Notes
 
+## 0.2.1 — 2026-12-29 (E2E/axe test suite, CI, load test, accessibility & responsive hardening)
+
+**Live:** https://hostelos-kappa.vercel.app (Vercel production; Neon backend; `INTEGRATION_API_KEYS` active).
+
+### Added
+- **Playwright E2E suite (`tests/e2e/`, `playwright.config.ts`)** — 21 tests in demo mode on `127.0.0.1:3101` (no DB writes): public feedback/suggestions intake (3), owner website updates draft→publish→edit→delete with linked report (2), owner triage kind filters + dialog persistence (1), route guards for anonymous/student/monitor/owner (4), responsive overflow matrix at 360/390/820/1280px (5), axe WCAG 2.1 A/AA gate with zero serious/critical violations on public and owner pages (6). Config falls back to a cached Chromium executable; `E2E_BASE_URL` targets an existing server.
+- **GitHub Actions CI (`.github/workflows/ci.yml`)** — `quality` (Node 22, npm ci, lint, typecheck, vitest, Neon-mode build without DB env), `sql` (postgres:17-alpine service, `TEST_DATABASE_URL`, all migrations `0001..0012` + SQL tests 24/24), `e2e` (Playwright Chromium install, 1 worker, 1 retry, artifact upload on failure).
+- **Load test CLI (`scripts/load-test.mjs`, `npm run test:load`)** — dependency-free concurrent HTTP load test with p50/p95/p99 latency, status histogram, error rate and configurable thresholds (`LOAD_PATH`, `LOAD_CONCURRENCY`, `LOAD_DURATION_SECONDS`, `LOAD_API_KEY`).
+
+### Fixed
+- Public report/feedback/updates headers now wrap at 360px (no horizontal overflow).
+- Owner overview insight cards use `min-w-0` so wide comparison tables scroll inside the card instead of overflowing at 390px.
+- Notification bell and user menu accessible names now include visible text (WCAG 2.5.3 label-in-name) — bell uses an `sr-only` unread label with the visible badge `aria-hidden`; user menu exposes name via `sr-only` text; axe 6/6.
+- Owner issue triage dialog closes after a successful save.
+
+### Verification
+- `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **131/131** · `npm run test:sql` **24/24** · Neon-mode production build without DB env **PASS** · `npx playwright test` **21/21** · `npm run test:load` **PASS** (local `/api/health`, concurrency 5, 2s, 33 requests, 0 errors, p95 498ms) · live deployment + smoke + integration API checks after redeploy.
+
+### Known limitations at this release
+- Integration API rate limit is in-memory per warm server instance; API keys rotate via env + redeploy.
+- Playwright E2E runs in demo mode (localStorage); Neon/RPC paths are covered by SQL tests, live smoke and live integration API checks.
+- Telugu/Hindi translations are engineering drafts pending native review; real email/SMS/push credentials absent.
+
+---
+
 ## 0.2.0 — 2026-12-29 (Neon live backend, issue reporting, feedback & website updates)
 
 **Live:** https://hostelos-kappa.vercel.app (Vercel production; `NEXT_PUBLIC_DATA_BACKEND=neon`).

@@ -27,7 +27,6 @@ export function UserMenu({ className, compact = false }: { className?: string; c
           <button
             type="button"
             data-testid="user-menu"
-            aria-label={`${profile.fullName} — ${roleLabel}`}
             className={cn(
               "focus-ring inline-flex h-10 items-center gap-2 rounded-full border border-border bg-surface pl-1 pr-1.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-surface-2",
               !compact && "sm:pr-3",
@@ -35,7 +34,10 @@ export function UserMenu({ className, compact = false }: { className?: string; c
             )}
           >
             <Avatar name={profile.fullName} src={profile.avatarUrl} size="sm" className="size-8" />
-            {compact ? null : <span className="hidden max-w-32 truncate sm:inline">{profile.fullName}</span>}
+            {compact ? null : (
+              <span className="sr-only max-w-32 truncate sm:not-sr-only sm:inline">{profile.fullName}</span>
+            )}
+            <span className="sr-only">— {roleLabel}</span>
             <ChevronDown className={cn("size-3.5 text-muted-foreground", compact && "hidden")} aria-hidden="true" />
           </button>
         </DropdownMenu.Trigger>

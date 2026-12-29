@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:load": "node scripts/load-test.mjs",
     "test:sql": "bash scripts/test-sql.sh",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:sql",
     "db:migrate": "bash scripts/db-migrate.sh",

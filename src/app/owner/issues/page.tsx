@@ -207,6 +207,7 @@ export default function OwnerIssuesPage() {
       setIssues((prev) => (prev ? prev.map((issue) => (issue.id === saved.id ? saved : issue)) : prev));
       setStatusDraft(saved.status);
       setNoteDraft(saved.resolutionNote ?? "");
+      setSelectedId(null);
       toast(t("issues.saved"), "success");
     } catch {
       setSaveError(t("issues.updateError"));

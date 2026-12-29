@@ -304,3 +304,30 @@ date · status. Future models must read this before changing architecture.
   keys are configured the API returns `503 INTEGRATION_DISABLED` and
   `/api/health` reports `integrationApi: false`. Demo mode returns `503
   SERVICE_UNAVAILABLE`.
+
+### D-025 — Hermetic demo-mode Playwright E2E + axe gate, CI, dependency-free load test
+- **Date:** 2026-12-29 · **Status:** Accepted
+- **Decision:** Playwright E2E (`tests/e2e/`, `playwright.config.ts`) runs
+  against a demo-mode Next dev server on `127.0.0.1:3101` (localStorage
+  backend, no database, one browser context per test) unless `E2E_BASE_URL`
+  targets an existing server. Suites cover public feedback/suggestions,
+  owner website updates (draft → publish → edit → delete + linked report),
+  owner triage (kind filters, triage dialog, persistence), route guards,
+  responsive overflow at 360/390/820/1280px, and axe WCAG 2.1 A/AA
+  (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) failing the build on any
+  `serious` or `critical` violation across public + owner pages. The config
+  discovers a cached `chromium-*` executable automatically (local runs) while
+  CI installs Playwright Chromium. `.github/workflows/ci.yml` adds `quality`
+  (lint, typecheck, unit, Neon-mode build without DB env), `sql`
+  (postgres:17-alpine service + `TEST_DATABASE_URL`) and `e2e` jobs.
+  `scripts/load-test.mjs` (`npm run test:load`) is a dependency-free HTTP
+  load test with latency percentiles and p95/error-rate thresholds.
+- **Reason:** Live Neon data must not be mutated by UI tests; hermetic demo
+  E2E catches a11y, responsive and workflow regressions in CI without
+  credentials, while `scripts/smoke.mjs` + integration API checks cover the
+  live deployment.
+- **Consequences:** E2E does not exercise Neon/RPCs (SQL tests + live smoke do).
+  The axe gate blocks serious/critical violations only; moderate/minor issues
+  remain advisory. In CI the demo dev server compiles pages on first hit, so
+  the `e2e` job takes a few minutes; 1 worker + 1 retry are used. GitHub
+  Actions must run the workflow once to confirm runner-specific timings.

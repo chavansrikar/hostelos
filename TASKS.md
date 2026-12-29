@@ -4,28 +4,38 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- Commit/deploy Integration API; set Vercel `INTEGRATION_API_KEYS`; verify live.
+- Commit + push 0.2.1 hardening (E2E/axe/CI/load test + UI fixes), redeploy Vercel production, verify live, and confirm first GitHub Actions run.
 
 ## Next
-- [ ] Playwright E2E (`tests/e2e`) + axe + responsive matrix + `playwright.config.ts`.
-- [ ] Load test script + `.github/workflows/ci.yml` quality/e2e/sql jobs.
-- [ ] Native review of te/hi translations (KI-002); real notification channel adapters (email/SMS/push seams documented).
-- [ ] Supabase adapter F-056 — superseded by Neon (own auth + Neon Postgres); no Supabase project was ever provisioned. Remove/retire stale Supabase docs.
+- [ ] Confirm GitHub Actions run is green (`gh run list` / `gh run watch`); fix CI-only issues if any.
+- [ ] Notification channel adapters (email/SMS/push seams documented, no credentials).
+- [ ] Native review of te/hi translations (KI-002).
+- [ ] Replace showcase seed/demo accounts with real institution onboarding tooling; retire remaining stale Supabase wording in older design docs (KI-001).
+
+## Done — 0.2.1 hardening: E2E + axe + CI + load test + a11y/responsive (2026-12-29)
+- [x] Playwright config `playwright.config.ts`: demo-mode Next dev server `127.0.0.1:3101` (no DB), cached Chromium executable fallback, `E2E_BASE_URL` override, CI 1 worker/1 retry.
+- [x] E2E suite `tests/e2e/`: `helpers.ts`, `public-feedback.spec.ts` (3), `owner-updates.spec.ts` (2), `owner-issues.spec.ts` (1), `authz.spec.ts` (4), `responsive.spec.ts` (5), `accessibility.spec.ts` (axe WCAG 2.1 A/AA, 6) → `npx playwright test` **21/21 PASS** (log `/tmp/opencode/e2e-final.log`).
+- [x] UI/a11y/responsive fixes: header `flex-wrap` in `report-form.tsx` + `updates-list.tsx`; `min-w-0` owner insight cards in `src/app/owner/page.tsx`; `notification-bell.tsx` accessible name via `sr-only` unread label (badge `aria-hidden`, label-in-name); `user-menu.tsx` `sr-only` name/role; `owner/issues/page.tsx` closes triage dialog after save.
+- [x] `.github/workflows/ci.yml`: `quality` (npm ci, lint, typecheck, vitest, Neon-mode build without DB env), `sql` (postgres:17-alpine service + `TEST_DATABASE_URL` + client), `e2e` (Playwright Chromium install + test + artifact upload on failure).
+- [x] `scripts/load-test.mjs` + `"test:load"` npm script; `LOAD_DURATION_SECONDS=2 LOAD_CONCURRENCY=5 node scripts/load-test.mjs http://localhost:3100` PASS (cold p95 2251.7ms; warm 33 req, 0 errors, p50 295.8ms, p95 498.4ms).
+- [x] Docs sync: `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `docs/KNOWN_ISSUES.md` (KI-011), `docs/FEATURE_REGISTRY.md` (F-055/F-056 DEPRECATED, F-057/F-058/F-059/F-066/F-067, F-065 DEPLOYED), `docs/DECISIONS.md` D-025, `docs/RELEASE_NOTES.md` 0.2.1, `docs/DEPLOYMENT_GUIDE.md` (Neon/CI/E2E/load), `README.md`.
+- [x] Final local gates: `npm run lint` clean (0 warnings), `npx tsc --noEmit` clean, `npx vitest run` **131/131**, `npm run test:sql` **24/24**, Neon-mode build with `.env.local` hidden and no DB env **PASS**, `npx playwright test` **21/21**.
 
 ## Done — Integration API `/api/v1/integration/*` (2026-12-29)
-- [x] Migration `db/migrations/0012_integration_api.sql`: service_role-only SECURITY DEFINER RPCs `integration_students`, `integration_requests`, `integration_summary` (whitelisted fields, validation, pagination 1..500); applied to Neon (`pg_proc` confirmed).
-- [x] SQL test `db/tests/11_integration_api.sql` + `scripts/test-sql.sh` (0012 + test 11) → `npm run test:sql` **24/24 PASS**.
+- [x] Migration `db/migrations/0012_integration_api.sql`: service_role-only SECURITY DEFINER RPCs `integration_students`, `integration_requests`, `integration_summary` (whitelisted fields, validation, pagination 1..500); applied to Neon.
+- [x] SQL test `db/tests/11_integration_api.sql` + `scripts/test-sql.sh` → `npm run test:sql` **24/24 PASS**.
 - [x] `src/lib/db/client.ts` `withServiceRoleContext`; `src/lib/integration/{keys,rate-limit,validation,http}.ts`; routes `src/app/api/v1/integration/{health,students,requests,summary}/route.ts`; `/api/health` uses `hasIntegrationKeys()`.
-- [x] Unit tests `src/lib/integration/__tests__/integration.test.ts` 9/9; full `npx vitest run` **131/131 PASS** (10 files); `npx tsc --noEmit` clean; `npm run lint` clean.
-- [x] Local Neon-backed prod server (`PORT=3100`, test key): health `integrationApi:true`; no auth 401; Bearer health 200; students 200 (`total:130`, first `23CIVIL153`); requests `state=pending` 200; summary 200 (ACE Engineering College, 130 students, 4 hostels, 80 requests, 3 overdue); `limit=0` 422 VALIDATION.
+- [x] Unit tests `src/lib/integration/__tests__/integration.test.ts` 9/9; full `npx vitest run` **131/131 PASS** (10 files).
+- [x] Committed `b0ec5b8`, pushed to `feature/production-intelligence`; `INTEGRATION_API_KEYS` (`ace=<key>`) set in Vercel production/preview/development (key file `/tmp/opencode/integration-key.txt`, chmod 600, never printed).
+- [x] Deployed production (`hostelos-3jgol92ja-...` ready) and verified live 2026-12-29: `/api/health` `backend:"neon" backendReady:true integrationApi:true`; no auth 401 `NOT_AUTHENTICATED`; Bearer health 200 `keyLabel:"ace" apiVersion:1`; `x-api-key` students?limit=2 200 `total:130` first `23CIVIL153`; requests?state=pending 200 `total:6`; summary 200 (ACE, 130 students, 4 hostels, 80 requests, 3 overdue); limit=0 422 `VALIDATION`; wrong key 401.
 - [x] Docs synced: API_DOCUMENTATION §9, DATABASE_SCHEMA §8, AUTHORIZATION_MATRIX §8, DECISIONS D-024, FEATURE_REGISTRY F-065, DEPLOYMENT_GUIDE, README, `.env.example`, PROJECT_STATUS, SESSION_HANDOFF, RELEASE_NOTES, KNOWN_ISSUES.
 
 ## Done — v2 production deploy + live verification (2026-12-29)
-- [x] Deployed v2 snapshot to Vercel production → https://hostelos-kappa.vercel.app (commit on `feature/production-intelligence`).
+- [x] Deployed v2 snapshot to Vercel production → https://hostelos-kappa.vercel.app (commit `70c8a1b` on `feature/production-intelligence`).
 - [x] Live `/api/health` → `backend:"neon"`, `backendReady:true`, version 0.2.0; live `/report` `/feedback` `/updates` `/owner/issues` `/owner/updates` all 200.
-- [x] Live v2 API E2E on Neon: anon suggestion 201 (`HOS-DA5C8E7C`), anon feedback 201 (`HOS-76ADBC31`), owner `GET /api/issues?kind=feedback` 200 only feedback, owner draft update 201 with linked report + `publishedAt:null`, public `/api/updates` count 0 (draft hidden), owner publish 200 with `publishedAt`, public list includes published update, owner DELETE 200; temp issue + update rows cleaned from Neon.
+- [x] Live v2 API E2E on Neon: anon suggestion 201 (`HOS-DA5C8E7C`), anon feedback 201 (`HOS-76ADBC31`), owner `GET /api/issues?kind=feedback` 200 only feedback, owner draft update 201 with linked report + `publishedAt:null`, public `/api/updates` count 0 (draft hidden), owner publish 200 with `publishedAt`, public list includes published update, owner DELETE 200; temp rows cleaned from Neon.
 - [x] Live smoke `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` → **34/34 PASS** (backend ready, all public v2 pages, owner pages incl. `/owner/issues` + `/owner/updates`, monitor, full request lifecycle, no page/console errors).
-- [x] Final local gates: `npm run lint` clean, `npx tsc --noEmit` clean, `npx vitest run` 122/122 PASS; `npm run test:sql` 22/22 PASS.
+- [x] Final local gates: `npm run lint` clean, `npx tsc --noEmit` clean, `npx vitest run` **122/122 PASS**; `npm run test:sql` 22/22 PASS.
 
 ## Done — Neon live backend + issue triage + v1 production deploy (2026-12-28/29)
 - [x] Neon Postgres wired as live backend: pg Pool (`src/lib/db/client.ts`), own scrypt auth + `hostelos_session` cookie, `/api/auth/login|logout`, `/api/state`, `/api/command`; RLS + SECURITY DEFINER RPCs (`db/migrations/0001..0010`).
@@ -44,7 +54,7 @@
 - [x] Error boundaries `src/app/error.tsx` + `src/app/global-error.tsx` with prefilled report link.
 - [x] `npx tsc --noEmit` clean, `npm run lint` clean, `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` PASS.
 - [x] Local prod server (`NEXT_PUBLIC_DATA_BACKEND=neon PORT=3100`) API verification: anon suggestion 201, mismatched category 422 VALIDATION, signed-in feedback 201 with reporter profile, owner kind-filtered list 200, anon update save 401, owner draft/publish 201/200 with `publishedAt` + linked `issueReference`, public list hides drafts/shows published, student owner-scope 403, owner delete 200; temp rows cleaned from Neon.
-- [x] Local smoke `node scripts/smoke.mjs http://localhost:3100` → **34/34 PASS** (includes `/report`, `/feedback`, `/updates`, `/owner/issues`, `/owner/updates`).
+- [x] Local smoke `node scripts/smoke.mjs http://localhost:3100` → **34/34 PASS**.
 - [x] Docs synced (PROJECT_STATUS, SESSION_HANDOFF, RELEASE_NOTES, KNOWN_ISSUES, DECISIONS D-022/D-023, FEATURE_REGISTRY, API_DOCUMENTATION, README).
 
 ## Done — earlier phases (history)
@@ -57,8 +67,13 @@
 ## Blockers
 - Real email/SMS/push credentials absent → documented seams / no-op adapters.
 - `NEON_AUTH_*` env values are placeholders ("provisioning") and unused (own auth).
-- Integration API not yet deployed to Vercel production (code+docs done, key wiring pending).
-- Playwright E2E/axe suite, load test, CI workflow still pending.
+- GitHub Actions workflow not yet confirmed by a run on GitHub (first push pending/underway).
+
+## Files changed (0.2.1 hardening)
+- `playwright.config.ts`, `tests/e2e/{helpers,public-feedback.spec,owner-updates.spec,owner-issues.spec,authz.spec,responsive.spec,accessibility.spec}.ts`
+- `.github/workflows/ci.yml`, `scripts/load-test.mjs`, `package.json`, `README.md`
+- `src/components/shared/{notification-bell,report-form,updates-list,user-menu}.tsx`, `src/app/owner/{page.tsx,issues/page.tsx}`
+- `docs/{PROJECT_STATUS,SESSION_HANDOFF,KNOWN_ISSUES,FEATURE_REGISTRY,DECISIONS,RELEASE_NOTES,DEPLOYMENT_GUIDE}.md`, `TASKS.md`, `AGENTS.md` (Next.js auto-generated agent rules block)
 
 ## Files changed (v2)
 - `db/migrations/0011_feedback_updates.sql`, `db/tests/{09_issue_reports,10_feedback_updates}.sql`, `scripts/test-sql.sh`, `scripts/smoke.mjs`

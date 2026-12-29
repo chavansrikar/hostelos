@@ -5,10 +5,12 @@
 > demo mode is live institutional information.
 
 **Live deployment:** **https://hostelos-kappa.vercel.app** — running the
-demo data backend (each browser keeps its own state; every screen shows the
-`DEMO DATA` pill). Use the demo accounts listed on `/login` to explore all
-three roles in the same browser. Production-mode multi-user persistence via
-Supabase is the next planned step (see `docs/KNOWN_ISSUES.md` KI-010).
+**Neon Postgres live backend** (`NEXT_PUBLIC_DATA_BACKEND=neon`, own auth,
+RLS + SECURITY DEFINER RPCs). Issue/suggestion/feedback reporting, owner
+triage, the website updates changelog, and the read-only integration API are
+live. Demo mode (`NEXT_PUBLIC_DATA_BACKEND` unset) keeps state per browser in
+`localStorage` and is always labelled `DEMO DATA`; use the demo accounts on
+`/login` to explore any role.
 
 HOSTELOS gives a college three purpose-built experiences on one secure
 platform:
@@ -39,8 +41,9 @@ npm run typecheck    # tsc --noEmit
 npm run lint         # eslint
 npm test             # vitest unit tests
 npm run build        # production build
-npm run test:e2e     # Playwright end-to-end (builds + starts app on :3100)
-npm run test:sql     # Postgres 17 (Docker) migrations + RLS/RPC tests
+npm run test:e2e     # Playwright E2E + axe + responsive (demo mode, starts :3101)
+npm run test:load    # HTTP load test (set LOAD_PATH, LOAD_CONCURRENCY, ...)
+npm run test:sql     # Postgres 17 (Docker or TEST_DATABASE_URL) migrations + RLS/RPC tests
 npm run verify       # lint + typecheck + unit + build + sql
 node scripts/smoke.mjs http://localhost:3100                  # browser smoke, local
 node scripts/smoke.mjs https://hostelos-kappa.vercel.app     # browser smoke, live
@@ -81,8 +84,12 @@ Highlights:
   (`/updates`) managed by the owner at `/owner/updates`.
 - i18n: English, Telugu, Hindi (engineering translations — institutional
   review pending before production).
-- Supabase backend artefacts: schema, RPCs, RLS, append-only triggers, SQL test
-  suite (`supabase/`), adapter (`src/lib/supabase/`), docs.
+- Neon Postgres backend: `db/migrations/0001..0012` (schema, RPCs, RLS,
+  append-only audit, issues/feedback, site updates, integration API) with SQL
+  tests (`db/tests/`) and own scrypt auth + `hostelos_session` cookie.
+- Read-only Integration API (`/api/v1/integration/*`) for ERP/SIS clients.
+- Automated verification: vitest unit tests (131), SQL tests (24/24), Playwright
+  E2E + axe + responsive matrix (21), HTTP load test, live smoke (34/34).
 
 ## Architecture at a glance
 
@@ -98,7 +105,9 @@ Highlights:
   `/api/issues` (report/triage), `/api/updates` (public changelog + owner manager),
   `/api/v1/integration/*` (read-only ERP/SIS exports, API-key auth).
 - `db/migrations/` — SQL schema, RPCs, RLS, audit (source of truth for Neon);
-  `db/tests/` — SQL assertions. (`supabase/` is legacy pre-Neon.)
+  `db/tests/` — SQL assertions.
+- `tests/e2e/` — Playwright end-to-end, accessibility (axe) and responsive
+  suite; `.github/workflows/ci.yml` — quality, SQL and E2E CI jobs.
 - `src/i18n/` — typed en/te/hi dictionaries.
 - Detailed docs: `docs/SYSTEM_ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md`,
   `docs/API_DOCUMENTATION.md`, `docs/AUTHORIZATION_MATRIX.md`,
@@ -119,7 +128,7 @@ Contributor/AI-agent contract: **`AGENTS.md`**.
 
 ## Environment variables
 
-Copy `.env.example` to `.env.local` only if you want Supabase mode:
+Copy `.env.example` to `.env.local` for Neon mode (demo mode needs no env):
 
 | Variable | Default | Purpose |
 | --- | --- | --- |

@@ -206,7 +206,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
   return (
     <div className="min-h-dvh bg-background" data-testid="report-page">
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-2 px-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <Link href="/" className="focus-ring rounded-xl" aria-label="HOSTELOS">
             <Logo />
           </Link>

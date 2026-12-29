@@ -2,8 +2,8 @@
 
 > Status is updated at the end of every working session. Evidence lives in
 > `FEATURE_REGISTRY.md` and `SESSION_HANDOFF.md`. Last update: 2026-12-29
-> (v2 live feedback/suggestions + website updates; read-only Integration API;
-> Neon live backend).
+> (0.2.1 hardening: E2E + axe + responsive suite, CI workflow, load test,
+> accessibility/responsive fixes; Integration API live on Neon backend).
 
 ## Current phase
 
@@ -11,8 +11,11 @@
 Warden Easy + Advanced, Student, and read-only Monitor experiences are complete.
 Live issue reporting, suggestions & feedback, owner triage inbox, a public
 website updates changelog, and the read-only integration API are implemented
-end-to-end with RLS + SECURITY DEFINER RPCs. Remaining backlog: Playwright
-E2E/axe/CI, notification channel adapters.
+end-to-end with RLS + SECURITY DEFINER RPCs. Automated verification now spans
+unit tests (131), SQL/RLS tests (24/24), Playwright E2E + axe + responsive
+(21/21), a dependency-free load test, live smoke (34/34) and a GitHub Actions
+workflow. Remaining backlog: notification channel adapters, native translation
+review, real institution onboarding/seed replacement, first CI run observation.
 
 ## Live deployment
 
@@ -22,45 +25,48 @@ E2E/axe/CI, notification channel adapters.
 - **Health:** `GET /api/health` → `200` `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":true,...}`.
 - **Public live pages:** `/report` (unified issue/suggestion/feedback form), `/feedback` (suggestions & feedback), `/updates` (Website updates / What's new), plus role consoles.
 - **Owner inbox:** `/owner/issues` (status + kind filters, triage note, audit); **owner updates manager:** `/owner/updates` (draft/published, kind, linked report, delete) — published entries appear on `/updates`.
-- **Integration API:** `/api/v1/integration/{health,students,requests,summary}` — API-key auth (`INTEGRATION_API_KEYS`, Bearer or `x-api-key`), read-only, service-role-only RPCs (`0012_integration_api.sql`).
+- **Integration API:** `/api/v1/integration/{health,students,requests,summary}` — API-key auth (`INTEGRATION_API_KEYS`, Bearer or `x-api-key`), read-only, service-role-only RPCs (`0012_integration_api.sql`); live and verified 2026-12-29.
 
 ## Snapshot
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Phase 0 blueprint (docs/, AGENTS.md) | Complete (Neon-era docs sync in progress) | 23 docs + AGENTS.md committed |
-| App scaffold (Next.js 16, React 19, TS strict, Tailwind v4) | Complete | `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` PASS |
+| Phase 0 blueprint (docs/, AGENTS.md) | Complete (Neon-era docs sync ongoing) | 23 docs + AGENTS.md committed |
+| App scaffold (Next.js 16, React 19, TS strict, Tailwind v4) | Complete | Neon-mode `npm run build` PASS without DB env (CI-equivalent) |
 | Domain layer + unit tests | Complete | `npx vitest run` **131/131 PASS** (10 files) |
 | Demo seed + command layer + store + queries | Complete | `src/lib/data/*` |
 | Neon Postgres backend + own auth | Live | `db/migrations/0001..0012` applied to Neon; own scrypt auth + `hostelos_session` cookie; pg Pool `src/lib/db/client.ts` |
-| RLS + SECURITY DEFINER RPCs + SQL tests | Complete | `npm run test:sql` **24/24 PASS** (Docker Postgres 17; 0011+0012 applied to Neon) |
+| RLS + SECURITY DEFINER RPCs + SQL tests | Complete | `npm run test:sql` **24/24 PASS** (Docker Postgres 17; also CI Postgres 17 config) |
 | Warden Easy Mode / Advanced Mode | Complete | 6 easy + 5 advanced routes + detail |
 | Student mobile app | Complete | 8 routes + lifecycle |
 | Owner console | Complete | 11 routes + 2 detail routes incl. `/owner/issues`, `/owner/updates` |
-| Issue reporting (anon + signed in) | Complete (v1 live) | `/report` → `POST /api/issues` → `submit_issue_report`; `/owner/issues` triage |
-| Suggestions & feedback | Complete (v2 live) | kind-aware form + `/feedback`; `issue_reports.kind`, categories per kind; owner kind filter |
-| Website updates changelog | Complete (v2 live) | `site_updates` + `/owner/updates` + public `/updates`; audit `site_update.save|delete` |
+| Issue reporting (anon + signed in) | Complete (live) | `/report` → `POST /api/issues` → `submit_issue_report`; `/owner/issues` triage |
+| Suggestions & feedback | Complete (live) | kind-aware form + `/feedback`; `issue_reports.kind`, categories per kind; owner kind filter |
+| Website updates changelog | Complete (live) | `site_updates` + `/owner/updates` + public `/updates`; audit `site_update.save|delete` |
 | Profile photos (all roles) + monitor role + repeat-exit intelligence | Complete | `0009_profile_avatar.sql`, `0008_monitor_role.sql`, `0007_correction_keys.sql` |
-| Integration API `/api/v1/integration/*` | Complete (v1; docs + key config pending deploy) | `src/lib/integration/*` + routes + `0012_integration_api.sql`; vitest 9/9; SQL 11 PASS; local Neon E2E health/students/requests/summary 200, no auth 401, bad limit 422 |
-| Playwright E2E + axe + responsive (`tests/e2e`) | Pending | `scripts/smoke.mjs` covers pages + lifecycle + public v2 pages |
-| CI workflow (`.github/workflows/ci.yml`) | Pending | — |
+| Integration API `/api/v1/integration/*` | **Live** | `src/lib/integration/*` + routes + `0012_integration_api.sql`; vitest 9/9; SQL 11 PASS; live 2026-12-29: health 200, students 200 (`total:130`), requests 200, summary 200 (130 students / 4 hostels / 80 requests / 3 overdue), no auth 401, `limit=0` 422, wrong key 401 |
+| Playwright E2E + axe + responsive (`tests/e2e`) | Complete | `npx playwright test` **21/21 PASS** (axe 6/6, responsive 5/5, public feedback 3/3, owner updates 2/2, owner issues 1/1, authz 4/4); demo-mode server `127.0.0.1:3101` |
+| Load test (`scripts/load-test.mjs`) | Complete | `npm run test:load` local PASS: `GET /api/health` (Neon server), concurrency 5, 2s, 33 requests, 0 errors, p50 296ms, p95 498ms |
+| CI workflow (`.github/workflows/ci.yml`) | Implemented (first GitHub run pending) | `quality`, `sql`, `e2e` jobs; local equivalents all pass |
 | Vercel production deployment | **Live (Neon backend)** | https://hostelos-kappa.vercel.app |
 
-## Checks run (2026-12-29)
+## Checks run (2026-12-29, final session gates)
 
 - `npm run lint` — PASS (0 errors, 0 warnings).
 - `npx tsc --noEmit` — PASS.
-- `npx vitest run` — PASS 131/131 (10 files; adds `src/lib/integration/__tests__/integration.test.ts` 9/9).
-- `npm run test:sql` — PASS 24/24 (Docker `postgres:17-alpine`; adds `0012_integration_api.sql` + `11_integration_api.sql`).
-- `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` — PASS.
-- `node scripts/smoke.mjs http://localhost:3100` — PASS 34/34 (local Neon-backed production build).
-- Local Neon integration API verification: `/api/health` `integrationApi:true`; no auth 401; Bearer health 200; students 200 (`total:130`); requests `state=pending` 200; summary 200 (ACE Engineering College, 130 students, 4 hostels, 80 requests, 3 overdue); `limit=0` 422 VALIDATION.
+- `npx vitest run` — PASS 131/131 (10 files).
+- `npm run test:sql` — PASS 24/24 (Docker `postgres:17-alpine`; migrations `0001..0012` + tests `00..11`).
+- `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` with no DB/env vars — PASS (CI-equivalent).
+- `npx playwright test` — PASS 21/21 (demo mode, 1.3 min).
+- `LOAD_DURATION_SECONDS=2 LOAD_CONCURRENCY=5 node scripts/load-test.mjs http://localhost:3100` — PASS (warm run: 33 requests, 0 errors, p50 295.8ms, p95 498.4ms; cold run p95 2251.7ms, 12 requests due to remote Neon `select 1` in `/api/health`).
+- Live integration API verification: `/api/health` `integrationApi:true`; no auth 401 `NOT_AUTHENTICATED`; Bearer health 200 `keyLabel:"ace"`; `x-api-key` students 200 `total:130`; requests `state=pending` 200 `total:6`; summary 200 (ACE, 130 students, 4 hostels, 80 requests, 3 overdue); `limit=0` 422 `VALIDATION`; wrong key 401.
 
 ## Risks / watch items
 
-- Neon queries are remote (us-east-1) and add latency (~seconds per cold request); `net.setDefaultAutoSelectFamilyAttemptTimeout(3000)` in `src/lib/db/client.ts` mitigates connect stalls.
+- Neon queries are remote (us-east-1) and add latency (~250–300ms warm for `/api/health`; seconds on cold requests); `net.setDefaultAutoSelectFamilyAttemptTimeout(3000)` in `src/lib/db/client.ts` mitigates connect stalls.
 - Demo mode remains browser `localStorage` and labelled `DEMO DATA`; Neon mode requires `NEXT_PUBLIC_DATA_BACKEND=neon` + database env vars.
 - Integration API keys are static env values; rate limit is per warm instance (in-memory), not a distributed quota.
+- Live database currently contains the fictional ACE Engineering College showcase seed (130 students/4 hostels) and demo accounts; replace before real institutional use.
 - Telugu/Hindi translations are engineering drafts pending native review (KI-002).
 - Real email/SMS/push credentials absent — documented seams/no-op adapters.
-- Playwright E2E suite, axe checks, load test, and GitHub Actions CI are still pending.
+- GitHub Actions workflow has not yet completed a run on GitHub.

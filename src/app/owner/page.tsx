@@ -470,7 +470,7 @@ export default function OwnerOverviewPage() {
         </div>
 
         <div className="grid gap-5 xl:grid-cols-2">
-          <Card data-testid="insight-comparisons">
+          <Card data-testid="insight-comparisons" className="min-w-0">
             <CardHeader>
               <CardTitle className="text-base">{t("owner.overview.comparison")}</CardTitle>
               <p className="text-xs text-muted-foreground">
@@ -511,7 +511,7 @@ export default function OwnerOverviewPage() {
             </CardContent>
           </Card>
 
-          <Card data-testid="insight-list-card">
+          <Card data-testid="insight-list-card" className="min-w-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Lightbulb className="size-4 text-warning" aria-hidden="true" />

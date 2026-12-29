@@ -38,50 +38,59 @@ npm run typecheck
 npm run lint
 npm test             # vitest unit tests
 npm run build
-npm run test:e2e     # Playwright (start dev/preview server automatically)
-npm run test:sql     # spins postgres:17-alpine in Docker, runs migrations + supabase/tests
+npm run test:e2e     # Playwright E2E + axe + responsive in demo mode (auto-starts :3101)
+npm run test:load    # HTTP load test (LOAD_PATH, LOAD_CONCURRENCY, LOAD_DURATION_SECONDS, ...)
+npm run test:sql     # postgres:17-alpine in Docker (or TEST_DATABASE_URL), runs db/migrations + db/tests
 ```
 
 Demo accounts are listed on `/login` and in README. Demo mode needs no
-environment variables and is always labelled `DEMO DATA`.
+environment variables and is always labelled `DEMO DATA`. Playwright runs
+against a demo-mode Next dev server on `127.0.0.1:3101` (hermetic, no DB);
+set `E2E_BASE_URL` to target an already-running server instead. On machines
+with a cached Playwright Chromium, `playwright.config.ts` discovers the
+`chromium-*` executable automatically; CI runs
+`npx playwright install --with-deps chromium` first.
 
-## 4. Database migrations (Supabase)
+## 4. Database migrations (Neon Postgres)
 
-Migrations live in `supabase/migrations/` and are applied in filename order:
-
-1. `0001_schema.sql` — types, tables, constraints, indexes.
-2. `0002_functions.sql` — private helpers, triggers, security-definer RPCs.
-3. `0003_rls.sql` — enables RLS and creates policies.
-
-Applying to a hosted project:
+Migrations live in `db/migrations/` and are applied in filename order
+(`0001_schema.sql` … `0012_integration_api.sql`). `scripts/db-migrate.sh`
+applies pending files idempotently and records them in
+`public.schema_migrations`:
 
 ```bash
-supabase link --project-ref <project-ref>
-supabase db push            # or: supabase migration up --linked
+DATABASE_URL=postgresql://... npm run db:migrate
 ```
 
 Rules:
 - Migrations are append-only once merged to `main`; fix forward with a new
   numbered migration. Never edit a released migration.
 - Production migrations happen only from `main` after preview/staging
-  validation; database backups verified before applying destructive changes.
-- Local validation: `npm run test:sql` (Docker `postgres:17-alpine`, auth
-  shim) must pass in CI.
+  validation; database backups/PITR verified before applying destructive
+  changes.
+- Local validation: `npm run test:sql` (Docker `postgres:17-alpine` with the
+  auth shim, or an external `TEST_DATABASE_URL`) runs all migrations and SQL
+  assertions (`db/tests/00..11`) and must pass in CI.
 
-## 5. First production bootstrap (Supabase)
+## 5. First production bootstrap (Neon)
 
-1. Create project (choose region per institution legal review), enable
-   email/password auth, disable public sign-ups (invite/admin-only).
-2. Apply migrations.
-3. Insert institution, campus, departments, hostels, rooms and
-   `system_settings` using the SQL editor or an admin script (not demo seed).
-4. Create staff accounts via Supabase Auth admin API, insert matching
-   `profiles` (role `super_admin`/`warden`) and warden assignments.
-5. Students: create auth users + `profiles` + `students` (Phase 3 CSV import
-   wizard) — never insert demo accounts into production.
-6. Verify: anon key + RLS denies cross-tenant reads (run SQL tests against a
-   staging project or use `supabase/tests` locally); set `NEXT_PUBLIC_DATA_BACKEND=supabase`
-   in Vercel production environment.
+1. Provision Neon Postgres (Vercel Marketplace or Neon console; choose region
+   per institution legal review) and set the pooled `DATABASE_URL` server-side
+   in Vercel for Production, Preview and Development.
+2. Apply migrations with `DATABASE_URL=... npm run db:migrate`.
+3. Seed institution, campus, departments, hostels, rooms and
+   `system_settings` using an admin script (not the demo seed for real data).
+4. Create staff accounts with scrypt password hashes in `profiles`
+   (`super_admin`, `warden`, `monitor`) and warden assignments. Sessions are
+   issued by `/api/auth/login` via the `hostelos_session` cookie.
+5. Add students (`profiles` + `students`) via admin tooling / CSV import
+   (planned) — never insert real student data before privacy/consent approval.
+   The current showcase deployment is intentionally seeded with the fictional
+   ACE Engineering College dataset (130 students, 4 hostels, demo accounts with
+   password `demo1234`); replace it before real institutional use.
+6. Verify: SQL tests pass against a scratch Postgres 17, set
+   `NEXT_PUBLIC_DATA_BACKEND=neon` in Vercel, then check `/api/health`
+   (`backend: "neon"`, `backendReady: true`) and `scripts/smoke.mjs`.
 
 ## 5b. Current live deployment (2026-12-29)
 
@@ -127,13 +136,24 @@ Rules:
 
 ## 7. CI/CD pipeline (`.github/workflows/ci.yml`)
 
-Jobs on push/PR:
-1. `quality` — `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`,
-   `npm run build`.
-2. `e2e` — Playwright Chromium against production build (`npm run test:e2e`),
-   uploads traces/screenshots on failure.
-3. `sql` — `postgres:17-alpine` service, apply migrations, run
-   `supabase/tests/*.sql`, fail on any assertion.
+Jobs on push (`main`, `develop`, `feature/**`) and PRs to `main`/`develop`:
+1. `quality` — Node 22, `npm ci`, `npm run lint`, `npm run typecheck`,
+   `npm test` (vitest 131/131), `npm run build` in Neon mode (no DB env
+   required at build time).
+2. `sql` — `postgres:17-alpine` service with a health check, PostgreSQL client
+   installed, `npm run test:sql` using `TEST_DATABASE_URL` (24/24 assertions
+   covering migrations `0001..0012` + SQL tests `00..11`).
+3. `e2e` — `npx playwright install --with-deps chromium`, then
+   `npx playwright test` against the demo-mode dev server on `:3101`
+   (21 tests: public feedback, owner updates, owner triage, authz guards,
+   responsive matrix, axe WCAG 2.1 A/AA serious/critical gate). Uploads
+   `test-results/` on failure and requests `CI=true` (1 worker, 1 retry).
+
+Load testing is run on demand: `LOAD_PATH=/api/health LOAD_CONCURRENCY=5
+LOAD_DURATION_SECONDS=10 npm run test:load -- http://localhost:3100`
+(thresholds: p95 ≤ `LOAD_MAX_P95_MS` default 5000ms, error rate ≤
+`LOAD_MAX_ERROR_RATE` default 0.05; optional `LOAD_API_KEY` for integration
+endpoints).
 
 Branch flow: `feature/*` → PR → preview deploy + CI → `develop` → integration
 checks → PR to `main` → production. Branch protection on `main` requires PR +
@@ -145,30 +165,30 @@ passing checks (admins may bypass for emergency hotfixes; document in PR).
   "Promote to Production" (instant, immutable builds). Or `git revert` on
   `main` and redeploy.
 - **Database:** migrations are additive/fix-forward. If a migration causes an
-  incident: stop writes if needed (maintenance), restore from Supabase backup
-  / PITR (paid plans) to a new project or point-in-time, repoint env vars, and
-  record the incident. Never run destructive DDL without a verified backup.
-- **Auth/config:** revert env var changes in Vercel + redeploy; rotate Supabase
-  keys if compromise suspected.
+  incident: stop writes if needed, restore from Neon branch/backup or PITR to a
+  new branch/endpoint, repoint `DATABASE_URL`, and record the incident. Never
+  run destructive DDL without a verified backup.
+- **Auth/config:** revert env var changes in Vercel + redeploy; rotate Neon
+  credentials or `INTEGRATION_API_KEYS` if compromise suspected.
 
 ## 9. Monitoring & operations
 
 - Uptime check on `/api/health` (Vercel monitoring / external probe).
-- Vercel runtime logs + Supabase logs; Phase 4 adds Sentry (client/server)
+- Vercel runtime logs + Neon logs/insights; Phase 4 adds Sentry (client/server)
   with PII scrubbing.
-- Overdue sweep: schedule `select public.sweep_overdue();` (Supabase pg_cron
-  every 5 minutes) or call it lazily on dashboard load; document the cron in
-  the project runbook.
-- Backup verification: monthly restore drill to a scratch project (Phase 4).
-- Key rotation: Supabase anon/service keys and Vercel tokens rotated on
-  schedule or incident; update GitHub/Vercel secrets; redeploy.
+- Overdue sweep: schedule `select public.sweep_overdue();` (Neon `pg_cron`
+  every 5 minutes or a Vercel Cron route) or call it lazily on dashboard load;
+  document the cron in the project runbook.
+- Backup verification: monthly restore drill to a scratch Neon branch (Phase 4).
+- Key rotation: Neon `DATABASE_URL`, `INTEGRATION_API_KEYS` and Vercel/GitHub
+  tokens rotated on schedule or incident; update env/secrets; redeploy.
 
 ## 10. Pre-launch checklist
 
 - [ ] Institution privacy notice, consent and retention approved; translations
       professionally reviewed.
-- [ ] Demo mode disabled in production env (`NEXT_PUBLIC_DATA_BACKEND=neon` + `DATABASE_URL`).
-- [ ] No demo accounts/data in production database.
+- [x] Demo mode disabled in production env (`NEXT_PUBLIC_DATA_BACKEND=neon` + `DATABASE_URL`).
+- [ ] No demo accounts/data in production database (currently showcase seed; replace before real use).
 - [ ] RLS + SQL tests pass on Postgres 17 and staging.
 - [ ] E2E, a11y, responsive matrix pass on the production build.
 - [ ] Branch protection, CI checks and Vercel production env verified.
