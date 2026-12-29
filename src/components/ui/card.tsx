@@ -5,7 +5,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "rounded-2xl border border-border bg-surface shadow-card transition-shadow duration-200 hover:shadow-pop",
+        "min-w-0 rounded-2xl border border-border bg-surface shadow-card transition-shadow duration-200 hover:shadow-pop",
         className,
       )}
       {...props}

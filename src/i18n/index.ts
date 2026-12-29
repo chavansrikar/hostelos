@@ -68,3 +68,65 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
 export function errorMessageKey(code: string | undefined): TranslationKey {
   return (code && ERROR_KEYS[code]) || "error.INTERNAL";
 }
+
+/** True when `key` exists in the English source dictionary (typed as TranslationKey). */
+export function hasTranslationKey(key: string): key is TranslationKey {
+  return Object.prototype.hasOwnProperty.call(en, key);
+}
+
+const ROLE_KEYS: Record<string, TranslationKey> = {
+  super_admin: "role.super_admin",
+  warden: "role.warden",
+  student: "role.student",
+  monitor: "role.monitor",
+  system: "role.system",
+};
+
+/** Localized display label for an actor role; raw role string if unknown. */
+export function roleLabel(role: string, t: TFunction): string {
+  const key = ROLE_KEYS[role];
+  return key ? t(key) : role;
+}
+
+/** Localized display label for an audit action code; raw code if unknown. */
+export function auditActionLabel(action: string, t: TFunction): string {
+  const key = `audit.action.${action}`;
+  return hasTranslationKey(key) ? t(key) : action;
+}
+
+/** Localized display label for an audit entity type; raw type if unknown. */
+export function auditEntityLabel(entityType: string, t: TFunction): string {
+  const key = `audit.entity.${entityType}`;
+  return hasTranslationKey(key) ? t(key) : entityType;
+}
+
+/** Localized reason category label; raw category if unknown. */
+export function reasonLabel(category: string, t: TFunction): string {
+  const key = `reason.${category}`;
+  return hasTranslationKey(key) ? t(key) : category;
+}
+
+/** Localized hostel type label; raw type if unknown. */
+export function hostelTypeLabel(type: string, t: TFunction): string {
+  const key = `owner.hostels.type${type.charAt(0).toUpperCase()}${type.slice(1)}`;
+  return hasTranslationKey(key) ? t(key) : type;
+}
+
+/**
+ * Localized label for a distribution bucket. The same code (`family`, `safety`,
+ * `not_specified`) means different things for reason categories, academic
+ * sub-categories and emergency types, so callers state the context.
+ */
+export function distributionLabel(
+  category: string,
+  t: TFunction,
+  context: "reason" | "subcategory" | "emergency" = "reason",
+): string {
+  if (context === "emergency") {
+    const key = `student.emergency.type.${category}`;
+    return hasTranslationKey(key) ? t(key) : category;
+  }
+  if (category === "not_specified") return t("report.row.notSpecified");
+  const key = context === "reason" ? `reason.${category}` : `subcategory.${category}`;
+  return hasTranslationKey(key) ? t(key) : category;
+}

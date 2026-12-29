@@ -1,6 +1,6 @@
 import type { TFunction } from "@/i18n";
 import type { RequestView } from "@/lib/data/queries";
-import { formatSmartDateTime } from "@/lib/domain/time";
+import { formatDuration, formatSmartDateTime } from "@/lib/domain/time";
 import type { Language, Role } from "@/lib/domain/types";
 
 export function homeForRole(role: Role | null | undefined): string {
@@ -31,8 +31,5 @@ export function requestSpeech(
 
 export function minutesLateLabel(expectedIso: string, now: Date, lang: Language): string {
   const mins = Math.max(0, Math.floor((now.getTime() - new Date(expectedIso).getTime()) / 60000));
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  const nf = new Intl.NumberFormat(lang === "en" ? "en-IN" : lang === "te" ? "te-IN" : "hi-IN");
-  return h > 0 ? `${nf.format(h)}h ${nf.format(m)}m` : `${nf.format(m)}m`;
+  return formatDuration(mins, lang);
 }

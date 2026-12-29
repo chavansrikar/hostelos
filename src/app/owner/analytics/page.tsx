@@ -45,6 +45,7 @@ import {
   getTrendSeriesRange,
 } from "@/lib/domain/analytics";
 import { buildOwnerIntelligence } from "@/lib/domain/insights";
+import { formatRangeLabel } from "@/lib/domain/ranges";
 import { formatSmartDateTime } from "@/lib/domain/time";
 
 const COLORS = {
@@ -71,14 +72,14 @@ export default function OwnerAnalyticsPage() {
   const tz = db.institution.timezone;
   const { range } = rangeState;
 
-  const trendAll = getTrendSeriesRange(db, range.from, range.to);
+  const trendAll = getTrendSeriesRange(db, range.from, range.to, undefined, lang);
   const trend = trendAll.length > MAX_TREND_POINTS ? trendAll.slice(-MAX_TREND_POINTS) : trendAll;
-  const occupancy = getOccupancyTrend(db, now, 14);
+  const occupancy = getOccupancyTrend(db, now, 14, lang);
   const reasonDist = getReasonDistribution(db, range.from, range.to);
   const hostels = getHostelSummaries(db, now);
   const approval = getApprovalMetrics(db, range.from, range.to);
   const late = getLateReturnSummary(db, range.from, range.to);
-  const intel = buildOwnerIntelligence(db, range, now);
+  const intel = buildOwnerIntelligence(db, range, now, undefined, t, lang);
   const { academic, peaks, weekdayWeekend, repeats, timeOutside, returnDelay, rooms, departments, pendingByWarden } = intel;
 
   const reasonData = reasonDist.map((r) => ({
@@ -97,8 +98,17 @@ export default function OwnerAnalyticsPage() {
 
   const toggleTable = (key: TableKey) => setTables((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const trendSummary = `${trend.reduce((s, p) => s + p.requests, 0)} requests, ${trend.reduce((s, p) => s + p.departures, 0)} departures, ${trend.reduce((s, p) => s + p.returns, 0)} returns across ${trend.length} day${trend.length === 1 ? "" : "s"}.`;
-  const occupancySummary = `Occupancy from ${occupancy[0]?.occupancyPct ?? 0}% to ${occupancy[occupancy.length - 1]?.occupancyPct ?? 0}% across ${occupancy.length} days.`;
+  const trendSummary = t("owner.analytics.trendSummary", {
+    requests: trend.reduce((s, p) => s + p.requests, 0),
+    departures: trend.reduce((s, p) => s + p.departures, 0),
+    returns: trend.reduce((s, p) => s + p.returns, 0),
+    days: trend.length,
+  });
+  const occupancySummary = t("owner.analytics.occupancySummary", {
+    from: occupancy[0]?.occupancyPct ?? 0,
+    to: occupancy[occupancy.length - 1]?.occupancyPct ?? 0,
+    days: occupancy.length,
+  });
   const reasonSummary = reasonData.map((r) => `${r.name}: ${r.value}`).join(", ") || t("owner.analytics.noData");
 
   return (
@@ -119,7 +129,8 @@ export default function OwnerAnalyticsPage() {
         tz={tz}
       />
       <p className="text-xs text-muted-foreground" data-testid="analytics-range-note">
-        {range.label} · {t("range.comparison", { range: intel.comparisonRange.label })}
+        {formatRangeLabel(range, tz, lang, t)} ·{" "}
+        {t("range.comparison", { range: formatRangeLabel(intel.comparisonRange, tz, lang, t) })}
       </p>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="analytics-approval-metrics">

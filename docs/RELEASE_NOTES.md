@@ -1,5 +1,28 @@
 # HOSTELOS — Release Notes
 
+## 0.2.0-i18n — 2026-12-29 (complete Telugu/Hindi localization & Indic typography)
+
+**Focus:** fix incomplete and misaligned Telugu/Hindi translations across all roles, reports, domain-generated copy and forms while preserving English defaults, routes, testids and high-contrast/accessibility behavior.
+
+### Added
+- **Full dictionary coverage:** `en`/`te`/`hi` each have **1556 keys**; removed the owner/report/correction English exemption. Only brand/proper strings remain identical (`app.name`, `landing.nodeCode`, `landing.nexusBrand`, `landing.heroLanguages`, `landing.previewNodeId`).
+- **Domain localization API:** `hasTranslationKey`, `roleLabel`, `auditActionLabel`, `auditEntityLabel`, `reasonLabel`, `hostelTypeLabel`, `distributionLabel`; localized `formatDuration`, date/range spans & labels, `formatDelta`, `getTrendSeries`, `computeAlerts`, `buildOwnerIntelligence`, `buildGenericReport` (incl. CSV/PDF) with English defaults preserved.
+- **Localized auth/validation errors:** login maps invalid credentials/locked/inactive/too-many-attempts to dictionary keys; report form field and rate-limit errors are localized; owner issues/updates use localized fallback errors.
+- **Indic typography:** Noto Sans Telugu/Devanagari fallbacks in font stacks, `te` body line-height 1.75 / `hi` 1.7, `overflow-wrap: break-word`, `letter-spacing: normal` for Indic text, balanced headings at 1.42, controls 1.55. CSS lives in `src/app/globals.css`.
+- **Regression tests:** `src/i18n/__tests__/i18n.test.ts` non-brand coverage + placeholder parity guards; `src/lib/domain/__tests__/localization.test.ts` (7 tests); `tests/e2e/localization.spec.ts` (4 tests: Indic typography/no 360px overflow, Telugu report validation, Hindi login error, Telugu owner analytics at 390px).
+
+### Fixed
+- Telugu/Hindi owner console, reports, audit, corrections, dashboard alerts/insights, range filters, student/warden detail labels and shared UI chrome now translate instead of falling back to English.
+- Indic matras/conjuncts no longer receive wide/negative Latin letter-spacing; tight line-heights and long words no longer clip/overflow Indic text.
+- `Card` base class adds `min-w-0`, fixing Telugu `/owner/analytics` horizontal overflow at 390px caused by grid min-content expansion (charts/tables scroll inside cards).
+- `minutesLateLabel` now uses localized `formatDuration`.
+
+### Verification (local, 2026-12-29)
+- `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **145/145 PASS** (11 files) · `npm run test:sql` **24/24 PASS** · Neon-mode `npm run build` without DB env/`.env.local` **PASS** · `npx playwright test` **25/25 PASS** (incl. axe 6/6, responsive 5/5, localization 4/4).
+- Visual language audit `/tmp/opencode/lang-audit.mjs`: **49 page/viewport checks** (landing/login/owner/warden/student/monitor in te/hi incl. 390px) → **0 horizontal overflow, 0 page/console errors**; screenshots `/tmp/opencode/shots/`. Screens retained for native review (KI-002).
+
+---
+
 ## 0.2.0-nexus — 2026-12-29 (HOSTELOS // NEXUS visual redesign)
 
 **Direction:** deep-space public/brand surfaces + porcelain-glass operational app with an obsidian navigation rail, gradient actions, command-deck owner overview, and Space Grotesk / JetBrains Mono typography. No route, testid, workflow, API, schema or i18n key was removed.

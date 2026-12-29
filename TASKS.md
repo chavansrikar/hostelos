@@ -4,11 +4,12 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- Idle — HOSTELOS // NEXUS redesign committed, deployed and live-verified.
+- (none — localization pass complete and committed; deploy live verification next)
 
 ## Next
+- [ ] Deploy localization commit to Vercel production and verify live (health, smoke, te/hi UI overflow).
 - [ ] Notification channel adapters (email/SMS/push seams documented, no credentials).
-- [ ] Native review of te/hi translations (KI-002), including the 5 new `landing.*` keys.
+- [ ] Native review of te/hi translations (KI-002), all 1556 keys incl. owner/report/domain copy.
 - [ ] Replace showcase seed/demo accounts with real institution onboarding tooling; retire stale Supabase wording in older docs (KI-001).
 
 ## Backlog
@@ -16,6 +17,25 @@
 - [ ] Native review of te/hi translations (KI-002).
 - [ ] Replace showcase seed/demo accounts with real institution onboarding tooling; retire remaining stale Supabase wording in older design docs (KI-001).
 - [ ] Optional: bump `actions/checkout` / `actions/setup-node` majors in CI to clear Node 20 deprecation annotation.
+
+## Done — Complete Telugu/Hindi localization + Indic typography (2026-12-29)
+- [x] Full dictionary coverage: `src/i18n/{en,te,hi}.ts` each **1556 keys**; removed Tier 3 English exemption for owner/report/correction copy; only brand/proper strings (`app.name`, `landing.nodeCode`, `landing.nexusBrand`, `landing.heroLanguages`, `landing.previewNodeId`) allowed identical. Coverage/placeholder guards in `src/i18n/__tests__/i18n.test.ts`.
+- [x] Domain localization: `src/i18n/index.ts` helpers (`hasTranslationKey`, `roleLabel`, `auditActionLabel`, `auditEntityLabel`, `reasonLabel`, `hostelTypeLabel`, `distributionLabel`, `errorMessageKey`); localized `src/lib/domain/{time,ranges,analytics,insights,reports}.ts` (`formatDuration`, dates/ranges, `formatDelta`, trends, alerts, owner intelligence, generic reports/CSV) with English defaults preserved; `src/lib/ui-helpers.ts` `minutesLateLabel` uses `formatDuration`.
+- [x] UI localization: owner console pages, monitor, warden home/reports/student detail, student, report/feedback/updates, login (`describeError` localized invalid/account/lock/rate messages), global error, shell/sidebar/nav, dialogs/toasts/loading, form hints/placeholders; localized report-form validation + owner issues/updates fallback errors.
+- [x] Indic typography: `src/app/globals.css` Noto Telugu/Devanagari fallbacks, `html[lang="te"] body` line-height 1.75 / `hi` 1.7, `overflow-wrap: break-word`, `letter-spacing: normal !important` for Indic text, balanced headings 1.42, controls 1.55.
+- [x] Responsive fix: `min-w-0` on `Card` (`src/components/ui/card.tsx`) stops Telugu `/owner/analytics` grid expansion at 390px; charts/tables scroll inside cards.
+- [x] Tests: `npx vitest run` **145/145 PASS** (11 files; includes 7 domain localization tests in `src/lib/domain/__tests__/localization.test.ts`); `npx playwright test` **25/25 PASS** (incl. 4 localization tests in `tests/e2e/localization.spec.ts`, axe 6/6, responsive 5/5; log `/tmp/opencode/e2e-localization.log`).
+- [x] Other gates: `npm run lint` clean, `npx tsc --noEmit` clean, `npm run test:sql` **24/24 PASS**, `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` PASS.
+- [x] Visual audit `/tmp/opencode/lang-audit.mjs`: **49/49 page/viewport checks** (landing/login/owner/warden/student/monitor te/hi incl. 360/390px) → **0 horizontal overflow, 0 page/console errors**; screenshots `/tmp/opencode/shots/`.
+- [x] Docs updated: `docs/ACCESSIBILITY_GUIDELINES.md` §3/§8, `docs/KNOWN_ISSUES.md` KI-002, `docs/DECISIONS.md` D-027, `docs/RELEASE_NOTES.md` 0.2.0-i18n, `docs/FEATURE_REGISTRY.md` F-052/F-054/F-057/F-066, `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `docs/DEPLOYMENT_GUIDE.md`, `TASKS.md`.
+
+## Files changed (localization)
+- `src/i18n/{en,te,hi,index}.ts`, `src/i18n/__tests__/i18n.test.ts`
+- `src/lib/domain/{analytics,insights,ranges,reports,time}.ts`, `src/lib/domain/__tests__/localization.test.ts`, `src/lib/ui-helpers.ts`
+- `src/app/globals.css`, `src/app/{page,login/page,global-error,report/page,feedback/page,updates/page,monitor/page,student/page}.tsx`
+- `src/app/owner/{page,analytics/page,audit/page,hostels/page,issues/page,reports/page,settings/page,students/page,updates/page,wardens/page}.tsx`, `src/app/owner/students/[id]/student-detail.tsx`, `src/app/warden/{page,reports/page}.tsx`, `src/app/warden/students/[id]/student-detail.tsx`
+- `src/components/{providers.tsx,ui/card.tsx,ui/dialog.tsx,ui/misc.tsx,shared/range-filter.tsx,shared/report-form.tsx,shared/shell.tsx,shared/updates-list.tsx}`
+- `tests/e2e/localization.spec.ts`; docs/ + `TASKS.md`
 
 ## Done — HOSTELOS // NEXUS visual redesign (2026-12-29)
 - [x] Redesign tokens + typography in `src/app/globals.css` / `src/app/layout.tsx`: NEXUS palette, `.hos-cosmos` deep-space scope, glass `.hos-panel`/`.hos-chip`, `.hos-gradient-text`, `.hos-orb*`/`.hos-grid-fade`/`.hos-orbit-ring`, `.hos-rail`/`.hos-topbar`, `.hos-command` deck + `.hos-cmd-*`/`.hos-command-tile`, `.hos-stat`/`.hos-easy-tile`/`.hos-student-status`/`.hos-student-backdrop`, `.hos-fab`; `Space_Grotesk` (`--font-display`) + `JetBrains_Mono` (`--font-mono`); full `html[data-high-contrast="true"]` resets; `themeColor: "#050711"`.

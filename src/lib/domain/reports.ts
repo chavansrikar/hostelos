@@ -6,11 +6,19 @@ import {
   minutesBetween,
   startOfZonedDayUtc,
 } from "./time";
-import { ACADEMIC_CATEGORIES, type DemoDb, type ReasonCategory } from "./types";
+import { ACADEMIC_CATEGORIES, type DemoDb, type Language } from "./types";
 import { formatRangeSpan, resolveDateRange, type DateRange } from "./ranges";
 import { computeHistoricalStats } from "./analytics";
 import { toCsv } from "./csv";
 import { buildReportPdf } from "./pdf";
+import {
+  distributionLabel,
+  hasTranslationKey,
+  reasonLabel,
+  translator,
+  type TranslationKey,
+  type TFunction,
+} from "@/i18n";
 
 export type ReportPeriod = "daily" | "weekly" | "monthly";
 
@@ -47,15 +55,20 @@ export interface ReportResult {
 }
 
 /** Timezone-aware reporting window ending at the end of "today" in the institution timezone. */
-export function reportRange(period: ReportPeriod, now: Date, timeZone: string): ReportRange {
+export function reportRange(
+  period: ReportPeriod,
+  now: Date,
+  timeZone: string,
+  lang: Language = "en",
+): ReportRange {
   const todayKey = dateKeyInTz(now, timeZone);
   const days = period === "daily" ? 1 : period === "weekly" ? 7 : 30;
   const startKey = addDaysToDateKey(todayKey, -(days - 1));
   const from = startOfZonedDayUtc(`${startKey}T12:00:00Z`, timeZone);
   const todayStart = startOfZonedDayUtc(now, timeZone);
   const to = new Date(todayStart.getTime() + 24 * 3600 * 1000 - 1);
-  const fromLabel = formatDate(from, timeZone, "en", { year: false });
-  const toLabel = formatDate(now, timeZone, "en");
+  const fromLabel = formatDate(from, timeZone, lang, { year: false });
+  const toLabel = formatDate(now, timeZone, lang);
   const label = period === "daily" ? toLabel : `${fromLabel} – ${toLabel}`;
   return { period, from, to, label };
 }
@@ -65,9 +78,11 @@ export function buildReport(
   period: ReportPeriod,
   now: Date,
   hostelIds?: string[],
+  t: TFunction = translator("en"),
+  lang: Language = "en",
 ): ReportResult {
   const tz = db.institution.timezone;
-  const range = reportRange(period, now, tz);
+  const range = reportRange(period, now, tz, lang);
   const fromMs = range.from.getTime();
   const toMs = range.to.getTime();
   const inRange = (iso: string | null) => {
@@ -126,22 +141,20 @@ export function buildReport(
   if (rows.length > 0) {
     const busiest = [...rows].sort((a, b) => b.requests - a.requests)[0];
     if (busiest.requests > 0) {
-      insights.push(`${busiest.hostel} recorded the most exit requests (${busiest.requests}).`);
+      insights.push(t("report.insight.busiest", { hostel: busiest.hostel, count: busiest.requests }));
     }
     const mostOverdue = [...rows].sort((a, b) => b.overdueFlags - a.overdueFlags)[0];
     if (mostOverdue.overdueFlags > 0) {
-      insights.push(
-        `${mostOverdue.hostel} had the most overdue flags (${mostOverdue.overdueFlags}). Follow up with the warden.`,
-      );
+      insights.push(t("report.insight.overdue", { hostel: mostOverdue.hostel, count: mostOverdue.overdueFlags }));
     }
   }
   if (totals.requests > 0) {
     const rate = Math.round((totals.approved / (totals.approved + totals.rejected || 1)) * 100);
     insights.push(
-      `Overall approval rate is ${rate}% with an average decision time of ${totals.avgApprovalMinutes} minutes.`,
+      t("report.insight.approval", { rate, minutes: totals.avgApprovalMinutes }),
     );
   }
-  if (insights.length === 0) insights.push("No hostel activity was recorded in this period.");
+  if (insights.length === 0) insights.push(t("report.insight.none"));
 
   return {
     period,
@@ -155,18 +168,20 @@ export function buildReport(
   };
 }
 
-export function reportToCsvColumns(): { key: keyof ReportRow; label: string }[] {
+export function reportToCsvColumns(
+  t: TFunction = translator("en"),
+): { key: keyof ReportRow; label: string }[] {
   return [
-    { key: "hostel", label: "Hostel" },
-    { key: "code", label: "Code" },
-    { key: "students", label: "Students" },
-    { key: "requests", label: "Requests" },
-    { key: "approved", label: "Approved" },
-    { key: "rejected", label: "Rejected" },
-    { key: "departures", label: "Departures verified" },
-    { key: "returns", label: "Returns verified" },
-    { key: "overdueFlags", label: "Overdue flags" },
-    { key: "avgApprovalMinutes", label: "Avg approval (min)" },
+    { key: "hostel", label: t("report.col.hostel") },
+    { key: "code", label: t("report.col.code") },
+    { key: "students", label: t("report.col.students") },
+    { key: "requests", label: t("report.col.requests") },
+    { key: "approved", label: t("report.col.approved") },
+    { key: "rejected", label: t("report.col.rejected") },
+    { key: "departures", label: t("report.col.departuresVerified") },
+    { key: "returns", label: t("report.col.returnsVerified") },
+    { key: "overdueFlags", label: t("report.col.overdueFlags") },
+    { key: "avgApprovalMinutes", label: t("report.col.avgApprovalMinutes") },
   ];
 }
 
@@ -219,6 +234,10 @@ export interface GenericReportRequest {
   range: DateRange;
   hostelIds?: string[];
   now?: Date;
+  /** Translator for UI/report copy; defaults to English when omitted. */
+  t?: TFunction;
+  /** Selected report language; affects date labels and coded row values. */
+  lang?: Language;
 }
 
 export const REPORT_KIND_TITLES: Record<ReportKind, string> = {
@@ -233,18 +252,16 @@ export const REPORT_KIND_TITLES: Record<ReportKind, string> = {
   emergency: "Emergency report",
 };
 
-const REASON_LABELS: Record<ReasonCategory, string> = {
-  medical: "Medical",
-  personal: "Personal",
-  family: "Family",
-  shopping: "Shopping",
-  academic: "Academic",
-  official: "Official work",
-  college: "College work",
-  library: "Library",
-  lab: "Lab",
-  exam: "Exam",
-  other: "Other",
+const REPORT_TITLE_KEYS: Record<ReportKind, TranslationKey> = {
+  daily: "report.title.daily",
+  weekly: "report.title.weekly",
+  monthly: "report.title.monthly",
+  student: "report.title.student",
+  room: "report.title.room",
+  warden: "report.title.warden",
+  overdue: "report.title.overdue",
+  academic: "report.title.academic",
+  emergency: "report.title.emergency",
 };
 
 /** Default date range for a report kind when the caller does not supply one. */
@@ -267,9 +284,9 @@ function inWindowIso(iso: string | null | undefined, fromMs: number, toMs: numbe
   return t >= fromMs && t <= toMs;
 }
 
-function fmtIso(iso: string | null | undefined, tz: string): string {
+function fmtIso(iso: string | null | undefined, tz: string, lang: Language = "en"): string {
   if (!iso) return "—";
-  return formatDateTime(iso, tz, "en", { year: false });
+  return formatDateTime(iso, tz, lang, { year: false });
 }
 
 function distribute(counts: Map<string, number>): { category: string; count: number; pct: number }[] {
@@ -284,6 +301,8 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
   const tz = db.institution.timezone;
   const { kind, range, hostelIds } = req;
   const now = req.now ?? new Date();
+  const lang = req.lang ?? "en";
+  const t = req.t ?? translator(lang);
   const fromMs = range.from.getTime();
   const toMs = range.to.getTime();
   const set = hostelIds ? new Set(hostelIds) : null;
@@ -298,18 +317,46 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
     const s = studentOf(studentId);
     return s ? db.profiles.find((p) => p.id === s.profileId) ?? null : null;
   };
-  const nameOfStudent = (studentId: string) => profileOfStudent(studentId)?.fullName ?? "Student";
+  const nameOfStudent = (studentId: string) => profileOfStudent(studentId)?.fullName ?? t("report.row.student");
   const rollOf = (studentId: string) => studentOf(studentId)?.rollNo ?? "—";
   const roomOf = (studentId: string): string => {
     const s = studentOf(studentId);
-    if (!s?.roomId) return "Unassigned";
-    return db.rooms.find((r) => r.id === s.roomId)?.number ?? "Unassigned";
+    if (!s?.roomId) return t("report.row.unassigned");
+    return db.rooms.find((r) => r.id === s.roomId)?.number ?? t("report.row.unassigned");
   };
   const deptOf = (studentId: string): string => {
     const s = studentOf(studentId);
     return s ? db.departments.find((d) => d.id === s.departmentId)?.name ?? "—" : "—";
   };
-  const hostelOf = (hostelId: string) => db.hostels.find((h) => h.id === hostelId)?.name ?? "Hostel";
+  const hostelOf = (hostelId: string) => db.hostels.find((h) => h.id === hostelId)?.name ?? t("report.row.hostel");
+  const stateLabel = (state: string) => {
+    const key = `state.${state}`;
+    return hasTranslationKey(key) ? t(key) : state;
+  };
+  /** Coded values stay raw in the English report (stable exports/tests); te/hi display localized labels. */
+  const localizeRow = (value: string, context: "emergency" | "subcategory" | "state" | "emergencyStatus") => {
+    if (lang === "en") return value;
+    switch (context) {
+      case "emergency":
+        return distributionLabel(value, t, "emergency");
+      case "subcategory":
+        return value === "Not specified"
+          ? t("report.row.notSpecified")
+          : distributionLabel(value, t, "subcategory");
+      case "state":
+        return stateLabel(value);
+      case "emergencyStatus": {
+        const key = `owner.emergency.status.${value}`;
+        return hasTranslationKey(key) ? t(key) : value;
+      }
+    }
+  };
+  const distLabel = (category: string): string => {
+    if (lang === "en") return category;
+    if (kind === "academic") return distributionLabel(category, t, "subcategory");
+    if (kind === "emergency") return distributionLabel(category, t, "emergency");
+    return distributionLabel(category, t, "reason");
+  };
 
   let columns: { key: string; label: string }[] = [];
   let rows: GenericReportRow[] = [];
@@ -325,16 +372,16 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
 
   const operational = () => {
     columns = [
-      { key: "hostel", label: "Hostel" },
-      { key: "code", label: "Code" },
-      { key: "students", label: "Students" },
-      { key: "requests", label: "Requests" },
-      { key: "approved", label: "Approved" },
-      { key: "rejected", label: "Rejected" },
-      { key: "departures", label: "Departures verified" },
-      { key: "returns", label: "Returns verified" },
-      { key: "overdueFlags", label: "Overdue flags" },
-      { key: "avgApprovalMinutes", label: "Avg approval (min)" },
+      { key: "hostel", label: t("report.col.hostel") },
+      { key: "code", label: t("report.col.code") },
+      { key: "students", label: t("report.col.students") },
+      { key: "requests", label: t("report.col.requests") },
+      { key: "approved", label: t("report.col.approved") },
+      { key: "rejected", label: t("report.col.rejected") },
+      { key: "departures", label: t("report.col.departuresVerified") },
+      { key: "returns", label: t("report.col.returnsVerified") },
+      { key: "overdueFlags", label: t("report.col.overdueFlags") },
+      { key: "avgApprovalMinutes", label: t("report.col.avgApprovalMinutes") },
     ];
     const built = hostels.map((h) => {
       const reqs = requests.filter((r) => r.hostelId === h.id);
@@ -387,19 +434,19 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
 
     case "student": {
       columns = [
-        { key: "student", label: "Student" },
-        { key: "rollNo", label: "Roll no" },
-        { key: "hostel", label: "Hostel" },
-        { key: "room", label: "Room" },
-        { key: "department", label: "Department" },
-        { key: "requests", label: "Requests" },
-        { key: "approved", label: "Approved" },
-        { key: "rejected", label: "Rejected" },
-        { key: "departures", label: "Departures" },
-        { key: "returns", label: "Returns" },
-        { key: "overdueFlags", label: "Overdue flags" },
-        { key: "lateReturns", label: "Late returns" },
-        { key: "lastRequestAt", label: "Last request" },
+        { key: "student", label: t("report.col.student") },
+        { key: "rollNo", label: t("report.col.rollNo") },
+        { key: "hostel", label: t("report.col.hostel") },
+        { key: "room", label: t("report.col.room") },
+        { key: "department", label: t("report.col.department") },
+        { key: "requests", label: t("report.col.requests") },
+        { key: "approved", label: t("report.col.approved") },
+        { key: "rejected", label: t("report.col.rejected") },
+        { key: "departures", label: t("report.col.departures") },
+        { key: "returns", label: t("report.col.returns") },
+        { key: "overdueFlags", label: t("report.col.overdueFlags") },
+        { key: "lateReturns", label: t("report.col.lateReturns") },
+        { key: "lastRequestAt", label: t("report.col.lastRequestAt") },
       ];
       const byStudent = new Map<string, typeof submitted>();
       for (const r of submitted) {
@@ -436,7 +483,7 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
           returns: studentEvents.filter((e) => e.type === "RETURN_VERIFIED").length,
           overdueFlags: studentEvents.filter((e) => e.type === "OVERDUE_FLAGGED").length,
           lateReturns,
-          lastRequestAt: fmtIso(lastRequestAt, tz),
+          lastRequestAt: fmtIso(lastRequestAt, tz, lang),
         };
       });
       built.sort((a, b) => Number(b.requests) - Number(a.requests) || String(a.student).localeCompare(String(b.student)));
@@ -446,22 +493,25 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
       }
       categoryDistribution = distribute(reasonCounts());
       extraObservations.push(
-        `${built.length} student(s) submitted requests in this range; top: ${
-          built[0] ? `${built[0].student} (${built[0].requests} request(s))` : "none"
-        }.`,
+        t("report.obs.students", {
+          count: built.length,
+          top: built[0]
+            ? t("report.obs.topStudent", { name: built[0].student, count: built[0].requests })
+            : t("report.obs.none"),
+        }),
       );
       break;
     }
 
     case "room": {
       columns = [
-        { key: "hostel", label: "Hostel" },
-        { key: "room", label: "Room" },
-        { key: "students", label: "Students" },
-        { key: "requests", label: "Requests" },
-        { key: "departures", label: "Departures" },
-        { key: "returns", label: "Returns" },
-        { key: "overdueFlags", label: "Overdue flags" },
+        { key: "hostel", label: t("report.col.hostel") },
+        { key: "room", label: t("report.col.room") },
+        { key: "students", label: t("report.col.students") },
+        { key: "requests", label: t("report.col.requests") },
+        { key: "departures", label: t("report.col.departures") },
+        { key: "returns", label: t("report.col.returns") },
+        { key: "overdueFlags", label: t("report.col.overdueFlags") },
       ];
       const agg = new Map<
         string,
@@ -510,24 +560,27 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
       }
       categoryDistribution = distribute(reasonCounts());
       extraObservations.push(
-        `${built.length} room(s) had activity; highest: ${
-          built[0] ? `${built[0].room} (${built[0].requests} request(s))` : "none"
-        }.`,
+        t("report.obs.rooms", {
+          count: built.length,
+          top: built[0]
+            ? t("report.obs.topRoom", { room: built[0].room, count: built[0].requests })
+            : t("report.obs.none"),
+        }),
       );
       break;
     }
 
     case "warden": {
       columns = [
-        { key: "warden", label: "Warden" },
-        { key: "hostels", label: "Hostels" },
-        { key: "decisions", label: "Decisions" },
-        { key: "approvals", label: "Approvals" },
-        { key: "rejections", label: "Rejections" },
-        { key: "avgResponseMinutes", label: "Avg response (min)" },
-        { key: "exitsVerified", label: "Exits verified" },
-        { key: "returnsVerified", label: "Returns verified" },
-        { key: "pendingNow", label: "Pending now" },
+        { key: "warden", label: t("report.col.warden") },
+        { key: "hostels", label: t("report.col.hostels") },
+        { key: "decisions", label: t("report.col.decisions") },
+        { key: "approvals", label: t("report.col.approvals") },
+        { key: "rejections", label: t("report.col.rejections") },
+        { key: "avgResponseMinutes", label: t("report.col.avgResponseMinutes") },
+        { key: "exitsVerified", label: t("report.col.exitsVerified") },
+        { key: "returnsVerified", label: t("report.col.returnsVerified") },
+        { key: "pendingNow", label: t("report.col.pendingNow") },
       ];
       const scopedWardens = db.wardens.filter(
         (w) => w.status === "active" && (!set || w.hostelIds.some((id) => scoped(id))),
@@ -550,7 +603,7 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
         );
         const pendingNow = requests.filter((r) => r.state === "PENDING" && assigned.includes(r.hostelId)).length;
         return {
-          warden: profile?.fullName ?? "Warden",
+          warden: profile?.fullName ?? t("report.row.warden"),
           hostels: assigned.map((id) => hostelOf(id)).join(", "),
           decisions: decided.length,
           approvals,
@@ -577,26 +630,28 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
       };
       categoryDistribution = distribute(reasonCounts());
       extraObservations.push(
-        `${built.length} active warden(s); ${totalDecisions} decision(s) recorded in range; ${
-          totals.pendingNow
-        } request(s) pending now.`,
+        t("report.obs.wardens", {
+          count: built.length,
+          decisions: totalDecisions,
+          pending: totals.pendingNow,
+        }),
       );
       break;
     }
 
     case "overdue": {
       columns = [
-        { key: "student", label: "Student" },
-        { key: "rollNo", label: "Roll no" },
-        { key: "hostel", label: "Hostel" },
-        { key: "room", label: "Room" },
-        { key: "destination", label: "Destination" },
-        { key: "reason", label: "Reason category" },
-        { key: "expectedReturnAt", label: "Expected return" },
-        { key: "overdueFlaggedAt", label: "Overdue flagged" },
-        { key: "returnedAt", label: "Returned" },
-        { key: "delayMinutes", label: "Delay (min)" },
-        { key: "status", label: "Status" },
+        { key: "student", label: t("report.col.student") },
+        { key: "rollNo", label: t("report.col.rollNo") },
+        { key: "hostel", label: t("report.col.hostel") },
+        { key: "room", label: t("report.col.room") },
+        { key: "destination", label: t("report.col.destination") },
+        { key: "reason", label: t("report.col.reasonCategory") },
+        { key: "expectedReturnAt", label: t("report.col.expectedReturnAt") },
+        { key: "overdueFlaggedAt", label: t("report.col.overdueFlaggedAt") },
+        { key: "returnedAt", label: t("report.col.returnedAt") },
+        { key: "delayMinutes", label: t("report.col.delayMinutes") },
+        { key: "status", label: t("report.col.status") },
       ];
       const overdueReqs = requests
         .filter(
@@ -612,21 +667,31 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
             ? Math.max(0, Math.floor((now.getTime() - new Date(r.expectedReturnAt).getTime()) / 60000))
             : 0;
         const late = !!r.overdueFlaggedAt || new Date(r.returnedAt ?? now.toISOString()).getTime() > new Date(r.expectedReturnAt).getTime();
+        const status = r.state === "OVERDUE" ? "Outstanding" : r.state === "RETURNED" ? (late ? "Returned late" : "Returned") : r.state;
         return {
           student: nameOfStudent(r.studentId),
           rollNo: rollOf(r.studentId),
           hostel: hostelOf(r.hostelId),
           room: roomOf(r.studentId),
           destination: r.destination,
-          reason: REASON_LABELS[r.reasonCategory],
-          expectedReturnAt: fmtIso(r.expectedReturnAt, tz),
-          overdueFlaggedAt: fmtIso(r.overdueFlaggedAt, tz),
-          returnedAt: fmtIso(r.returnedAt, tz),
+          reason: reasonLabel(r.reasonCategory, t),
+          expectedReturnAt: fmtIso(r.expectedReturnAt, tz, lang),
+          overdueFlaggedAt: fmtIso(r.overdueFlaggedAt, tz, lang),
+          returnedAt: fmtIso(r.returnedAt, tz, lang),
           delayMinutes,
-          status: r.state === "OVERDUE" ? "Outstanding" : r.state === "RETURNED" ? (late ? "Returned late" : "Returned") : r.state,
+          status:
+            lang === "en"
+              ? status
+              : status === "Outstanding"
+                ? t("report.row.outstanding")
+                : status === "Returned late"
+                  ? t("report.row.returnedLate")
+                  : status === "Returned"
+                    ? t("report.row.returned")
+                    : stateLabel(status),
         };
       });
-      const outstanding = rows.filter((r) => r.status === "Outstanding").length;
+      const outstanding = rows.filter((r) => r.status === (lang === "en" ? "Outstanding" : t("report.row.outstanding"))).length;
       totals = {
         records: rows.length,
         outstanding,
@@ -634,23 +699,23 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
       };
       categoryDistribution = distribute(reasonCounts());
       extraObservations.push(
-        `${rows.length} overdue record(s) listed; ${outstanding} still outstanding at generation time.`,
+        t("report.obs.overdue", { count: rows.length, outstanding }),
       );
       break;
     }
 
     case "academic": {
       columns = [
-        { key: "student", label: "Student" },
-        { key: "rollNo", label: "Roll no" },
-        { key: "hostel", label: "Hostel" },
-        { key: "room", label: "Room" },
-        { key: "category", label: "Category" },
-        { key: "subcategory", label: "Academic sub-category" },
-        { key: "destination", label: "Destination" },
-        { key: "reason", label: "Reason" },
-        { key: "submittedAt", label: "Submitted" },
-        { key: "state", label: "State" },
+        { key: "student", label: t("report.col.student") },
+        { key: "rollNo", label: t("report.col.rollNo") },
+        { key: "hostel", label: t("report.col.hostel") },
+        { key: "room", label: t("report.col.room") },
+        { key: "category", label: t("report.col.category") },
+        { key: "subcategory", label: t("report.col.subcategory") },
+        { key: "destination", label: t("report.col.destination") },
+        { key: "reason", label: t("report.col.reason") },
+        { key: "submittedAt", label: t("report.col.submittedAt") },
+        { key: "state", label: t("report.col.state") },
       ];
       const academicReqs = submitted
         .filter((r) => ACADEMIC_CATEGORIES.includes(r.reasonCategory))
@@ -660,12 +725,12 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
         rollNo: rollOf(r.studentId),
         hostel: hostelOf(r.hostelId),
         room: roomOf(r.studentId),
-        category: REASON_LABELS[r.reasonCategory],
-        subcategory: r.academicSubcategory ?? "Not specified",
+        category: reasonLabel(r.reasonCategory, t),
+        subcategory: lang === "en" ? r.academicSubcategory ?? "Not specified" : localizeRow(r.academicSubcategory ?? "Not specified", "subcategory"),
         destination: r.destination,
         reason: r.reasonText,
-        submittedAt: fmtIso(r.submittedAt, tz),
-        state: r.state,
+        submittedAt: fmtIso(r.submittedAt, tz, lang),
+        state: localizeRow(r.state, "state"),
       }));
       const subCounts = new Map<string, number>();
       for (const r of academicReqs) {
@@ -680,31 +745,36 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
         active: academicReqs.filter((r) => !["RETURNED", "REJECTED", "CANCELLED"].includes(r.state)).length,
       };
       extraObservations.push(
-        `${rows.length} academic request(s) across ${new Set(academicReqs.map((r) => r.studentId)).size} student(s); ${
-          categoryDistribution[0]
-            ? `top sub-category ${categoryDistribution[0].category} (${categoryDistribution[0].count})`
-            : "no sub-categories recorded"
-        }.`,
+        t("report.obs.academic", {
+          requests: rows.length,
+          students: new Set(academicReqs.map((r) => r.studentId)).size,
+          top: categoryDistribution[0]
+            ? t("report.obs.academicTop", {
+                category: distLabel(categoryDistribution[0].category),
+                count: categoryDistribution[0].count,
+              })
+            : t("report.obs.academicNone"),
+        }),
       );
       break;
     }
 
     case "emergency": {
       columns = [
-        { key: "student", label: "Student" },
-        { key: "rollNo", label: "Roll no" },
-        { key: "hostel", label: "Hostel" },
-        { key: "room", label: "Room" },
-        { key: "type", label: "Type" },
-        { key: "status", label: "Status" },
-        { key: "createdAt", label: "Reported" },
-        { key: "acknowledgedAt", label: "Acknowledged" },
-        { key: "acknowledgedBy", label: "Acknowledged by" },
-        { key: "resolvedAt", label: "Resolved" },
-        { key: "resolvedBy", label: "Resolved by" },
-        { key: "minutesToAck", label: "Ack (min)" },
-        { key: "minutesToResolve", label: "Resolve (min)" },
-        { key: "escalated", label: "Escalated" },
+        { key: "student", label: t("report.col.student") },
+        { key: "rollNo", label: t("report.col.rollNo") },
+        { key: "hostel", label: t("report.col.hostel") },
+        { key: "room", label: t("report.col.room") },
+        { key: "type", label: t("report.col.type") },
+        { key: "status", label: t("report.col.status") },
+        { key: "createdAt", label: t("report.col.createdAt") },
+        { key: "acknowledgedAt", label: t("report.col.acknowledgedAt") },
+        { key: "acknowledgedBy", label: t("report.col.acknowledgedBy") },
+        { key: "resolvedAt", label: t("report.col.resolvedAt") },
+        { key: "resolvedBy", label: t("report.col.resolvedBy") },
+        { key: "minutesToAck", label: t("report.col.minutesToAck") },
+        { key: "minutesToResolve", label: t("report.col.minutesToResolve") },
+        { key: "escalated", label: t("report.col.escalated") },
       ];
       const list = emergencies
         .filter((e) => inWindowIso(e.createdAt, fromMs, toMs))
@@ -716,18 +786,18 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
         rollNo: rollOf(e.studentId),
         hostel: hostelOf(e.hostelId),
         room: roomOf(e.studentId),
-        type: e.type,
-        status: e.status,
-        createdAt: fmtIso(e.createdAt, tz),
-        acknowledgedAt: fmtIso(e.acknowledgedAt, tz),
+        type: localizeRow(e.type, "emergency"),
+        status: localizeRow(e.status, "emergencyStatus"),
+        createdAt: fmtIso(e.createdAt, tz, lang),
+        acknowledgedAt: fmtIso(e.acknowledgedAt, tz, lang),
         acknowledgedBy: personName(e.acknowledgedBy),
-        resolvedAt: fmtIso(e.resolvedAt, tz),
+        resolvedAt: fmtIso(e.resolvedAt, tz, lang),
         resolvedBy: personName(e.resolvedBy),
         minutesToAck: e.acknowledgedAt
           ? Math.max(0, minutesBetween(e.createdAt, e.acknowledgedAt))
           : null,
         minutesToResolve: e.resolvedAt ? Math.max(0, minutesBetween(e.createdAt, e.resolvedAt)) : null,
-        escalated: e.escalatedAt ? "Yes" : "No",
+        escalated: e.escalatedAt ? t("report.row.yes") : t("report.row.no"),
       }));
       const typeCounts = new Map<string, number>();
       for (const e of list) typeCounts.set(e.type, (typeCounts.get(e.type) ?? 0) + 1);
@@ -743,38 +813,75 @@ export function buildGenericReport(db: DemoDb, req: GenericReportRequest): Gener
         escalated,
       };
       extraObservations.push(
-        `${rows.length} emergency report(s) in range: ${resolved} resolved, ${acknowledged} acknowledged, ${
-          list.length - resolved - acknowledged
-        } open; ${escalated} escalated.`,
+        t("report.obs.emergency", {
+          reports: rows.length,
+          resolved,
+          acknowledged,
+          open: list.length - resolved - acknowledged,
+          escalated,
+        }),
       );
       break;
     }
   }
 
+  if (lang !== "en") {
+    categoryDistribution = categoryDistribution.map((d) => ({ ...d, category: distLabel(d.category) }));
+  }
+
   const stats = computeHistoricalStats(db, range.from, range.to, hostelIds);
   const topCategory = categoryDistribution[0];
+  const spanLabel = formatRangeSpan(range.fromKey, range.toKey, tz, lang);
   const observations = [
-    `Range: ${formatRangeSpan(range.fromKey, range.toKey, tz)} (${tz}).`,
-    `Requests: ${stats.requests} from ${stats.uniqueStudents} student(s); verified departures: ${stats.departures}; verified returns: ${stats.returns}; overdue flags: ${stats.overdueFlags}.`,
-    `Decisions: ${stats.approved} approved, ${stats.rejected} rejected (${stats.approvalRatePct}% approval rate; average ${stats.avgApprovalMinutes} min).`,
-    `Late returns: ${stats.lateReturns} of ${stats.returnedTrips} (${stats.lateReturnPct}%); average delay ${stats.avgReturnDelayMinutes} min. Academic share: ${stats.academicPct}%.`,
-    `Average time outside: ${stats.avgTimeOutsideMinutes} min across ${stats.completedTrips} completed trip(s). Emergencies reported: ${stats.emergenciesReported}; resolved: ${stats.emergenciesResolved}.`,
+    t("report.obs.range", { range: spanLabel, tz }),
+    t("report.obs.requests", {
+      requests: stats.requests,
+      students: stats.uniqueStudents,
+      departures: stats.departures,
+      returns: stats.returns,
+      overdueFlags: stats.overdueFlags,
+    }),
+    t("report.obs.decisions", {
+      approved: stats.approved,
+      rejected: stats.rejected,
+      rate: stats.approvalRatePct,
+      minutes: stats.avgApprovalMinutes,
+    }),
+    t("report.obs.late", {
+      late: stats.lateReturns,
+      returned: stats.returnedTrips,
+      pct: stats.lateReturnPct,
+      avg: stats.avgReturnDelayMinutes,
+      academic: stats.academicPct,
+    }),
+    t("report.obs.timeOutside", {
+      avg: stats.avgTimeOutsideMinutes,
+      trips: stats.completedTrips,
+      reported: stats.emergenciesReported,
+      resolved: stats.emergenciesResolved,
+    }),
   ];
   if (topCategory) {
-    observations.push(`Top distribution bucket: ${topCategory.category} (${topCategory.count}, ${topCategory.pct}%).`);
+    observations.push(
+      t("report.obs.topBucket", {
+        category: topCategory.category,
+        count: topCategory.count,
+        pct: topCategory.pct,
+      }),
+    );
   }
   if (stats.requests === 0 && kind !== "emergency") {
-    observations.push("No exit-request activity was recorded in this range.");
+    observations.push(t("report.obs.noActivity"));
   }
   observations.push(...extraObservations);
 
   return {
     kind,
-    title: REPORT_KIND_TITLES[kind],
-    subtitle: `${db.institution.name} · ${formatRangeSpan(range.fromKey, range.toKey, tz)}`,
+    title: t(REPORT_TITLE_KEYS[kind]),
+    subtitle: `${db.institution.name} · ${spanLabel}`,
     fromIso: range.from.toISOString(),
     toIso: range.to.toISOString(),
-    rangeLabel: formatRangeSpan(range.fromKey, range.toKey, tz),
+    rangeLabel: spanLabel,
     generatedAt: now.toISOString(),
     timezone: tz,
     columns,

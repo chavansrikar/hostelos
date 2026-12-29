@@ -63,7 +63,7 @@ export function RangeFilter({
   tz: string;
   className?: string;
 }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   return (
     <div
       className={cn(
@@ -125,7 +125,7 @@ export function RangeFilter({
         >
           <span className="font-semibold text-foreground">{t(`range.${preset}`)}</span>
           {" · "}
-          {formatRangeSpan(range.fromKey, range.toKey, tz)}
+          {formatRangeSpan(range.fromKey, range.toKey, tz, lang)}
         </p>
       </div>
       {preset === "custom" ? (

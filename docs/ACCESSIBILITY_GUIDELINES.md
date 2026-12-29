@@ -41,16 +41,16 @@ same user.
 
 - **Languages:** `en` (English), `te` (Telugu), `hi` (Hindi). Default `en`;
   a warden demo account defaults to `te` to demonstrate the primary persona.
-- **Coverage tiers**
-  1. *Critical actions & navigation* (Tier 1): every label in Warden Easy
-     Mode, Student request/return flows, all settings, auth screen, demo
-     banner → translated in all three languages.
-  2. *Institutional/legal copy* (Tier 2): privacy notice, consent text,
-     critical warnings → English source in repo; translations MUST be
-     professionally reviewed by the institution before production (O-10).
-  3. *Owner console long-tail descriptions* (Tier 3): English in MVP; language
-     selector switches navigation, KPI labels and actions; narrative
-     descriptions stay English with a documented note.
+- **Coverage:** all **1556 keys** exist in `en`, `te` and `hi` (`src/i18n/`).
+  The previous Tier 3 English exemption for owner console/report/correction
+  copy was removed (D-027). Only brand/proper strings are identical across
+  languages (`app.name`, `landing.nodeCode`, `landing.nexusBrand`,
+  `landing.heroLanguages`, `landing.previewNodeId`). Dynamic domain copy
+  (alerts, owner insights, trends, date ranges, reports/CSV, validation and
+  login errors) localizes through the domain localization API; role, audit
+  action/entity, emergency type, reason and hostel-type codes map to localized
+  display labels. Recorded user-authored content (names, reasons, notes,
+  stored audit summaries) stays as authored.
 - **Glossary (reviewed by humans before production):**
 
 | English | Telugu | Hindi |
@@ -76,15 +76,25 @@ same user.
 | Destination | గమ్యస్థానం | गंतव्य |
 | Expected return | తిరిగి వచ్చే సమయం | लौटने का अपेक्षित समय |
 
-- **Typography:** `Inter` (Latin), `Noto Sans Telugu`, `Noto Sans Devanagari`
-  loaded via `next/font`; line-height for Telugu/Hindi ≥ 1.6.
+- **Typography:** `Inter` (Latin), `Space Grotesk` (display), `JetBrains Mono`
+  (technical), `Noto Sans Telugu` and `Noto Sans Devanagari` loaded via
+  `next/font`; font stacks include Noto fallbacks. `html[lang="te"] body`
+  uses line-height `1.75` and `html[lang="hi"] body` `1.7` with
+  `overflow-wrap: break-word`; headings use balanced wrapping and
+  `line-height: 1.42`; controls use `1.55`. Indic text resets
+  `letter-spacing: normal !important` so matras and conjuncts are not
+  distorted by Latin tracking utilities.
 - **Formatting:** dates/times via `Intl.DateTimeFormat` in the institution
   timezone; numbers via `Intl.NumberFormat`.
 - **No text in images**; icons paired with labels.
+- **Guards:** `src/i18n/__tests__/i18n.test.ts` enforces full non-brand key
+  coverage and placeholder parity; `src/lib/domain/__tests__/localization.test.ts`
+  covers localized domain copy; `tests/e2e/localization.spec.ts` covers Indic
+  typography, overflow at 360/390px, localized validation/login errors.
 - **Translation quality:** translations in this repository are engineering
   drafts written for UX completeness and **must be reviewed by a native
   Telugu/Hindi speaker at the institution before production** (tracked as
-  KNOWN-ISSUE KI-004).
+  KNOWN-ISSUE KI-002).
 
 ## 4. Voice & audio guidelines
 
@@ -137,5 +147,5 @@ same user.
 - Web Speech API voice quality/language availability varies by device/OS.
 - Three charts (owner console) rely on Recharts SVG; each has an accessible
   text summary and a "View as table" alternative for the data.
-- Professional Telugu/Hindi review of all strings is pending (institutional
-  sign-off required before production).
+- Native Telugu/Hindi review of all 1556 strings (including owner/report/domain
+  copy) is pending institutional sign-off before production (KI-002).

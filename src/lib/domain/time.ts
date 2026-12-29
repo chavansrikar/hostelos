@@ -222,15 +222,22 @@ export function minutesBetween(fromIso: string, toIso: string): number {
   return Math.round((new Date(toIso).getTime() - new Date(fromIso).getTime()) / 60000);
 }
 
-/** Formats a duration in minutes, e.g. "2 h 10 min". */
+const DURATION_UNITS: Record<Language, { h: string; min: string }> = {
+  en: { h: "h", min: "min" },
+  te: { h: "గం", min: "నిమి" },
+  hi: { h: "घं", min: "मिनट" },
+};
+
+/** Formats a duration in minutes, e.g. "2 h 10 min" (localized units for te/hi). */
 export function formatDuration(minutes: number, lang: Language = "en"): string {
   const mins = Math.max(0, Math.round(minutes));
-  const nf = new Intl.NumberFormat(localeFor(lang));
+  const nf = new Intl.NumberFormat(localeFor(lang), { numberingSystem: "latn" });
+  const units = DURATION_UNITS[lang] ?? DURATION_UNITS.en;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  if (h === 0) return `${nf.format(m)} min`;
-  if (m === 0) return `${nf.format(h)} h`;
-  return `${nf.format(h)} h ${nf.format(m)} min`;
+  if (h === 0) return `${nf.format(m)} ${units.min}`;
+  if (m === 0) return `${nf.format(h)} ${units.h}`;
+  return `${nf.format(h)} ${units.h} ${nf.format(m)} ${units.min}`;
 }
 
 /** Whole minutes `iso` is late relative to now (0 if not late). */

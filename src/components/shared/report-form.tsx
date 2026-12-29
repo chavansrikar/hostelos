@@ -131,7 +131,21 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
       for (const issue of parsed.error.issues) {
         const key = issue.path[0];
         if (typeof key === "string" && (FIELD_KEYS as readonly string[]).includes(key) && !next[key as FieldName]) {
-          next[key as FieldName] = issue.message;
+          const field = key as FieldName;
+          const tooSmall = issue.code === "too_small";
+          const tooBig = issue.code === "too_big";
+          next[field] =
+            field === "title" && tooSmall
+              ? t("issues.titleTooShort")
+              : field === "title" && tooBig
+                ? t("issues.titleTooLong")
+                : field === "description" && tooSmall
+                  ? t("issues.descriptionTooShort")
+                  : field === "description" && tooBig
+                    ? t("issues.descriptionTooLong")
+                    : field === "pageUrl" && tooBig
+                      ? t("issues.pageUrlTooLong")
+                      : issue.message;
         }
       }
       setFieldErrors(next);
@@ -169,7 +183,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
           | { ok: false; error?: { message?: string } }
           | null;
         if (!response.ok || !body || body.ok !== true) {
-          setError((body && "error" in body && body.error?.message) || t("issues.errorGeneric"));
+          setError(response.status === 429 ? t("issues.rateLimited") : t("issues.errorGeneric"));
           return;
         }
         setResult(body.issue);
@@ -241,7 +255,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
         <div className="mt-3">
           <span className="hos-chip">
             <span className="hos-pulse-dot text-success" aria-hidden="true" />
-            {kind === "issue" ? "PUBLIC // ISSUE TRACKER" : "PUBLIC // FEEDBACK CHANNEL"}
+            {kind === "issue" ? t("issues.publicIssueTracker") : t("issues.publicFeedbackChannel")}
           </span>
           <div className="mt-4 flex items-start gap-3.5">
             <span

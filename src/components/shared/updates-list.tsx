@@ -131,7 +131,7 @@ export function UpdatesList() {
         <div className="mt-3">
           <span className="hos-chip">
             <span className="hos-pulse-dot text-info" aria-hidden="true" />
-            CHANGELOG // PUBLIC FEED
+            {t("issues.updatesEyebrow")}
           </span>
           <div className="mt-4 flex items-start gap-3.5">
             <span

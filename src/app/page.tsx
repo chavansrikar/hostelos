@@ -202,7 +202,7 @@ export default function LandingPage() {
               </div>
 
               <ul className="mt-7 hidden flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:flex">
-                {["GEOFENCE VERIFIED", "APPEND-ONLY AUDIT", "EN · TE · HI"].map((item) => (
+                {[t("landing.heroGeofence"), t("landing.heroAudit"), t("landing.heroLanguages")].map((item) => (
                   <li key={item} className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
                     {item}
@@ -224,7 +224,7 @@ export default function LandingPage() {
                   <div className="flex items-center gap-2">
                     <Logo size="sm" />
                     <span className="hidden font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground sm:inline">
-                      EASY MODE
+                      {t("landing.easyMode")}
                     </span>
                   </div>
                   <DemoPill />
@@ -236,10 +236,10 @@ export default function LandingPage() {
                 >
                   <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-success">
                     <span className="hos-pulse-dot" />
-                    GATE NODE ONLINE
+                    {t("landing.gateNodeOnline")}
                   </span>
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    ACE // 01
+                    {t("landing.nodeCode")}
                   </span>
                 </div>
 
@@ -277,9 +277,9 @@ export default function LandingPage() {
                 </span>
                 <span>
                   <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    GEOFENCE
+                    {t("landing.geofence")}
                   </span>
-                  <span className="block text-xs font-bold text-foreground">±10 m return check</span>
+                  <span className="block text-xs font-bold text-foreground">{t("landing.geofenceSub")}</span>
                 </span>
               </div>
 
@@ -292,9 +292,9 @@ export default function LandingPage() {
                 </span>
                 <span>
                   <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    AUDIT STREAM
+                    {t("landing.auditStream")}
                   </span>
-                  <span className="block text-xs font-bold text-foreground">Append-only · sealed</span>
+                  <span className="block text-xs font-bold text-foreground">{t("landing.auditSub")}</span>
                 </span>
               </div>
             </div>
@@ -332,7 +332,7 @@ export default function LandingPage() {
               </h2>
             </div>
             <p className="hidden font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground lg:block">
-              HOSTELOS // NEXUS
+              {t("landing.nexusBrand")}
             </p>
           </div>
 
@@ -378,7 +378,7 @@ export default function LandingPage() {
                 </h2>
               </div>
               <p className="hidden font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground lg:block">
-                THREE ROLES // ONE GRID
+                {t("landing.threeRoles")}
               </p>
             </div>
 
@@ -431,7 +431,7 @@ export default function LandingPage() {
               <div className="hos-grid-fade absolute inset-0 opacity-50" />
             </div>
             <div className="relative mx-auto max-w-2xl">
-              <p className="hos-eyebrow">03 // ENTER</p>
+              <p className="hos-eyebrow">{t("landing.enterCta")}</p>
               <h2
                 id="cta-band-heading"
                 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight sm:text-4xl"

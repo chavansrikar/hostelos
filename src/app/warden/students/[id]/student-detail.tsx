@@ -235,11 +235,11 @@ function StudentDetailContent({ studentId }: { studentId: string }) {
                   <dd className="font-medium text-foreground">{row.student.guardian.name}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Relation</dt>
+                  <dt className="text-xs text-muted-foreground">{t("common.relation")}</dt>
                   <dd className="font-medium text-foreground">{row.student.guardian.relation}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Phone</dt>
+                  <dt className="text-xs text-muted-foreground">{t("common.phone")}</dt>
                   <dd className="font-medium text-foreground">{row.student.guardian.phone}</dd>
                 </div>
               </dl>

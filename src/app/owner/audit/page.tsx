@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/form";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/misc";
 import { Table, TableWrap, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { formatDateTime, formatSmartDateTime } from "@/lib/domain/time";
+import { auditActionLabel, auditEntityLabel, roleLabel } from "@/i18n";
 
 export default function OwnerAuditPage() {
   const { db, t, lang } = useApp();
@@ -29,7 +30,7 @@ export default function OwnerAuditPage() {
     .filter((a) => !action || a.action === action)
     .filter((a) => {
       if (!q) return true;
-      return `${a.action} ${a.actorName} ${a.actorRole} ${a.entityType} ${a.entityId} ${a.summary}`
+      return `${a.action} ${auditActionLabel(a.action, t)} ${a.actorName} ${a.actorRole} ${roleLabel(a.actorRole, t)} ${a.entityType} ${auditEntityLabel(a.entityType, t)} ${a.entityId} ${a.summary}`
         .toLowerCase()
         .includes(q);
     });
@@ -66,7 +67,7 @@ export default function OwnerAuditPage() {
           <option value="">{t("owner.audit.allActions")}</option>
           {actions.map((a) => (
             <option key={a} value={a}>
-              {a}
+              {auditActionLabel(a, t)}
             </option>
           ))}
         </select>
@@ -97,21 +98,15 @@ export default function OwnerAuditPage() {
                   </TD>
                   <TD>
                     <p className="font-medium text-foreground">{a.actorName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {a.actorRole === "super_admin"
-                        ? t("role.super_admin")
-                        : a.actorRole === "warden"
-                          ? t("role.warden")
-                          : a.actorRole === "student"
-                            ? t("role.student")
-                            : a.actorRole}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{roleLabel(a.actorRole, t)}</p>
                   </TD>
                   <TD>
-                    <code className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-foreground">{a.action}</code>
+                    <code className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-foreground">
+                      {auditActionLabel(a.action, t)}
+                    </code>
                   </TD>
                   <TD className="text-xs text-muted-foreground">
-                    <p className="font-medium text-foreground">{a.entityType}</p>
+                    <p className="font-medium text-foreground">{auditEntityLabel(a.entityType, t)}</p>
                     <p>{a.entityId}</p>
                   </TD>
                   <TD className="max-w-md text-foreground">{a.summary}</TD>
@@ -138,7 +133,7 @@ export default function OwnerAuditPage() {
                 data-testid={`audit-login-${l.id}`}
               >
                 <div className="flex items-center gap-2">
-                  <Badge tone="neutral">{l.actorRole === "super_admin" ? t("role.super_admin") : l.actorName}</Badge>
+                  <Badge tone="neutral">{roleLabel(l.actorRole, t)}</Badge>
                   <span className="font-medium text-foreground">{l.summary}</span>
                 </div>
                 <span className="text-xs text-muted-foreground">{formatSmartDateTime(l.createdAt, now, tz, lang)}</span>

@@ -21,7 +21,7 @@ import { Logo } from "@/components/shared/logo";
 import { Alert } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/form";
-import { errorMessageKey } from "@/i18n";
+import { errorMessageKey, roleLabel } from "@/i18n";
 import { DEMO_PASSWORD } from "@/lib/data/store";
 import type { Role } from "@/lib/domain/types";
 import { homeForRole } from "@/lib/ui-helpers";
@@ -61,10 +61,18 @@ export default function LoginPage() {
   }, [ready, profile, router]);
 
   const describeError = (err: { code: Parameters<typeof errorMessageKey>[0]; message?: string }): string => {
-    if (err.code === "VALIDATION") {
-      return err.message ? `${t("error.VALIDATION")} ${err.message}` : t("error.VALIDATION");
+    const msg = err.message ?? "";
+    if (/demo accounts/i.test(msg)) return t("login.invalid");
+    if (/too many failed attempts/i.test(msg)) {
+      return /locked/i.test(msg) ? t("error.accountLocked") : t("error.tooManyAttempts");
     }
-    if ((err.code === "FORBIDDEN" || err.code === "NOT_AUTHENTICATED") && err.message) return err.message;
+    if (/inactive/i.test(msg)) return t("error.accountInactive");
+    if (/account not found/i.test(msg)) return t("error.accountNotFound");
+    if (/invalid email or password/i.test(msg)) return t("error.invalidCredentials");
+    if (/enter your email and password/i.test(msg)) return t("error.enterEmailPassword");
+    if (err.code === "VALIDATION") {
+      return msg ? `${t("error.VALIDATION")} ${msg}` : t("error.VALIDATION");
+    }
     return t(errorMessageKey(err.code));
   };
 
@@ -151,7 +159,7 @@ export default function LoginPage() {
           <section aria-labelledby="login-heading" className="min-w-0">
             <span className="hos-chip">
               <span className="hos-pulse-dot text-success" aria-hidden="true" />
-              SECURE ACCESS // NODE 01
+              {t("login.secureAccess")}
             </span>
             <h1
               id="login-heading"
@@ -171,7 +179,7 @@ export default function LoginPage() {
                   <KeyRound className="size-4" />
                 </span>
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                  AUTH // EMAIL + PASSWORD
+                  {t("login.authMethod")}
                 </p>
               </div>
               <TextField
@@ -260,7 +268,7 @@ export default function LoginPage() {
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("login.demoHint")}</p>
                   </div>
                 </div>
-                <span className="hos-chip hidden lg:inline-flex">DEMO // 07 ROLES</span>
+                <span className="hos-chip hidden lg:inline-flex">{t("login.demoRoles")}</span>
               </div>
 
               <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
@@ -287,7 +295,7 @@ export default function LoginPage() {
                             className="shrink-0 rounded-full border border-border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
                             aria-hidden="true"
                           >
-                            {account.role.replace("super_admin", "owner")}
+                            {roleLabel(account.role, t)}
                           </span>
                         </span>
                         <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">

@@ -100,7 +100,7 @@ export default function WardenEasyHome() {
   return (
     <div>
       <div className="mb-5 sm:mb-6">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-brand">EASY MODE // GATE NODE</p>
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-brand">{t("warden.home.eyebrow")}</p>
         <p className="mt-2 text-sm font-semibold text-muted-foreground">{t("warden.home.welcomeBack")}</p>
         <h1 className="mt-0.5 font-display text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
           {t("warden.home.greeting", { name: firstName })}

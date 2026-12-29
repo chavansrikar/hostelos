@@ -6,6 +6,8 @@ import {
   zonedDateTimeToUtc,
   zonedParts,
 } from "./time";
+import { translator, type TFunction } from "@/i18n";
+import type { Language } from "./types";
 
 /**
  * Timezone-aware reporting/analytics date ranges.
@@ -45,6 +47,8 @@ export interface DateRange {
   fromKey: string; // YYYY-MM-DD in institution timezone
   toKey: string; // YYYY-MM-DD in institution timezone
   label: string;
+  /** Set on ranges produced by `previousRange` (comparison baseline). */
+  previous?: boolean;
 }
 
 export interface CustomRangeInput {
@@ -102,13 +106,13 @@ function dayEndUtc(key: string, tz: string): Date {
   return new Date(nextStart.getTime() - 1);
 }
 
-export function formatRangeSpan(fromKey: string, toKey: string, tz: string): string {
+export function formatRangeSpan(fromKey: string, toKey: string, tz: string, lang: Language = "en"): string {
   const fromDate = dayStartUtc(fromKey, tz);
   const toDate = dayStartUtc(toKey, tz);
-  if (fromKey === toKey) return formatDate(fromDate, tz, "en");
+  if (fromKey === toKey) return formatDate(fromDate, tz, lang);
   const sameYear = fromKey.slice(0, 4) === toKey.slice(0, 4);
-  const fromLabel = formatDate(fromDate, tz, "en", { year: !sameYear });
-  const toLabel = formatDate(toDate, tz, "en");
+  const fromLabel = formatDate(fromDate, tz, lang, { year: !sameYear });
+  const toLabel = formatDate(toDate, tz, lang);
   return `${fromLabel} – ${toLabel}`;
 }
 
@@ -118,6 +122,7 @@ function buildRange(
   toKey: string,
   tz: string,
   prefix: string,
+  previous = false,
 ): DateRange {
   return {
     preset,
@@ -126,6 +131,7 @@ function buildRange(
     fromKey,
     toKey,
     label: prefix ? `${prefix} · ${formatRangeSpan(fromKey, toKey, tz)}` : formatRangeSpan(fromKey, toKey, tz),
+    ...(previous ? { previous: true } : {}),
   };
 }
 
@@ -191,29 +197,29 @@ export function previousRange(range: DateRange, tz: string): DateRange {
     case "today":
     case "yesterday": {
       const prevKey = addDaysToDateKey(range.fromKey, -1);
-      return buildRange(range.preset, prevKey, prevKey, tz, "Previous period");
+      return buildRange(range.preset, prevKey, prevKey, tz, "Previous period", true);
     }
     case "last7": {
       const toKey = addDaysToDateKey(range.fromKey, -1);
       const fromKey = addDaysToDateKey(toKey, -6);
-      return buildRange(range.preset, fromKey, toKey, tz, "Previous period");
+      return buildRange(range.preset, fromKey, toKey, tz, "Previous period", true);
     }
     case "last30": {
       const toKey = addDaysToDateKey(range.fromKey, -1);
       const fromKey = addDaysToDateKey(toKey, -29);
-      return buildRange(range.preset, fromKey, toKey, tz, "Previous period");
+      return buildRange(range.preset, fromKey, toKey, tz, "Previous period", true);
     }
     case "current_month":
     case "previous_month": {
       const prevStart = shiftMonthStart(monthStartKey(range.fromKey), -1);
-      return buildRange(range.preset, prevStart, monthEndKey(prevStart), tz, "Previous period");
+      return buildRange(range.preset, prevStart, monthEndKey(prevStart), tz, "Previous period", true);
     }
     case "semester": {
       const year = Number(range.fromKey.slice(0, 4));
       const isOdd = Number(range.fromKey.slice(5, 7)) >= 7;
       const fromKey = isOdd ? `${year}-01-01` : `${year - 1}-07-01`;
       const toKey = isOdd ? `${year}-06-30` : `${year - 1}-12-31`;
-      return buildRange(range.preset, fromKey, toKey, tz, "Previous period");
+      return buildRange(range.preset, fromKey, toKey, tz, "Previous period", true);
     }
     case "custom": {
       const fromDate = new Date(`${range.fromKey}T00:00:00Z`).getTime();
@@ -221,11 +227,30 @@ export function previousRange(range: DateRange, tz: string): DateRange {
       const spanDays = Math.max(1, Math.round((toDate - fromDate) / 86400000) + 1);
       const prevTo = addDaysToDateKey(range.fromKey, -1);
       const prevFrom = addDaysToDateKey(prevTo, -(spanDays - 1));
-      return buildRange(range.preset, prevFrom, prevTo, tz, "Previous period");
+      return buildRange(range.preset, prevFrom, prevTo, tz, "Previous period", true);
     }
     default:
-      return buildRange(range.preset, range.fromKey, range.toKey, tz, "Previous period");
+      return buildRange(range.preset, range.fromKey, range.toKey, tz, "Previous period", true);
   }
+}
+
+/**
+ * Localized human label for a range. English keeps the prebuilt `range.label`
+ * (preset prefix + span); te/hi translate the preset and format the span in
+ * the selected language. Comparison ranges produced by `previousRange` use the
+ * "Previous period" prefix instead of the preset name.
+ */
+export function formatRangeLabel(
+  range: DateRange,
+  tz: string,
+  lang: Language = "en",
+  t?: TFunction,
+): string {
+  if (lang === "en") return range.label;
+  const tr = t ?? translator(lang);
+  const span = formatRangeSpan(range.fromKey, range.toKey, tz, lang);
+  const prefix = range.previous ? tr("range.previousPeriod") : tr(`range.${range.preset}`);
+  return `${prefix} · ${span}`;
 }
 
 /** Every calendar date key (institution timezone) covered by a range, ascending. */

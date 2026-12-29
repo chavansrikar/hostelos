@@ -6,7 +6,7 @@ import { LoadingScreen } from "@/components/ui/misc";
 
 export default function ReportPage() {
   return (
-    <Suspense fallback={<LoadingScreen label="Loading…" />}>
+    <Suspense fallback={<LoadingScreen />}>
       <ReportForm />
     </Suspense>
   );

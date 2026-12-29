@@ -387,7 +387,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={value}>
       {children}
-      <ToastViewport toasts={toasts} dismiss={dismissToast} />
+      <ToastViewport toasts={toasts} dismiss={dismissToast} t={t} />
       <div className="sr-only" aria-live="polite" aria-atomic="true" data-testid="live-polite">
         {live.polite}
       </div>
@@ -398,7 +398,15 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 }
 
-function ToastViewport({ toasts, dismiss }: { toasts: ToastItem[]; dismiss: (id: number) => void }) {
+function ToastViewport({
+  toasts,
+  dismiss,
+  t,
+}: {
+  toasts: ToastItem[];
+  dismiss: (id: number) => void;
+  t: TFunction;
+}) {
   return (
     <div className="no-print pointer-events-none fixed inset-x-0 bottom-4 z-[120] flex flex-col items-center gap-2 px-3 sm:bottom-6 sm:right-6 sm:left-auto sm:items-end sm:px-0">
       {toasts.map((toast) => (
@@ -419,7 +427,7 @@ function ToastViewport({ toasts, dismiss }: { toasts: ToastItem[]; dismiss: (id:
           <button
             type="button"
             onClick={() => dismiss(toast.id)}
-            aria-label="Dismiss"
+            aria-label={t("common.dismiss")}
             className="focus-ring -m-1 rounded-lg p-1 opacity-70 hover:opacity-100"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">

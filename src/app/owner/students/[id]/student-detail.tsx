@@ -110,7 +110,7 @@ export default function StudentDetailClient({ studentId }: { studentId: string }
               </div>
               {row.profile?.phone ? (
                 <div className="col-span-2">
-                  <dt className="text-xs text-muted-foreground">Phone</dt>
+                  <dt className="text-xs text-muted-foreground">{t("common.phone")}</dt>
                   <dd className="inline-flex items-center gap-1.5 font-medium text-foreground">
                     <Phone className="size-3.5 text-muted-foreground" aria-hidden="true" />
                     {row.profile.phone}
@@ -134,11 +134,11 @@ export default function StudentDetailClient({ studentId }: { studentId: string }
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <dt className="text-xs text-muted-foreground">Relation</dt>
+                    <dt className="text-xs text-muted-foreground">{t("common.relation")}</dt>
                     <dd className="font-medium text-foreground">{st.guardian.relation}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted-foreground">Phone</dt>
+                    <dt className="text-xs text-muted-foreground">{t("common.phone")}</dt>
                     <dd className="font-medium text-foreground">{st.guardian.phone}</dd>
                   </div>
                 </div>

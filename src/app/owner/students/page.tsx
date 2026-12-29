@@ -350,7 +350,7 @@ export default function OwnerStudentsPage() {
                 value={form.rollNo}
                 onChange={(e) => setForm({ ...form, rollNo: e.target.value.toUpperCase() })}
                 disabled={form.id !== null}
-                hint={form.id ? "Roll number cannot be changed." : undefined}
+                hint={form.id ? t("owner.students.rollFixed") : undefined}
                 maxLength={30}
                 data-testid="student-rollNo"
               />
@@ -367,11 +367,11 @@ export default function OwnerStudentsPage() {
               <TextField
                 id="student-phone"
                 type="tel"
-                label="Phone"
+                label={t("common.phone")}
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 disabled={form.id === null}
-                hint={form.id === null ? "Can be added after creation." : undefined}
+                hint={form.id === null ? t("owner.students.phoneLater") : undefined}
                 maxLength={30}
                 data-testid="student-phone"
               />

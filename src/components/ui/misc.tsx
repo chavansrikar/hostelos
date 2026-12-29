@@ -1,5 +1,8 @@
+"use client";
+
 import * as React from "react";
 import { CheckCircle2, Info, Loader2, TriangleAlert, type LucideIcon } from "lucide-react";
+import { useOptionalApp } from "@/components/providers";
 import { cn, initials } from "@/lib/utils";
 import type { Tone } from "@/lib/domain/types";
 
@@ -15,6 +18,8 @@ export function Spinner({ className, label }: { className?: string; label?: stri
 }
 
 export function LoadingScreen({ label, fullPage = true }: { label?: string; fullPage?: boolean }) {
+  const app = useOptionalApp();
+  const resolvedLabel = label ?? app?.t("common.loading") ?? "Loading…";
   return (
     <div
       className={cn("flex items-center justify-center", fullPage ? "min-h-dvh bg-background" : "min-h-[40vh]")}
@@ -25,7 +30,7 @@ export function LoadingScreen({ label, fullPage = true }: { label?: string; full
         <span className="flex size-12 items-center justify-center rounded-2xl border border-border bg-surface shadow-card">
           <Loader2 className="size-6 animate-spin text-brand" aria-hidden="true" />
         </span>
-        {label ? <p className="text-sm font-medium">{label}</p> : <span className="sr-only">Loading</span>}
+        <p className="text-sm font-medium">{resolvedLabel}</p>
       </div>
     </div>
   );

@@ -107,7 +107,7 @@ export default function StudentHomePage() {
   return (
     <div className="space-y-4" data-testid="student-home">
       <div>
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-brand">STUDENT // HOME</p>
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-brand">{t("student.home.eyebrow")}</p>
         <h1 className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
           {t("student.home.greeting", { name: firstName })}
         </h1>

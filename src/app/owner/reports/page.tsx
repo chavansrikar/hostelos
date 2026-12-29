@@ -20,6 +20,7 @@ import {
 } from "@/lib/domain/reports";
 import { formatDateTime } from "@/lib/domain/time";
 import { downloadPdfFile, downloadTextFile } from "@/lib/utils";
+import { hasTranslationKey } from "@/i18n";
 
 const PERIOD_KINDS: { value: ReportPeriod; testId: string; labelKey: "owner.reports.daily" | "owner.reports.weekly" | "owner.reports.monthly" }[] = [
   { value: "daily", testId: "report-period-daily", labelKey: "owner.reports.daily" },
@@ -43,6 +44,8 @@ export default function OwnerReportsPage() {
     range,
     hostelIds: hostelId === "all" ? undefined : [hostelId],
     now,
+    t,
+    lang,
   });
 
   const stamp = report.generatedAt.slice(0, 10);
@@ -61,6 +64,12 @@ export default function OwnerReportsPage() {
   const totalsEntries = Object.entries(report.totals);
   const alignedTotals =
     totalsEntries.length > 0 && Object.keys(report.totals).every((k) => report.columns.some((c) => c.key === k));
+  const totalLabel = (key: string) => {
+    const column = report.columns.find((c) => c.key === key);
+    if (column) return column.label;
+    const totalKey = `report.total.${key}`;
+    return hasTranslationKey(totalKey) ? t(totalKey) : key;
+  };
 
   return (
     <div className="space-y-5" data-testid="owner-reports-page">
@@ -224,7 +233,7 @@ export default function OwnerReportsPage() {
                   <>
                     <TD>{t("owner.reports.totals")}</TD>
                     <TD colSpan={Math.max(1, report.columns.length - 1)} className="text-right">
-                      {totalsEntries.map(([k, v]) => `${k}: ${v}`).join(" · ")}
+                      {totalsEntries.map(([k, v]) => `${totalLabel(k)}: ${v}`).join(" · ")}
                     </TD>
                   </>
                 )}

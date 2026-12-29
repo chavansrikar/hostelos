@@ -91,10 +91,12 @@ html[data-high-contrast="true"] {
   --color-violet: var(--violet);
   --color-violet-50: var(--violet-50);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-inter), var(--font-noto-telugu), var(--font-noto-hindi), ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-space-grotesk), var(--font-inter), var(--font-noto-telugu), var(--font-noto-hindi),
     ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: var(--font-jetbrains-mono), var(--font-noto-telugu), var(--font-noto-hindi), ui-monospace,
+    SFMono-Regular, Menlo, Consolas, monospace;
   --font-telugu: var(--font-noto-telugu), var(--font-inter), ui-sans-serif, sans-serif;
   --font-hindi: var(--font-noto-hindi), var(--font-inter), ui-sans-serif, sans-serif;
 
@@ -124,7 +126,8 @@ body {
     radial-gradient(900px 520px at 100% 0%, rgb(14 165 233 / 0.09), transparent 58%);
   background-attachment: fixed;
   color: var(--foreground);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-inter), var(--font-noto-telugu), var(--font-noto-hindi), ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   min-height: 100dvh;
@@ -136,12 +139,32 @@ html[data-high-contrast="true"] body {
 
 html[lang="te"] body {
   font-family: var(--font-noto-telugu), var(--font-inter), ui-sans-serif, sans-serif;
-  line-height: 1.65;
+  line-height: 1.75;
+  overflow-wrap: break-word;
 }
 
 html[lang="hi"] body {
   font-family: var(--font-noto-hindi), var(--font-inter), ui-sans-serif, sans-serif;
-  line-height: 1.65;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+
+/* Indic scripts need wider line boxes for matras and no artificial tracking
+   (letter-spacing breaks conjunct/matra shaping and causes misalignment). */
+html[lang="te"] body *,
+html[lang="hi"] body * {
+  letter-spacing: normal !important;
+}
+
+html[lang="te"] :where(h1, h2, h3, h4, h5, h6),
+html[lang="hi"] :where(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.42 !important;
+  text-wrap: balance;
+}
+
+html[lang="te"] :where(button, a, label, input, select, textarea),
+html[lang="hi"] :where(button, a, label, input, select, textarea) {
+  line-height: 1.55;
 }
 
 ::selection {
@@ -434,7 +457,7 @@ html[data-reduced-motion="true"] *::after {
   border: 1px solid rgb(148 163 255 / 0.24);
   background: rgb(15 23 52 / 0.62);
   padding: 0.4rem 0.75rem;
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains-mono), var(--font-noto-telugu), var(--font-noto-hindi), ui-monospace, monospace;
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -444,7 +467,7 @@ html[data-reduced-motion="true"] *::after {
 }
 
 .hos-eyebrow {
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-family: var(--font-jetbrains-mono), var(--font-noto-telugu), var(--font-noto-hindi), ui-monospace, monospace;
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.2em;

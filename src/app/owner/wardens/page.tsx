@@ -297,7 +297,7 @@ export default function OwnerWardensPage() {
                 label={t("owner.wardens.employeeId")}
                 value={form.employeeId}
                 onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
-                hint={form.id ? undefined : "Generated automatically if left blank."}
+                hint={form.id ? undefined : t("owner.wardens.employeeIdHint")}
                 maxLength={40}
                 data-testid="warden-employeeId"
               />
@@ -358,7 +358,7 @@ export default function OwnerWardensPage() {
                           id={`warden-floors-${hostelId}`}
                           label={t("owner.wardens.floorsFor", { hostel: h?.name ?? hostelId })}
                           value={form.responsibilities[hostelId] ?? ""}
-                          placeholder="Ground floor, 1st floor"
+                          placeholder={t("owner.wardens.floorsPlaceholder")}
                           onChange={(e) =>
                             setForm({
                               ...form,
@@ -411,9 +411,9 @@ export default function OwnerWardensPage() {
         }
         body={
           toggleTarget && toggleTarget.warden.status === "active"
-            ? t("owner.wardens.confirmDeactivate", { name: toggleTarget.profile?.fullName ?? "Warden" })
+            ? t("owner.wardens.confirmDeactivate", { name: toggleTarget.profile?.fullName ?? t("role.warden") })
             : toggleTarget
-              ? `${toggleTarget.profile?.fullName ?? "Warden"} — ${t("owner.wardens.activate")}`
+              ? `${toggleTarget.profile?.fullName ?? t("role.warden")} — ${t("owner.wardens.activate")}`
               : undefined
         }
         confirmLabel={
@@ -431,7 +431,7 @@ export default function OwnerWardensPage() {
         title={t("owner.wardens.reset")}
         body={
           resetTarget
-            ? `${resetTarget.profile?.fullName ?? "Warden"} — ${t("owner.wardens.resetDone")}`
+            ? `${resetTarget.profile?.fullName ?? t("role.warden")} — ${t("owner.wardens.resetDone")}`
             : undefined
         }
         confirmLabel={t("owner.wardens.reset")}

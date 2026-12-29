@@ -264,7 +264,7 @@ export default function OwnerHostelsPage() {
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
                 maxLength={12}
-                hint="Letters, numbers and hyphens"
+                hint={t("owner.hostels.codeHint")}
                 data-testid="hostel-code"
               />
               <SelectField
@@ -297,7 +297,7 @@ export default function OwnerHostelsPage() {
                 value={form.campusId}
                 onChange={(e) => setForm({ ...form, campusId: e.target.value })}
                 disabled={form.id !== null}
-                hint={form.id ? "Campus cannot be changed after creation." : undefined}
+                hint={form.id ? t("owner.hostels.campusFixed") : undefined}
                 data-testid="hostel-campus"
               >
                 {db.campuses.map((c) => (

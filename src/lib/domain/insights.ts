@@ -22,7 +22,8 @@ import {
 } from "./analytics";
 import { previousRange, type DateRange } from "./ranges";
 import { formatDuration } from "./time";
-import type { DemoDb, ReasonCategory } from "./types";
+import { distributionLabel, reasonLabel, translator, type TFunction } from "@/i18n";
+import type { DemoDb, Language, ReasonCategory } from "./types";
 
 export type InsightTone = "neutral" | "info" | "success" | "warning" | "danger";
 
@@ -105,11 +106,20 @@ export function compareMetric(
   return { key, label, current, previous, deltaPct, direction };
 }
 
-export function formatDelta(comparison: Pick<MetricComparison, "current" | "previous" | "deltaPct">): string {
-  if (comparison.current === comparison.previous) return "no change vs previous period";
-  if (comparison.deltaPct === null) return `new vs previous period (was ${comparison.previous})`;
+export function formatDelta(
+  comparison: Pick<MetricComparison, "current" | "previous" | "deltaPct">,
+  t: TFunction = translator("en"),
+): string {
+  if (comparison.current === comparison.previous) return t("insight.delta.noChange");
+  if (comparison.deltaPct === null) {
+    return t("insight.delta.new", { previous: comparison.previous });
+  }
   const sign = comparison.deltaPct > 0 ? "+" : "";
-  return `${sign}${comparison.deltaPct}% vs previous period (was ${comparison.previous})`;
+  return t("insight.delta.change", {
+    sign,
+    pct: comparison.deltaPct,
+    previous: comparison.previous,
+  });
 }
 
 function pct(part: number, total: number): number {
@@ -126,6 +136,8 @@ export function buildOwnerIntelligence(
   range: DateRange,
   now: Date,
   hostelIds?: string[],
+  t: TFunction = translator("en"),
+  lang: Language = "en",
 ): OwnerIntelligence {
   const tz = db.institution.timezone;
   const comparisonRange = previousRange(range, tz);
@@ -145,17 +157,33 @@ export function buildOwnerIntelligence(
   const departments = getDepartmentRange(db, range.from, range.to, hostelIds);
 
   const comparisons: MetricComparison[] = [
-    compareMetric("requests", "Exit requests", current.requests, previous.requests),
-    compareMetric("departures", "Verified departures", current.departures, previous.departures),
-    compareMetric("returns", "Verified returns", current.returns, previous.returns),
-    compareMetric("overdueFlags", "Overdue flags", current.overdueFlags, previous.overdueFlags),
-    compareMetric("lateReturns", "Late returns", current.lateReturns, previous.lateReturns),
-    compareMetric("avgTimeOutsideMinutes", "Avg time outside (min)", current.avgTimeOutsideMinutes, previous.avgTimeOutsideMinutes),
-    compareMetric("avgApprovalMinutes", "Avg approval time (min)", current.avgApprovalMinutes, previous.avgApprovalMinutes),
-    compareMetric("academicRequests", "Academic requests", current.academicRequests, previous.academicRequests),
-    compareMetric("emergenciesReported", "Emergencies reported", current.emergenciesReported, previous.emergenciesReported),
+    compareMetric("requests", t("insight.compare.requests"), current.requests, previous.requests),
+    compareMetric("departures", t("insight.compare.departures"), current.departures, previous.departures),
+    compareMetric("returns", t("insight.compare.returns"), current.returns, previous.returns),
+    compareMetric("overdueFlags", t("insight.compare.overdueFlags"), current.overdueFlags, previous.overdueFlags),
+    compareMetric("lateReturns", t("insight.compare.lateReturns"), current.lateReturns, previous.lateReturns),
+    compareMetric(
+      "avgTimeOutsideMinutes",
+      t("insight.compare.avgTimeOutsideMinutes"),
+      current.avgTimeOutsideMinutes,
+      previous.avgTimeOutsideMinutes,
+    ),
+    compareMetric(
+      "avgApprovalMinutes",
+      t("insight.compare.avgApprovalMinutes"),
+      current.avgApprovalMinutes,
+      previous.avgApprovalMinutes,
+    ),
+    compareMetric("academicRequests", t("insight.compare.academicRequests"), current.academicRequests, previous.academicRequests),
+    compareMetric(
+      "emergenciesReported",
+      t("insight.compare.emergenciesReported"),
+      current.emergenciesReported,
+      previous.emergenciesReported,
+    ),
   ];
   const cmp = (key: string) => comparisons.find((c) => c.key === key)!;
+  const delta = (key: string) => formatDelta(cmp(key), t);
 
   // Pending approvals grouped by the wardens responsible for those hostels.
   const pendingByWarden = db.wardens
@@ -168,7 +196,7 @@ export function buildOwnerIntelligence(
       const profile = db.profiles.find((p) => p.id === w.profileId);
       return {
         wardenId: w.id,
-        wardenName: profile?.fullName ?? "Warden",
+        wardenName: profile?.fullName ?? t("common.warden"),
         hostelNames: hostelIdsAssigned.map((id) => db.hostels.find((h) => h.id === id)?.name ?? id),
         pending,
       };
@@ -188,9 +216,12 @@ export function buildOwnerIntelligence(
     tone: "info",
     title:
       current.requests > 0
-        ? `${current.requests} exit request${current.requests === 1 ? "" : "s"} in this period`
-        : "No exit requests in this period",
-    detail: `Previous period: ${previous.requests}. ${formatDelta(cmp("requests"))}.`,
+        ? t("insight.requests.title", { count: current.requests })
+        : t("insight.requests.empty"),
+    detail: t("insight.requests.detail", {
+      previous: previous.requests,
+      delta: delta("requests"),
+    }),
   });
 
   const topCat = getTopCategory(db, range.from, range.to, hostelIds);
@@ -200,42 +231,76 @@ export function buildOwnerIntelligence(
     tone: "neutral",
     title:
       current.requests > 0
-        ? `Academic reasons: ${academic.academic} of ${current.requests} (${academic.academicPct}%)`
-        : "Academic vs personal split unavailable (no requests)",
+        ? t("insight.academic.title", {
+            academic: academic.academic,
+            requests: current.requests,
+            pct: academic.academicPct,
+          })
+        : t("insight.academic.empty"),
     detail:
       current.requests > 0
-        ? `${academic.other} non-academic request${academic.other === 1 ? "" : "s"}.${
+        ? `${t("insight.academic.detail", { other: academic.other })}${
             academic.bySubcategory[0]
-              ? ` Top academic sub-category: ${academic.bySubcategory[0].label} (${academic.bySubcategory[0].count}).`
+              ? ` ${t("insight.academic.topSub", {
+                  label: distributionLabel(academic.bySubcategory[0].subcategory, t, "subcategory"),
+                  count: academic.bySubcategory[0].count,
+                })}`
               : ""
-          }${topCat ? ` Most common category overall: ${REASON_CATEGORY_LABELS[topCat.category]} (${topCat.count}, ${topCat.pct}%).` : ""}`
-        : `Previous period had ${previous.requests} request${previous.requests === 1 ? "" : "s"}.`,
+          }${
+            topCat
+              ? ` ${t("insight.academic.topCategory", {
+                  label: reasonLabel(topCat.category, t),
+                  count: topCat.count,
+                  pct: topCat.pct,
+                })}`
+              : ""
+          }`
+        : t("insight.academic.previous", { previous: previous.requests }),
   });
 
   insights.push({
     id: "active-days",
     kind: "fact",
     tone: "neutral",
-    title: `Activity recorded on ${activeDays.activeDays} of ${activeDays.totalDays} day${activeDays.totalDays === 1 ? "" : "s"}`,
+    title: t("insight.activeDays.title", {
+      active: activeDays.activeDays,
+      total: activeDays.totalDays,
+    }),
     detail:
       activeDays.activeDays > 0
-        ? `${Math.round((current.requests / activeDays.activeDays) * 10) / 10} requests per active day; ${current.uniqueStudents} unique student${current.uniqueStudents === 1 ? "" : "s"} submitted requests.`
-        : "No requests, verified movements or emergencies were recorded in this range.",
+        ? t("insight.activeDays.detail", {
+            rate: Math.round((current.requests / activeDays.activeDays) * 10) / 10,
+            unique: current.uniqueStudents,
+          })
+        : t("insight.activeDays.empty"),
   });
 
   if (peaks.peakDeparture || peaks.peakReturn) {
     const parts: string[] = [];
     if (peaks.peakDeparture) {
-      parts.push(`Most departures verified around ${peaks.peakDeparture.label} (${peaks.peakDeparture.count}).`);
+      parts.push(
+        t("insight.peaks.departurePart", {
+          label: peaks.peakDeparture.label,
+          count: peaks.peakDeparture.count,
+        }),
+      );
     }
     if (peaks.peakReturn) {
-      parts.push(`Most returns verified around ${peaks.peakReturn.label} (${peaks.peakReturn.count}).`);
+      parts.push(
+        t("insight.peaks.returnPart", {
+          label: peaks.peakReturn.label,
+          count: peaks.peakReturn.count,
+        }),
+      );
     }
     insights.push({
       id: "peaks",
       kind: "fact",
       tone: "info",
-      title: `Peak departure time: ${peaks.peakDeparture ? peaks.peakDeparture.label : "none"}; peak return time: ${peaks.peakReturn ? peaks.peakReturn.label : "none"}`,
+      title: t("insight.peaks.title", {
+        departure: peaks.peakDeparture ? peaks.peakDeparture.label : t("insight.peaks.none"),
+        returnTime: peaks.peakReturn ? peaks.peakReturn.label : t("insight.peaks.none"),
+      }),
       detail: parts.join(" "),
     });
   } else {
@@ -243,8 +308,11 @@ export function buildOwnerIntelligence(
       id: "peaks",
       kind: "fact",
       tone: "neutral",
-      title: "No verified departures or returns in this period",
-      detail: `Previous period: ${previous.departures} departures and ${previous.returns} returns verified.`,
+      title: t("insight.peaks.empty"),
+      detail: t("insight.peaks.previous", {
+        departures: previous.departures,
+        returns: previous.returns,
+      }),
     });
   }
 
@@ -254,12 +322,22 @@ export function buildOwnerIntelligence(
     tone: "neutral",
     title:
       timeOutside.trips > 0
-        ? `Average time outside: ${formatDuration(timeOutside.avgMinutes)}`
-        : "No completed trips in this period",
+        ? t("insight.timeOutside.title", {
+            duration: formatDuration(timeOutside.avgMinutes, lang),
+          })
+        : t("insight.timeOutside.empty"),
     detail:
       timeOutside.trips > 0
-        ? `${timeOutside.trips} completed trip${timeOutside.trips === 1 ? "" : "s"}; median ${formatDuration(timeOutside.medianMinutes)}, longest ${formatDuration(timeOutside.longestMinutes)}. ${formatDelta(cmp("avgTimeOutsideMinutes"))}.`
-        : `Previous period average: ${previous.avgTimeOutsideMinutes} min across ${previous.completedTrips} completed trip${previous.completedTrips === 1 ? "" : "s"}.`,
+        ? t("insight.timeOutside.detail", {
+            trips: timeOutside.trips,
+            median: formatDuration(timeOutside.medianMinutes, lang),
+            longest: formatDuration(timeOutside.longestMinutes, lang),
+            delta: delta("avgTimeOutsideMinutes"),
+          })
+        : t("insight.timeOutside.previous", {
+            average: previous.avgTimeOutsideMinutes,
+            trips: previous.completedTrips,
+          }),
   });
 
   insights.push({
@@ -268,31 +346,57 @@ export function buildOwnerIntelligence(
     tone: returnDelay.late > 0 ? "warning" : "success",
     title:
       returnDelay.returned > 0
-        ? `Late returns: ${returnDelay.late} of ${returnDelay.returned} (${returnDelay.latePct}%)`
-        : "No returns to assess for lateness in this period",
+        ? t("insight.lateReturns.title", {
+            late: returnDelay.late,
+            returned: returnDelay.returned,
+            pct: returnDelay.latePct,
+          })
+        : t("insight.lateReturns.none"),
     detail:
       returnDelay.returned > 0
-        ? `Average delay ${returnDelay.avgDelayMinutes} min among late returns; longest ${returnDelay.maxDelayMinutes} min. Overdue flags: ${returnDelay.overdueFlags}. ${formatDelta(cmp("lateReturns"))}.`
-        : `Previous period: ${previous.returnedTrips} return${previous.returnedTrips === 1 ? "" : "s"}, ${previous.lateReturns} late.`,
+        ? t("insight.lateReturns.detail", {
+            avg: returnDelay.avgDelayMinutes,
+            max: returnDelay.maxDelayMinutes,
+            flags: returnDelay.overdueFlags,
+            delta: delta("lateReturns"),
+          })
+        : t("insight.lateReturns.previous", {
+            returned: previous.returnedTrips,
+            late: previous.lateReturns,
+          }),
   });
 
   insights.push({
     id: "repeat-requests",
     kind: "fact",
     tone: "neutral",
-    title: `${repeats.repeatStudents} student${repeats.repeatStudents === 1 ? "" : "s"} made 2+ requests`,
+    title: t("insight.repeatRequests.title", { students: repeats.repeatStudents }),
     detail:
       repeats.repeatStudents > 0
-        ? `${repeats.repeatRequests} of ${current.requests} requests came from repeat requesters out of ${repeats.totalRequesters} total. Highest: ${repeats.top[0]?.name ?? "—"} (${repeats.top[0]?.count ?? 0}).`
-        : `No student submitted more than one request in this period (${repeats.totalRequesters} requester${repeats.totalRequesters === 1 ? "" : "s"}).`,
+        ? t("insight.repeatRequests.detail", {
+            repeat: repeats.repeatRequests,
+            requests: current.requests,
+            total: repeats.totalRequesters,
+            name: repeats.top[0]?.name ?? "—",
+            count: repeats.top[0]?.count ?? 0,
+          })
+        : t("insight.repeatRequests.none", { total: repeats.totalRequesters }),
   });
 
   insights.push({
     id: "weekday-weekend",
     kind: "fact",
     tone: "neutral",
-    title: `Weekday average ${weekdayWeekend.weekdayRequestsPerDay}/day vs weekend ${weekdayWeekend.weekendRequestsPerDay}/day`,
-    detail: `Weekdays: ${weekdayWeekend.weekday.requests} requests over ${weekdayWeekend.weekday.days} day(s); weekends: ${weekdayWeekend.weekend.requests} requests over ${weekdayWeekend.weekend.days} day(s).`,
+    title: t("insight.weekdayWeekend.title", {
+      weekday: weekdayWeekend.weekdayRequestsPerDay,
+      weekend: weekdayWeekend.weekendRequestsPerDay,
+    }),
+    detail: t("insight.weekdayWeekend.detail", {
+      weekdayRequests: weekdayWeekend.weekday.requests,
+      weekdayDays: weekdayWeekend.weekday.days,
+      weekendRequests: weekdayWeekend.weekend.requests,
+      weekendDays: weekdayWeekend.weekend.days,
+    }),
   });
 
   insights.push({
@@ -301,20 +405,36 @@ export function buildOwnerIntelligence(
     tone: current.avgApprovalMinutes > db.settings.approvalSlaMinutes ? "warning" : "neutral",
     title:
       current.decided > 0
-        ? `Approval rate ${current.approvalRatePct}% with average decision time ${current.avgApprovalMinutes} min`
-        : "No approvals or rejections decided in this period",
+        ? t("insight.approval.title", {
+            rate: current.approvalRatePct,
+            minutes: current.avgApprovalMinutes,
+          })
+        : t("insight.approval.none"),
     detail:
       current.decided > 0
-        ? `${current.approved} approved, ${current.rejected} rejected. Policy SLA: ${db.settings.approvalSlaMinutes} min. ${formatDelta(cmp("avgApprovalMinutes"))}. Pending right now: ${current.pendingNow}.`
-        : `Pending approvals right now: ${current.pendingNow}. Policy SLA: ${db.settings.approvalSlaMinutes} min.`,
+        ? t("insight.approval.detail", {
+            approved: current.approved,
+            rejected: current.rejected,
+            sla: db.settings.approvalSlaMinutes,
+            delta: delta("avgApprovalMinutes"),
+            pending: current.pendingNow,
+          })
+        : t("insight.approval.noDecision", {
+            pending: current.pendingNow,
+            sla: db.settings.approvalSlaMinutes,
+          }),
   });
 
   insights.push({
     id: "emergencies",
     kind: "fact",
     tone: current.emergenciesReported > 0 ? "warning" : "neutral",
-    title: `${current.emergenciesReported} emergenc${current.emergenciesReported === 1 ? "y" : "ies"} reported in this period`,
-    detail: `${current.emergenciesResolved} resolved in this period. Unresolved right now: ${openEmergenciesNow}. ${formatDelta(cmp("emergenciesReported"))}.`,
+    title: t("insight.emergencies.title", { count: current.emergenciesReported }),
+    detail: t("insight.emergencies.detail", {
+      resolved: current.emergenciesResolved,
+      open: openEmergenciesNow,
+      delta: delta("emergenciesReported"),
+    }),
   });
 
   // ── Actionable intelligence ──
@@ -324,8 +444,8 @@ export function buildOwnerIntelligence(
     actions.push({
       id: "supervision-departure",
       tone: "info",
-      title: `Plan gate supervision around ${peaks.peakDeparture.label}`,
-      detail: `${peaks.peakDeparture.count} departures were verified in this hour slot during the period.`,
+      title: t("action.supervisionDeparture.title", { label: peaks.peakDeparture.label }),
+      detail: t("action.supervisionDeparture.detail", { count: peaks.peakDeparture.count }),
       href: "/owner/movement",
     });
   }
@@ -333,8 +453,8 @@ export function buildOwnerIntelligence(
     actions.push({
       id: "supervision-return",
       tone: "info",
-      title: `Expect return traffic around ${peaks.peakReturn.label}`,
-      detail: `${peaks.peakReturn.count} returns were verified in this hour slot during the period.`,
+      title: t("action.supervisionReturn.title", { label: peaks.peakReturn.label }),
+      detail: t("action.supervisionReturn.detail", { count: peaks.peakReturn.count }),
       href: "/owner/movement",
     });
   }
@@ -350,11 +470,14 @@ export function buildOwnerIntelligence(
     actions.push({
       id: "pending-approvals",
       tone: overduePending > 0 ? "warning" : "info",
-      title: `${current.pendingNow} pending request${current.pendingNow === 1 ? "" : "s"} awaiting a warden decision`,
+      title: t("action.pendingApprovals.title", { count: current.pendingNow }),
       detail:
         overduePending > 0
-          ? `${overduePending} have been pending longer than the ${db.settings.approvalSlaMinutes} min policy.`
-          : `Within the ${db.settings.approvalSlaMinutes} min policy window.`,
+          ? t("action.pendingApprovals.overdue", {
+              count: overduePending,
+              sla: db.settings.approvalSlaMinutes,
+            })
+          : t("action.pendingApprovals.within", { sla: db.settings.approvalSlaMinutes }),
       href: "/owner/movement?filter=pending",
     });
   }
@@ -363,7 +486,7 @@ export function buildOwnerIntelligence(
     actions.push({
       id: `warden-pending-${w.wardenId}`,
       tone: "warning",
-      title: `${w.wardenName} has ${w.pending} pending request${w.pending === 1 ? "" : "s"}`,
+      title: t("action.wardenPending.title", { name: w.wardenName, count: w.pending }),
       detail: w.hostelNames.join(", "),
       href: "/owner/wardens",
     });
@@ -373,8 +496,11 @@ export function buildOwnerIntelligence(
     actions.push({
       id: "late-returns",
       tone: "warning",
-      title: `Follow up on ${returnDelay.late} late return${returnDelay.late === 1 ? "" : "s"}`,
-      detail: `Average delay ${returnDelay.avgDelayMinutes} min; ${returnDelay.overdueFlags} overdue flag(s) recorded in this period.`,
+      title: t("action.lateReturns.title", { count: returnDelay.late }),
+      detail: t("action.lateReturns.detail", {
+        avg: returnDelay.avgDelayMinutes,
+        flags: returnDelay.overdueFlags,
+      }),
       href: "/owner/movement?filter=overdue",
     });
   }
@@ -383,8 +509,15 @@ export function buildOwnerIntelligence(
     actions.push({
       id: "top-category",
       tone: "neutral",
-      title: `Most common reason: ${REASON_CATEGORY_LABELS[topCat.category]} (${topCat.count}, ${topCat.pct}%)`,
-      detail: `${current.requests} total requests in range; academic share ${current.academicPct}%.`,
+      title: t("action.topCategory.title", {
+        category: reasonLabel(topCat.category, t),
+        count: topCat.count,
+        pct: topCat.pct,
+      }),
+      detail: t("action.topCategory.detail", {
+        requests: current.requests,
+        pct: current.academicPct,
+      }),
       href: "/owner/analytics",
     });
   }
@@ -393,8 +526,11 @@ export function buildOwnerIntelligence(
     actions.push({
       id: "approval-delay",
       tone: "warning",
-      title: `Average approval time (${current.avgApprovalMinutes} min) exceeds the ${db.settings.approvalSlaMinutes} min policy`,
-      detail: `${current.decided} decisions were recorded in this period. Review warden pending queues.`,
+      title: t("action.approvalDelay.title", {
+        avg: current.avgApprovalMinutes,
+        sla: db.settings.approvalSlaMinutes,
+      }),
+      detail: t("action.approvalDelay.detail", { decisions: current.decided }),
       href: "/owner/wardens",
     });
   }
@@ -407,16 +543,27 @@ export function buildOwnerIntelligence(
     actions.push({
       id: `room-anomaly-${topRoom.roomId}`,
       tone: "warning",
-      title: `Room ${topRoom.roomNumber} recorded ${topRoom.requests} requests (${(topRoom.requests / Math.max(1, roomMean)).toFixed(1)}× the top-room average)`,
-      detail: `${topRoom.hostelName} · ${topRoom.overdue} overdue flag(s).`,
+      title: t("action.roomAnomaly.title", {
+        room: topRoom.roomNumber,
+        requests: topRoom.requests,
+        ratio: (topRoom.requests / Math.max(1, roomMean)).toFixed(1),
+      }),
+      detail: t("action.roomAnomaly.detail", {
+        hostel: topRoom.hostelName,
+        flags: topRoom.overdue,
+      }),
       href: "/owner/movement",
     });
   } else if (topRoom && topRoom.requests > 0) {
     actions.push({
       id: "top-room",
       tone: "neutral",
-      title: `Highest-activity room: ${topRoom.roomNumber} (${topRoom.hostelName}) with ${topRoom.requests} requests`,
-      detail: `${topRoom.students} student${topRoom.students === 1 ? "" : "s"} in the room submitted requests in this period.`,
+      title: t("action.topRoom.title", {
+        room: topRoom.roomNumber,
+        hostel: topRoom.hostelName,
+        requests: topRoom.requests,
+      }),
+      detail: t("action.topRoom.detail", { students: topRoom.students }),
       href: "/owner/movement",
     });
   }
@@ -425,8 +572,15 @@ export function buildOwnerIntelligence(
     actions.push({
       id: `dept-anomaly-${topDept.departmentId}`,
       tone: "warning",
-      title: `${topDept.name} accounts for ${pct(topDept.requests, current.requests)}% of requests (${topDept.requests})`,
-      detail: `${topDept.students} active students in scope; ${topDept.overdue} overdue flag(s).`,
+      title: t("action.deptAnomaly.title", {
+        department: topDept.name,
+        pct: pct(topDept.requests, current.requests),
+        count: topDept.requests,
+      }),
+      detail: t("action.deptAnomaly.detail", {
+        students: topDept.students,
+        flags: topDept.overdue,
+      }),
       href: "/owner/analytics",
     });
   }
@@ -435,8 +589,8 @@ export function buildOwnerIntelligence(
     actions.push({
       id: "open-emergencies",
       tone: "danger",
-      title: `${openEmergenciesNow} unresolved emergency report${openEmergenciesNow === 1 ? "" : "s"}`,
-      detail: "Review acknowledgement and resolution status with the hostel warden.",
+      title: t("action.openEmergencies.title", { count: openEmergenciesNow }),
+      detail: t("action.openEmergencies.detail"),
       href: "/owner/emergencies",
     });
   }
@@ -477,8 +631,8 @@ function getTopCategory(
   for (const r of db.requests) {
     if (set && !set.has(r.hostelId)) continue;
     if (!r.submittedAt) continue;
-    const t = new Date(r.submittedAt).getTime();
-    if (t < fromMs || t > toMs) continue;
+    const submitted = new Date(r.submittedAt).getTime();
+    if (submitted < fromMs || submitted > toMs) continue;
     counts.set(r.reasonCategory, (counts.get(r.reasonCategory) ?? 0) + 1);
     total += 1;
   }

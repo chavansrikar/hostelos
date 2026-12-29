@@ -144,7 +144,7 @@ Rules:
 
 Jobs on push (`main`, `develop`, `feature/**`) and PRs to `main`/`develop`:
 1. `quality` — Node 22, `npm ci`, `npm run lint`, `npm run typecheck`,
-   `npm test` (vitest 131/131), `npm run build` in Neon mode (no DB env
+   `npm test` (vitest 145/145), `npm run build` in Neon mode (no DB env
    required at build time).
 2. `sql` — `postgres:17-alpine` service with a health check, PostgreSQL client
    installed, `npm run test:sql` using `TEST_DATABASE_URL` (24/24 assertions

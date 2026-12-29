@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useOptionalApp } from "@/components/providers";
 import { cn } from "@/lib/utils";
 
 export type ModalPlacement = "center" | "bottom" | "right";
@@ -48,9 +49,11 @@ export function Modal({
   hideClose = false,
   testId,
   icon,
-  closeLabel = "Close",
+  closeLabel,
   className,
 }: ModalProps) {
+  const app = useOptionalApp();
+  const resolvedCloseLabel = closeLabel ?? app?.t("common.close") ?? "Close";
   const placementClass =
     placement === "center"
       ? cn(
@@ -86,7 +89,7 @@ export function Modal({
           </div>
           {!hideClose ? (
             <DialogPrimitive.Close
-              aria-label={closeLabel}
+              aria-label={resolvedCloseLabel}
               className="focus-ring absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
             >
               <X className="size-5" aria-hidden="true" />

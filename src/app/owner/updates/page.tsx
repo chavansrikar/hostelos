@@ -143,7 +143,7 @@ export default function OwnerUpdatesPage() {
         const response = updatesResult.value;
         const body = await readJson<UpdatesResponse>(response);
         if (!response.ok || !body?.ok || !Array.isArray(body.updates)) {
-          setLoadError(body?.error?.message || t("issues.updateLoadError"));
+          setLoadError(t("issues.updateLoadError"));
         } else {
           setUpdates(body.updates);
         }
@@ -231,10 +231,10 @@ export default function OwnerUpdatesPage() {
     const body = bodyDraft.trim();
     const errors: FieldErrors = {};
     if (title.length < 3 || title.length > 140) {
-      errors.title = title.length === 0 ? t("common.required") : "3–140 characters";
+      errors.title = title.length === 0 ? t("common.required") : t("issues.updateTitleLength");
     }
     if (body.length < 5 || body.length > 4000) {
-      errors.body = body.length === 0 ? t("common.required") : "5–4000 characters";
+      errors.body = body.length === 0 ? t("common.required") : t("issues.updateBodyLength");
     }
     setFieldErrors(errors);
     if (errors.title || errors.body) {
@@ -264,7 +264,7 @@ export default function OwnerUpdatesPage() {
         });
         const payload = await readJson<SaveUpdateResponse>(response);
         if (!response.ok || !payload?.ok || !payload.update) {
-          setSaveError(payload?.error?.message || t("issues.updateSaveError"));
+          setSaveError(t("issues.updateSaveError"));
           return;
         }
         saved = payload.update;
@@ -310,7 +310,7 @@ export default function OwnerUpdatesPage() {
         });
         const payload = await readJson<SaveUpdateResponse>(response);
         if (!response.ok || !payload?.ok || !payload.update) {
-          setActionError(payload?.error?.message || t("issues.updateSaveError"));
+          setActionError(t("issues.updateSaveError"));
           return;
         }
         saved = payload.update;
@@ -342,7 +342,7 @@ export default function OwnerUpdatesPage() {
         });
         const payload = await readJson<DeleteUpdateResponse>(response);
         if (!response.ok || !payload?.ok) {
-          setActionError(payload?.error?.message || t("issues.updateSaveError"));
+          setActionError(t("issues.updateSaveError"));
           return;
         }
       } else {

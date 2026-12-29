@@ -112,7 +112,7 @@ export default function OwnerIssuesPage() {
       const response = await fetch("/api/issues", { cache: "no-store", credentials: "same-origin" });
       const body = (await response.json().catch(() => null)) as IssuesResponse | null;
       if (!response.ok || !body?.ok || !Array.isArray(body.issues)) {
-        setLoadError(body?.error?.message || t("issues.loadError"));
+        setLoadError(t("issues.loadError"));
         return;
       }
       setIssues(body.issues);
@@ -192,7 +192,7 @@ export default function OwnerIssuesPage() {
         });
         const body = (await response.json().catch(() => null)) as UpdateResponse | null;
         if (!response.ok || !body?.ok || !body.issue) {
-          setSaveError(body?.error?.message || t("issues.updateError"));
+          setSaveError(t("issues.updateError"));
           return;
         }
         updated = body.issue;

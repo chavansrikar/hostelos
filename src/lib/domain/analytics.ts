@@ -1,11 +1,21 @@
-import { addDaysToDateKey, dateKeyInTz, minutesBetween, startOfZonedDayUtc, zonedParts } from "./time";
+import {
+  addDaysToDateKey,
+  dateKeyInTz,
+  formatDuration,
+  localeFor,
+  minutesBetween,
+  startOfZonedDayUtc,
+  zonedParts,
+} from "./time";
 import { eachDateKeyInRange } from "./ranges";
+import { distributionLabel, hasTranslationKey, translator, type TFunction } from "@/i18n";
 import {
   ACADEMIC_CATEGORIES,
   type AcademicSubcategory,
   type DemoDb,
   type EmergencyType,
   type ExitRequest,
+  type Language,
   type ReasonCategory,
 } from "./types";
 import { OUTSIDE_STATES, type ExitRequestState } from "./workflow";
@@ -166,6 +176,7 @@ export function getTrendSeries(
   now: Date,
   days = 14,
   hostelIds?: string[],
+  lang: Language = "en",
 ): TrendPoint[] {
   const tz = db.institution.timezone;
   const todayKey = dateKeyInTz(now, tz);
@@ -174,7 +185,7 @@ export function getTrendSeries(
   const index = new Map(keys.map((k, i) => [k, i]));
   const series: TrendPoint[] = keys.map((key) => ({
     date: key,
-    label: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+    label: new Intl.DateTimeFormat(localeFor(lang), { day: "numeric", month: "short", timeZone: "UTC" }).format(
       new Date(`${key}T00:00:00Z`),
     ),
     requests: 0,
@@ -347,7 +358,12 @@ export interface OccupancyTrendPoint {
  * Occupancy trend (approximation from event history): reconstructs how many
  * students were outside at the end of each local day by replaying movement events.
  */
-export function getOccupancyTrend(db: DemoDb, now: Date, days = 14): OccupancyTrendPoint[] {
+export function getOccupancyTrend(
+  db: DemoDb,
+  now: Date,
+  days = 14,
+  lang: Language = "en",
+): OccupancyTrendPoint[] {
   const tz = db.institution.timezone;
   const todayKey = dateKeyInTz(now, tz);
   const keys: string[] = [];
@@ -369,7 +385,7 @@ export function getOccupancyTrend(db: DemoDb, now: Date, days = 14): OccupancyTr
     outside = Math.max(0, outside + (netByDay.get(key) ?? 0));
     return {
       date: key,
-      label: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+      label: new Intl.DateTimeFormat(localeFor(lang), { day: "numeric", month: "short", timeZone: "UTC" }).format(
         new Date(`${key}T00:00:00Z`),
       ),
       outside,
@@ -388,29 +404,42 @@ export interface AlertItem {
 }
 
 /** Derived alerts for the owner console. Factual only — no accusations or risk scores. */
-export function computeAlerts(db: DemoDb, now: Date): AlertItem[] {
+export function computeAlerts(
+  db: DemoDb,
+  now: Date,
+  t: TFunction = translator("en"),
+  lang: Language = "en",
+): AlertItem[] {
   const alerts: AlertItem[] = [];
   const studentName = (id: string) => {
     const s = db.students.find((x) => x.id === id);
     const p = s ? db.profiles.find((x) => x.id === s.profileId) : undefined;
-    return p?.fullName ?? "Student";
+    return p?.fullName ?? t("report.row.student");
   };
-  const hostelName = (id: string) => db.hostels.find((h) => h.id === id)?.name ?? "Hostel";
+  const hostelName = (id: string) => db.hostels.find((h) => h.id === id)?.name ?? t("common.hostel");
   const roomNum = (id: string) => {
     const s = db.students.find((x) => x.id === id);
     return s?.roomId ? db.rooms.find((r) => r.id === s.roomId)?.number ?? "—" : "—";
+  };
+  const emergencyTypeLabel = (type: string) => distributionLabel(type, t, "emergency");
+  const emergencyStatusLabel = (status: string) => {
+    const key = `owner.emergency.status.${status}`;
+    return hasTranslationKey(key) ? t(key) : status;
   };
 
   for (const r of db.requests) {
     if (r.state === "OVERDUE") {
       const mins = Math.max(0, Math.floor((now.getTime() - new Date(r.expectedReturnAt).getTime()) / 60000));
-      const hours = Math.floor(mins / 60);
       alerts.push({
         id: `overdue-${r.id}`,
         tone: "danger",
         kind: "overdue",
-        title: `${studentName(r.studentId)} is overdue`,
-        detail: `${hostelName(r.hostelId)} · Room ${roomNum(r.studentId)} · expected back ${hours > 0 ? `${hours} h ${mins % 60} min` : `${mins} min`} ago`,
+        title: t("alert.overdue.title", { student: studentName(r.studentId) }),
+        detail: t("alert.overdue.detail", {
+          hostel: hostelName(r.hostelId),
+          room: roomNum(r.studentId),
+          ago: formatDuration(mins, lang),
+        }),
         href: "/owner/movement?filter=overdue",
       });
     }
@@ -422,8 +451,16 @@ export function computeAlerts(db: DemoDb, now: Date): AlertItem[] {
       id: `emergency-event-${ev.id}`,
       tone: ev.status === "open" ? "danger" : "warning",
       kind: "emergency",
-      title: `Emergency (${ev.type}): ${studentName(ev.studentId)}`,
-      detail: `${hostelName(ev.hostelId)} · Room ${roomNum(ev.studentId)} · ${ev.status} · raised ${mins} min ago${ev.escalatedAt ? " · escalated to owner" : ""}`,
+      title: t("alert.emergencyEvent.title", {
+        type: emergencyTypeLabel(ev.type),
+        student: studentName(ev.studentId),
+      }),
+      detail: `${t("alert.emergencyEvent.detail", {
+        hostel: hostelName(ev.hostelId),
+        room: roomNum(ev.studentId),
+        status: emergencyStatusLabel(ev.status),
+        minutes: mins,
+      })}${ev.escalatedAt ? t("alert.emergencyEvent.escalated") : ""}`,
       href: "/owner/emergencies",
     });
   }
@@ -433,8 +470,11 @@ export function computeAlerts(db: DemoDb, now: Date): AlertItem[] {
         id: `emergency-${r.id}`,
         tone: "danger",
         kind: "emergency",
-        title: `Emergency request waiting: ${studentName(r.studentId)}`,
-        detail: `${hostelName(r.hostelId)} · submitted ${Math.max(0, Math.floor((now.getTime() - new Date(r.submittedAt ?? r.createdAt).getTime()) / 60000))} min ago`,
+        title: t("alert.emergencyRequest.title", { student: studentName(r.studentId) }),
+        detail: t("alert.emergencyRequest.detail", {
+          hostel: hostelName(r.hostelId),
+          minutes: Math.max(0, Math.floor((now.getTime() - new Date(r.submittedAt ?? r.createdAt).getTime()) / 60000)),
+        }),
       });
     }
   }
@@ -446,8 +486,12 @@ export function computeAlerts(db: DemoDb, now: Date): AlertItem[] {
           id: `sla-${r.id}`,
           tone: "warning",
           kind: "pending_sla",
-          title: `Approval pending for ${waited} min`,
-          detail: `${studentName(r.studentId)} · ${hostelName(r.hostelId)} · SLA ${db.settings.approvalSlaMinutes} min`,
+          title: t("alert.pendingSla.title", { minutes: waited }),
+          detail: t("alert.pendingSla.detail", {
+            student: studentName(r.studentId),
+            hostel: hostelName(r.hostelId),
+            sla: db.settings.approvalSlaMinutes,
+          }),
         });
       }
     }
@@ -458,8 +502,11 @@ export function computeAlerts(db: DemoDb, now: Date): AlertItem[] {
           id: `gate-${r.id}`,
           tone: "warning",
           kind: "awaiting_gate",
-          title: `Approved but not verified at gate (${waited} min)`,
-          detail: `${studentName(r.studentId)} · ${hostelName(r.hostelId)}`,
+          title: t("alert.gate.title", { minutes: waited }),
+          detail: t("alert.gate.detail", {
+            student: studentName(r.studentId),
+            hostel: hostelName(r.hostelId),
+          }),
         });
       }
     }
@@ -471,8 +518,8 @@ export function computeAlerts(db: DemoDb, now: Date): AlertItem[] {
       id: "dq-no-room",
       tone: "info",
       kind: "data_quality",
-      title: `${unassigned.length} active student${unassigned.length > 1 ? "s" : ""} without a room`,
-      detail: "Assign rooms from Students to keep occupancy accurate.",
+      title: t("alert.noRoom.title", { count: unassigned.length }),
+      detail: t("alert.noRoom.detail"),
       href: "/owner/students?filter=no-room",
     });
   }
@@ -483,8 +530,8 @@ export function computeAlerts(db: DemoDb, now: Date): AlertItem[] {
         id: `dq-over-${room.id}`,
         tone: "warning",
         kind: "data_quality",
-        title: `Room ${room.number} is over capacity (${count}/${room.capacity})`,
-        detail: hostelName(room.hostelId),
+        title: t("alert.overCapacity.title", { room: room.number, count, capacity: room.capacity }),
+        detail: t("alert.overCapacity.detail", { hostel: hostelName(room.hostelId) }),
       });
     }
   }
@@ -638,13 +685,14 @@ export function getTrendSeriesRange(
   from: Date,
   to: Date,
   hostelIds?: string[],
+  lang: Language = "en",
 ): TrendPoint[] {
   const tz = db.institution.timezone;
   const keys = eachDateKeyInRange({ fromKey: dateKeyInTz(from, tz), toKey: dateKeyInTz(to, tz) });
   const index = new Map(keys.map((k, i) => [k, i]));
   const series: TrendPoint[] = keys.map((key) => ({
     date: key,
-    label: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+    label: new Intl.DateTimeFormat(localeFor(lang), { day: "numeric", month: "short", timeZone: "UTC" }).format(
       new Date(`${key}T00:00:00Z`),
     ),
     requests: 0,

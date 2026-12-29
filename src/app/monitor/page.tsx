@@ -21,6 +21,7 @@ import { Alert, EmptyState, PageHeader, StatCard } from "@/components/ui/misc";
 import { Table, TableWrap, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { computeOverview, getHostelSummaries } from "@/lib/domain/analytics";
 import { formatSmartDateTime } from "@/lib/domain/time";
+import { auditActionLabel, distributionLabel, hostelTypeLabel, roleLabel } from "@/i18n";
 import {
   announcementsForProfile,
   emergencyViewsForProfile,
@@ -110,7 +111,7 @@ export default function MonitorPage() {
                   <TD>
                     <span className="block font-semibold text-foreground">{h.name}</span>
                     <span className="text-xs text-muted-foreground">
-                      {h.code} · {h.type}
+                      {h.code} · {hostelTypeLabel(h.type, t)}
                     </span>
                   </TD>
                   <TD className="text-muted-foreground">{h.wardenNames.join(", ") || "—"}</TD>
@@ -207,7 +208,8 @@ export default function MonitorPage() {
                     </Badge>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {v.emergency.type} · {formatSmartDateTime(v.emergency.createdAt, now, tz, lang)}
+                    {distributionLabel(v.emergency.type, t, "emergency")} ·{" "}
+                    {formatSmartDateTime(v.emergency.createdAt, now, tz, lang)}
                     {v.emergency.note ? ` · ${v.emergency.note}` : ""}
                   </p>
                 </li>
@@ -267,9 +269,9 @@ export default function MonitorPage() {
                         {formatSmartDateTime(a.createdAt, now, tz, lang)}
                       </TD>
                       <TD className="text-xs">
-                        {a.actorName} <span className="text-muted-foreground">({a.actorRole})</span>
+                        {a.actorName} <span className="text-muted-foreground">({roleLabel(a.actorRole, t)})</span>
                       </TD>
-                      <TD className="text-xs">{a.action}</TD>
+                      <TD className="text-xs">{auditActionLabel(a.action, t)}</TD>
                       <TD className="text-xs">{a.summary}</TD>
                     </TR>
                   ))}

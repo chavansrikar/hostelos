@@ -228,7 +228,7 @@ export default function OwnerSettingsPage() {
                   value={inst.timezone}
                   onChange={(e) => setInst({ ...inst, timezone: e.target.value })}
                   maxLength={60}
-                  hint="IANA timezone, e.g. Asia/Kolkata"
+                  hint={t("owner.settings.timezoneHint")}
                   data-testid="settings-inst-timezone"
                   fieldClassName="sm:col-span-2"
                 />

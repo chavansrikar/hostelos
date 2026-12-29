@@ -37,7 +37,9 @@ import {
   formatDelta,
   type MetricComparison,
 } from "@/lib/domain/insights";
+import { formatRangeLabel } from "@/lib/domain/ranges";
 import { formatDuration, formatSmartDateTime } from "@/lib/domain/time";
+import { auditActionLabel, distributionLabel } from "@/i18n";
 
 const BAD_WHEN_UP = new Set([
   "overdueFlags",
@@ -98,10 +100,10 @@ export default function OwnerOverviewPage() {
   if (!db) return null;
   const tz = db.institution.timezone;
   const overview = computeOverview(db, now);
-  const alerts = computeAlerts(db, now);
+  const alerts = computeAlerts(db, now, t, lang);
   const summaries = getHostelSummaries(db, now);
   const recentAudit = [...db.auditLogs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
-  const intel = buildOwnerIntelligence(db, rangeState.range, now);
+  const intel = buildOwnerIntelligence(db, rangeState.range, now, undefined, t, lang);
   const { current, previous, range, comparisonRange, returnDelay, timeOutside, peaks, academic, repeats, weekdayWeekend, activeDays } = intel;
 
   return (
@@ -119,7 +121,7 @@ export default function OwnerOverviewPage() {
           <div className="relative">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="hos-eyebrow">LIVE OPERATIONS // REALTIME</p>
+                <p className="hos-eyebrow">{t("owner.overview.liveEyebrow")}</p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                   <h2
                     id="owner-live-heading"
@@ -128,11 +130,11 @@ export default function OwnerOverviewPage() {
                     <span className="hos-pulse-dot text-[#34d399]" aria-hidden="true" />
                     {t("owner.overview.liveTitle")}
                   </h2>
-                  <Badge tone="success">LIVE</Badge>
+                  <Badge tone="success">{t("owner.overview.liveBadge")}</Badge>
                 </div>
                 <p className="hos-cmd-muted mt-2 max-w-2xl text-sm leading-relaxed">{t("owner.overview.liveSubtitle")}</p>
               </div>
-              <span className="hos-chip hidden sm:inline-flex">SYNC // AUTO</span>
+              <span className="hos-chip hidden sm:inline-flex">{t("owner.overview.syncAuto")}</span>
             </div>
 
             <section aria-label={t("owner.overview.kpis")} className="mt-7">
@@ -431,7 +433,7 @@ export default function OwnerOverviewPage() {
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-foreground">{a.summary}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          {a.actorName} · {a.action}
+                          {a.actorName} · {auditActionLabel(a.action, t)}
                         </p>
                       </div>
                       <span className="whitespace-nowrap text-xs text-muted-foreground">
@@ -454,7 +456,7 @@ export default function OwnerOverviewPage() {
       >
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-brand">
-            HISTORICAL // RANGE ANALYSIS
+            {t("owner.overview.historicalEyebrow")}
           </p>
           <h2 id="owner-historical-heading" className="mt-1.5 font-display text-xl font-semibold tracking-tight text-foreground">
             {t("owner.overview.historicalTitle")}
@@ -476,7 +478,7 @@ export default function OwnerOverviewPage() {
         />
         <p className="text-xs text-muted-foreground" data-testid="insight-period-summary">
           {t("range.comparison", {
-            range: `${comparisonRange.label} (${comparisonRange.fromKey} → ${comparisonRange.toKey})`,
+            range: `${formatRangeLabel(comparisonRange, tz, lang, t)} (${comparisonRange.fromKey} → ${comparisonRange.toKey})`,
           })}
         </p>
 
@@ -484,14 +486,14 @@ export default function OwnerOverviewPage() {
           <StatCard
             label={t("owner.overview.requests")}
             value={current.requests}
-            hint={formatDelta(intel.comparisons.find((c) => c.key === "requests")!)}
+            hint={formatDelta(intel.comparisons.find((c) => c.key === "requests")!, t)}
             icon={FileText}
             testId="insight-kpi-requests"
           />
           <StatCard
             label={t("owner.overview.departures")}
             value={current.departures}
-            hint={formatDelta(intel.comparisons.find((c) => c.key === "departures")!)}
+            hint={formatDelta(intel.comparisons.find((c) => c.key === "departures")!, t)}
             tone="info"
             icon={DoorOpen}
             testId="insight-kpi-departures"
@@ -499,7 +501,7 @@ export default function OwnerOverviewPage() {
           <StatCard
             label={t("owner.overview.returns")}
             value={current.returns}
-            hint={formatDelta(intel.comparisons.find((c) => c.key === "returns")!)}
+            hint={formatDelta(intel.comparisons.find((c) => c.key === "returns")!, t)}
             tone="success"
             icon={CalendarCheck}
             testId="insight-kpi-returns"
@@ -507,14 +509,17 @@ export default function OwnerOverviewPage() {
           <StatCard
             label={t("owner.overview.lateReturns")}
             value={`${returnDelay.late}/${returnDelay.returned}`}
-            hint={`${returnDelay.latePct}% · avg ${returnDelay.avgDelayMinutes} min`}
+            hint={t("owner.overview.lateSummary", {
+              pct: returnDelay.latePct,
+              minutes: returnDelay.avgDelayMinutes,
+            })}
             tone={returnDelay.late > 0 ? "warning" : "success"}
             icon={Clock}
             testId="insight-kpi-late-returns"
           />
           <StatCard
             label={t("owner.overview.avgTimeOutside")}
-            value={formatDuration(timeOutside.avgMinutes)}
+            value={formatDuration(timeOutside.avgMinutes, lang)}
             hint={`${t("owner.overview.completedTrips")}: ${timeOutside.trips}`}
             icon={LogIn}
             testId="insight-kpi-avg-outside"
@@ -549,7 +554,8 @@ export default function OwnerOverviewPage() {
             <CardHeader>
               <CardTitle className="text-base">{t("owner.overview.comparison")}</CardTitle>
               <p className="text-xs text-muted-foreground">
-                {range.label} vs {comparisonRange.label}
+                {formatRangeLabel(range, tz, lang, t)} {t("common.versus")}{" "}
+                {formatRangeLabel(comparisonRange, tz, lang, t)}
               </p>
             </CardHeader>
             <CardContent className="p-0">
@@ -572,7 +578,7 @@ export default function OwnerOverviewPage() {
                         <TD className="text-right">
                           <Badge tone={comparisonTone(c)}>
                             {c.deltaPct === null
-                              ? "new"
+                              ? t("owner.overview.newBadge")
                               : c.deltaPct === 0
                                 ? "0%"
                                 : `${c.deltaPct > 0 ? "+" : ""}${c.deltaPct}%`}
@@ -674,7 +680,11 @@ export default function OwnerOverviewPage() {
             {academic.bySubcategory.length > 0 ? (
               <div className="space-y-1 border-t border-border pt-2">
                 {academic.bySubcategory.slice(0, 4).map((s) => (
-                  <StatLine key={s.subcategory} label={s.label} value={s.count} />
+                  <StatLine
+                    key={s.subcategory}
+                    label={distributionLabel(s.subcategory, t, "subcategory")}
+                    value={s.count}
+                  />
                 ))}
               </div>
             ) : null}
@@ -707,8 +717,12 @@ export default function OwnerOverviewPage() {
               value={`${weekdayWeekend.weekendRequestsPerDay} ${t("owner.overview.requestsPerDay")}`}
             />
             <p className="text-[11px] text-muted-foreground">
-              {weekdayWeekend.weekday.requests} / {weekdayWeekend.weekday.days}d · {weekdayWeekend.weekend.requests} /{" "}
-              {weekdayWeekend.weekend.days}d
+              {t("owner.overview.weekdayBreakdown", {
+                weekdayRequests: weekdayWeekend.weekday.requests,
+                weekdayDays: weekdayWeekend.weekday.days,
+                weekendRequests: weekdayWeekend.weekend.requests,
+                weekendDays: weekdayWeekend.weekend.days,
+              })}
             </p>
           </BreakdownCard>
 

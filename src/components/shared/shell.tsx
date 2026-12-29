@@ -127,9 +127,10 @@ function SidebarNav({
   home: string;
   onNavigate?: () => void;
 }) {
+  const { t } = useApp();
   const pathname = usePathname();
   return (
-    <nav className="flex flex-col gap-0.5" aria-label="Primary">
+    <nav className="flex flex-col gap-0.5" aria-label={t("shell.navPrimary")}>
       {items.map((item) => {
         const active = isActive(pathname, item.href, home);
         const Icon = item.icon;
@@ -340,7 +341,7 @@ export function WardenEasyShell({ children }: { children: ReactNode }) {
       <SkipLink />
       <header className="hos-topbar no-print sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-4xl items-center justify-between gap-2 px-3 sm:px-5">
-          <Link href="/warden" className="focus-ring inline-flex items-center rounded-xl" aria-label="HOSTELOS — Warden">
+          <Link href="/warden" className="focus-ring inline-flex items-center rounded-xl" aria-label={t("shell.wardenTitle")}>
             <span className="sm:hidden">
               <LogoMark className="size-9" iconClassName="size-5" />
             </span>
@@ -407,7 +408,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
           {children}
         </main>
         <nav
-          aria-label="Student navigation"
+          aria-label={t("shell.studentNav")}
           className="no-print fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
         >
           <ul className="grid grid-cols-5 items-end">

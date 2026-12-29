@@ -364,3 +364,37 @@ date · status. Future models must read this before changing architecture.
   chips). Any new custom cosmetic class needs an
   `html[data-high-contrast="true"]` reset. The Telugu/Hindi `landing.*` strings are
   engineering drafts under the existing KI-002 native-review item.
+
+### D-027 — Complete Telugu/Hindi localization, domain localization API, Indic typography
+- **Date:** 2026-12-29 · **Status:** Accepted
+- **Decision:** Remove the Tier 3 English exemption. Every non-brand key
+  (1556) exists in `en`, `te` and `hi`; only brand/proper strings may be
+  identical across languages (`app.name`, `landing.nodeCode`,
+  `landing.nexusBrand`, `landing.heroLanguages`, `landing.previewNodeId`).
+  `src/i18n/__tests__/i18n.test.ts` enforces full non-brand coverage and
+  placeholder parity. Domain output localizes through helper APIs
+  (`hasTranslationKey`, `roleLabel`, `auditActionLabel`, `auditEntityLabel`,
+  `reasonLabel`, `hostelTypeLabel`, `distributionLabel`) and optional `lang`/`t`
+  parameters on date/duration/range formatting, `formatDelta`,
+  `getTrendSeries`, `computeAlerts`, `buildOwnerIntelligence` and
+  `buildGenericReport`/CSV while preserving English defaults and signatures.
+  Recorded authored content (names, reasons, notes, stored audit summaries,
+  notifications) stays as authored; codes map to localized display labels.
+  Login/validation errors map to localized dictionary keys instead of raw
+  English/server messages. Indic typography adds Noto font-stack fallbacks,
+  `html[lang="te"] body` line-height 1.75, `hi` 1.7, `overflow-wrap: break-word`,
+  `letter-spacing: normal !important` for Indic text, heading line-height 1.42
+  with balanced wrapping, and control line-height 1.55. `Card` gets `min-w-0`
+  so tables/charts in CSS grids scroll inside cards instead of widening the
+  page at 390px.
+- **Reason:** Users reported Telugu/Hindi text incomplete and visually
+  misaligned. English owner/report/domain copy, letterspaced uppercase labels
+  over Indic matras, tight line-heights and grid min-content expansion made
+  translations look broken even where keys existed.
+- **Consequences:** Native review is still required before institutional
+  production use (KI-002; these remain engineering drafts). Any new card that
+  hosts a table/chart in a grid must keep `min-w-0`. English defaults remain
+  unchanged for existing unit/E2E contracts. Localized domain and E2E
+  localization specs are now regression gates (vitest 145/145, Playwright
+  25/25, visual audit 49 page/viewport checks with 0 horizontal overflow and 0
+  console/page errors).

@@ -28,11 +28,11 @@ function WardenReportsContent() {
   if (!db || !profile) return null;
   const warden = wardenByProfileId(db, profile.id);
   const hostelIds = warden?.hostelIds ?? [];
-  const report = buildReport(db, "daily", now, hostelIds);
+  const report = buildReport(db, "daily", now, hostelIds, t, lang);
   const tz = db.institution.timezone;
 
   const exportCsv = () => {
-    const columns = reportToCsvColumns().map((c) => ({ key: c.key as string, label: c.label }));
+    const columns = reportToCsvColumns(t).map((c) => ({ key: c.key as string, label: c.label }));
     const rows = report.rows.map((r) => ({ ...r }) as unknown as Record<string, unknown>);
     const csv = toCsv(columns, rows);
     downloadTextFile(`hostelos-daily-report-${report.generatedAt.slice(0, 10)}.csv`, csv);
