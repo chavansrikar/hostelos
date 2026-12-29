@@ -73,6 +73,7 @@ institution onboarding/seed replacement.
 - Deployed commit `2eb2aa8` to Vercel production (deployment `hostelos-51y3eycha-...` ready).
 - Post-deploy live verification (NEXUS, commit `741df79`, 2026-12-29): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` **34/34 PASS** (`/tmp/opencode/smoke-nexus.log`); live UI check **13/13 pages overflow 0** with 0 page/console errors — public `/`, `/login`, `/report`, `/feedback`, `/updates` at 360px; owner `/owner` at 1440/390 (`commandDeck=1`, `compactKpis=11`), `/owner/issues`, `/owner/updates` at 390px; warden `/warden` at 820/360; student `/student` at 360 — screenshots `/tmp/opencode/shots-live/`; integration API no auth 401, Bearer health 200 `keyLabel:"ace"`, summary 200 (130 students, 4 hostels, 82 requests, 8 overdue).
 - Earlier post-deploy live verification (commit `2eb2aa8`): `/api/health` 200; smoke **34/34**; live UI overflow **8/8**; integration API health/summary 200, no auth 401, `limit=0` 422.
+- GitHub Actions run [52495688026](https://github.com/chavansrikar/hostelos/actions/runs/52495688026) on `741df79` — **all green** (quality, SQL, Playwright E2E + axe).
 
 ## Risks / watch items
 
