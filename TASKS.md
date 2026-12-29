@@ -4,10 +4,12 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- HOSTELOS // NEXUS redesign: local verification complete; committing, pushing, deploying to Vercel production and live-verifying.
+- Idle — HOSTELOS // NEXUS redesign committed, deployed and live-verified.
 
 ## Next
-- [ ] Commit NEXUS redesign, push `feature/production-intelligence`, deploy production snapshot, verify `/api/health`, smoke 34/34, live UI overflow/screenshots + integration API and record live evidence.
+- [ ] Notification channel adapters (email/SMS/push seams documented, no credentials).
+- [ ] Native review of te/hi translations (KI-002), including the 5 new `landing.*` keys.
+- [ ] Replace showcase seed/demo accounts with real institution onboarding tooling; retire stale Supabase wording in older docs (KI-001).
 
 ## Backlog
 - [ ] Notification channel adapters (email/SMS/push seams documented, no credentials).
@@ -22,7 +24,9 @@
 - [x] Redesigned app chrome (`src/components/shared/shell.tsx` obsidian rail, glass topbars, student cosmos backdrop, gradient FAB, display headers) and dashboards: owner `/owner` (`.hos-command` live operations deck + 4 command KPIs + alerts/quick links panels + 11 compact KPIs), warden easy `/warden` (`.hos-easy-tile` tone glows + `.hos-stat` quick status), student `/student` (`.hos-student-status` cards); narrow-grid robustness fixes in monitor, warden overview, owner hostel detail, owner historical breakdown.
 - [x] Verified gates: `npm run lint` clean, `npx tsc --noEmit` clean, `npx vitest run` **131/131**, `npx playwright test` **21/21** (axe 6/6 + responsive 5/5), `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` PASS, `npm run test:sql` **24/24**; 19 after screenshots `/tmp/opencode/shots-after/`; landing overflow 0 at 1440/820/390; HC check `/tmp/opencode/high-contrast-check.mjs` → `data-high-contrast="true"`, 0 overflow / 0 errors on `/owner/issues`, `/owner`, `/updates`, `/report`, `/`, screenshots `/tmp/opencode/shots-hc/`.
 - [x] Updated docs: `docs/DESIGN_SYSTEM.md` (NEXUS rewrite), `docs/DECISIONS.md` D-026, `docs/RELEASE_NOTES.md` 0.2.0-nexus, `docs/FEATURE_REGISTRY.md` F-054, `docs/PROJECT_STATUS.md`, `docs/SESSION_HANDOFF.md`, `docs/KNOWN_ISSUES.md` KI-002, `TASKS.md`.
-- [ ] Commit, push, deploy production and live-verify (in progress).
+- [x] Committed `741df79` (`feat(design): HOSTELOS // NEXUS redesign with cosmos public surfaces and command-deck app chrome`) and pushed to `origin/feature/production-intelligence`.
+- [x] Deployed production snapshot from `git archive HEAD` → Vercel deployment `dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf` (`hostelos-nvefa0da3-chavansrikars-projects.vercel.app`), aliased to https://hostelos-kappa.vercel.app (log `/tmp/opencode/deploy-nexus.log`).
+- [x] Live verification (2026-12-29 after redeploy): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` **34/34 PASS** (`/tmp/opencode/smoke-nexus.log`); live UI check `/tmp/opencode/live-nexus-check.mjs` + `live-nexus-check2.mjs` → overflow 0 with 0 page/console errors on public `/`, `/login`, `/report`, `/feedback`, `/updates` at 360px; owner `/owner` at 1440/390 (`commandDeck=1`, `compactKpis=11`), `/owner/issues` + `/owner/updates` at 390px; warden easy `/warden` at 360/820; student `/student` at 360 — screenshots `/tmp/opencode/shots-live/`; integration API no auth 401, Bearer health 200 `keyLabel:"ace"`, summary 200 (130 students, 4 hostels, 82 requests, 8 overdue).
 
 ## Files changed (HOSTELOS // NEXUS)
 - `src/app/{globals.css,layout.tsx,page.tsx,login/page.tsx,owner/page.tsx,warden/page.tsx,warden/overview/page.tsx,student/page.tsx,monitor/page.tsx,owner/hostels/[id]/hostel-detail.tsx}`

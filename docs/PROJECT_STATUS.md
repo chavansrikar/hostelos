@@ -26,7 +26,7 @@ institution onboarding/seed replacement.
 ## Live deployment
 
 - **Production URL:** https://hostelos-kappa.vercel.app
-- **Latest deploy:** commit `2eb2aa8` (2026-12-29) — E2E/axe/CI/load test + a11y/responsive fixes; Vercel deployment `hostelos-51y3eycha-...` ready.
+- **Latest deploy:** commit `741df79` (2026-12-29) — HOSTELOS // NEXUS visual redesign; Vercel deployment `hostelos-nvefa0da3-...` (`dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf`) ready and aliased to https://hostelos-kappa.vercel.app.
 - **Project:** `chavansrikars-projects/hostelos` (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`), connected to GitHub `chavansrikar/hostelos`.
 - **Backend on live:** `neon` (Neon Postgres via `NEXT_PUBLIC_DATA_BACKEND=neon`; Vercel env for production/preview/development). Demo mode remains the default when the variable is unset and is always labelled `DEMO DATA`.
 - **Health:** `GET /api/health` → `200` `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":true,...}`.
@@ -71,7 +71,8 @@ institution onboarding/seed replacement.
 - Live integration API verification: `/api/health` `integrationApi:true`; no auth 401 `NOT_AUTHENTICATED`; Bearer health 200 `keyLabel:"ace"`; `x-api-key` students 200 `total:130`; requests `state=pending` 200 `total:6`; summary 200 (ACE, 130 students, 4 hostels, 80 requests, 3 overdue); `limit=0` 422 `VALIDATION`; wrong key 401.
 - GitHub Actions CI run `52477054873` (commit `2eb2aa8`) — **ALL GREEN**: quality 1m06s, SQL Postgres 17 27s, Playwright E2E + axe 3m43s.
 - Deployed commit `2eb2aa8` to Vercel production (deployment `hostelos-51y3eycha-...` ready).
-- Post-deploy live verification: `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` **34/34 PASS**; live UI overflow check **8/8** (public at 360px: `/`, `/login`, `/report`, `/feedback`, `/updates`; owner at 390px: `/owner`, `/owner/issues`, `/owner/updates` — all `scrollWidth === clientWidth`); integration API health 200 (`keyLabel:"ace"`), summary 200 (130 students, 4 hostels, 80 requests, 3 overdue), no auth 401, `limit=0` 422 `VALIDATION`.
+- Post-deploy live verification (NEXUS, commit `741df79`, 2026-12-29): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; `node scripts/smoke.mjs https://hostelos-kappa.vercel.app` **34/34 PASS** (`/tmp/opencode/smoke-nexus.log`); live UI check **13/13 pages overflow 0** with 0 page/console errors — public `/`, `/login`, `/report`, `/feedback`, `/updates` at 360px; owner `/owner` at 1440/390 (`commandDeck=1`, `compactKpis=11`), `/owner/issues`, `/owner/updates` at 390px; warden `/warden` at 820/360; student `/student` at 360 — screenshots `/tmp/opencode/shots-live/`; integration API no auth 401, Bearer health 200 `keyLabel:"ace"`, summary 200 (130 students, 4 hostels, 82 requests, 8 overdue).
+- Earlier post-deploy live verification (commit `2eb2aa8`): `/api/health` 200; smoke **34/34**; live UI overflow **8/8**; integration API health/summary 200, no auth 401, `limit=0` 422.
 
 ## Risks / watch items
 

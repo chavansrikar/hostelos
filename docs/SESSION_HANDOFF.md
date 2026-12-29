@@ -1,6 +1,6 @@
 # Development Session Handoff
 
-> Last updated: 2026-12-29 (HOSTELOS // NEXUS visual redesign complete and verified locally; deployment/live verification in progress).
+> Last updated: 2026-12-29 (HOSTELOS // NEXUS visual redesign committed as `741df79`, deployed to production and live-verified).
 
 ## Project State
 HOSTELOS is **live at https://hostelos-kappa.vercel.app with the Neon Postgres backend**
@@ -27,8 +27,8 @@ Actions workflow `.github/workflows/ci.yml`.
 ## Current Branch
 `feature/production-intelligence` — commits `cae149d` (v1 Neon), `70c8a1b`
 (v2 feedback/updates), `b0ec5b8` (integration API), `2eb2aa8` (E2E/axe/CI/load
-test), `9f46820` (docs: live verification record), plus the NEXUS redesign commit
-on top.
+test), `9f46820` (docs: live verification record), `741df79` (HOSTELOS // NEXUS
+redesign) plus the docs record commit on top.
 
 ## Live Deployment
 - URL: https://hostelos-kappa.vercel.app
@@ -36,7 +36,8 @@ on top.
 - Env: `NEXT_PUBLIC_DATA_BACKEND=neon` (prod/preview/dev) + Neon `DATABASE_URL`/`PG*` vars; `INTEGRATION_API_KEYS` set for prod/preview/dev (secret labelled `ace=<key>`; local copy at `/tmp/opencode/integration-key.txt`, chmod 600 — never commit/print); `NEON_AUTH_*` placeholders unused (own auth).
 - Health: `GET /api/health` → 200 `backend: "neon"`, `backendReady: true`, `version: "0.2.0"`, `integrationApi: true`.
 - Public pages: `/`, `/login`, `/report`, `/feedback`, `/updates`; owner console includes `/owner/issues`, `/owner/updates`.
-- Deploy method: snapshot copy excluding `node_modules`, `.next`, `.git`, `.env*` → `vercel --prod --yes` from `/tmp/opencode/hostelos-deploy`.
+- Latest deployment: `dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf` (`hostelos-nvefa0da3-...`), commit `741df79` (NEXUS redesign), aliased to https://hostelos-kappa.vercel.app.
+- Deploy method: clean snapshot from `git archive HEAD` into `/tmp/opencode/hostelos-deploy` (no `node_modules`/`.next`/`.env*`) → `vercel --prod --yes`.
 
 ## Database
 - Migrations `db/migrations/0001..0012` applied to Neon (`schema_migrations`). No schema changes in the NEXUS redesign.
@@ -58,20 +59,21 @@ on top.
 - Grid robustness fixes for narrow cards: monitor KPI grid → `grid-cols-2 md:grid-cols-3 xl:grid-cols-4`; warden overview & owner hostel detail KPI grids → `grid-cols-2 sm:grid-cols-3 xl:grid-cols-5`; owner historical breakdown → `grid-cols-2 xl:grid-cols-4`.
 - i18n: 5 new landing keys in `src/i18n/{en,te,hi}.ts` (`landing.platformEyebrow`, `landing.platformTitle`, `landing.rolesEyebrow`, `landing.ctaBandTitle`, `landing.ctaBandBody`) — te/hi drafts under KI-002.
 - Docs: `docs/DESIGN_SYSTEM.md` rewritten for NEXUS; `docs/DECISIONS.md` D-026; `docs/FEATURE_REGISTRY.md` F-054 updated; `docs/RELEASE_NOTES.md` new section; `docs/PROJECT_STATUS.md`, `docs/KNOWN_ISSUES.md`, `TASKS.md`.
+- Committed `741df79` (`feat(design): HOSTELOS // NEXUS redesign...`), pushed to `origin/feature/production-intelligence`; deployed production snapshot (`dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf`, aliased to https://hostelos-kappa.vercel.app).
+- Live verification: `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; smoke **34/34 PASS** (`/tmp/opencode/smoke-nexus.log`); live UI check **13 pages overflow 0**, 0 page/console errors (`/tmp/opencode/live-nexus-check.log` + `live-nexus-check2`): public `/`, `/login`, `/report`, `/feedback`, `/updates` at 360px; owner `/owner` at 1440 (`commandDeck=1`, `compactKpis=11`) and 390, `/owner/issues`, `/owner/updates` at 390; warden `/warden` at 820/360; student `/student` at 360; screenshots `/tmp/opencode/shots-live/`; integration API no auth 401, Bearer health 200 `keyLabel:"ace"`, summary 200 (130 students, 4 hostels, 82 requests, 8 overdue).
 
 ## Verification (local, 2026-12-29)
 - `npm run lint` PASS (0 errors/warnings) · `npx tsc --noEmit` PASS · `npx vitest run` **131/131 PASS** (10 files) · `npx playwright test` **21/21 PASS** (axe 6/6, responsive 5/5, flows, authz) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` PASS · `npm run test:sql` **24/24 PASS**.
 - Visual QA: 19 screenshots `/tmp/opencode/shots-after/`; landing overflow 0 at 1440/820/390; high-contrast script `/tmp/opencode/high-contrast-check.mjs` → `data-high-contrast="true"`, 0 overflow + 0 page errors on `/owner/issues`, `/owner`, `/updates`, `/report`, `/` (screenshots `/tmp/opencode/shots-hc/`).
 
 ## Pending (in order)
-1. Commit NEXUS redesign, push `feature/production-intelligence`, deploy Vercel production, live verify (health, smoke 34/34, live UI overflow + screenshots, integration API) and record evidence here + in `TASKS.md`/`PROJECT_STATUS.md`/`RELEASE_NOTES.md`.
-2. Notification channel adapters (email/SMS/push seams exist, no credentials).
-3. Native review of te/hi translations (KI-002) — now also covers the 5 new `landing.*` keys.
-4. Replace showcase seed/demo accounts with real institution onboarding tooling before production use; retire remaining stale Supabase wording in older design docs (KI-001).
-5. Optional: update GitHub Actions `actions/checkout@v4` / `actions/setup-node@v4` to current majors to clear the Node 20 deprecation annotation.
+1. Notification channel adapters (email/SMS/push seams exist, no credentials).
+2. Native review of te/hi translations (KI-002) — now also covers the 5 new `landing.*` keys.
+3. Replace showcase seed/demo accounts with real institution onboarding tooling before production use; retire remaining stale Supabase wording in older design docs (KI-001).
+4. Optional: update GitHub Actions `actions/checkout@v4` / `actions/setup-node@v4` to current majors to clear the Node 20 deprecation annotation.
 
 ## Known Issues
 - Neon remote latency (~250–300ms warm `/api/health`; seconds cold); KI-002 translations; KI-013 integration key rotation requires redeploy; real notification credentials absent; showcase seed in Neon.
 
 ## Next Exact Task
-Deploy the NEXUS redesign commit to Vercel production and record live verification; then implement notification channel adapters (email/SMS/push seams) or begin real institution onboarding tooling.
+Implement notification channel adapters (email/SMS/push seams) or begin real institution onboarding tooling; the NEXUS redesign is deployed and live-verified.

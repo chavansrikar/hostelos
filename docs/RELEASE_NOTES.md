@@ -29,6 +29,7 @@
 ### Verification (local, 2026-12-29)
 - `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **131/131** · `npx playwright test` **21/21** (axe WCAG 2.1 A/AA 6/6, responsive 360/390/820/1280 5/5) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` **PASS** · `npm run test:sql` **24/24**.
 - Visual QA: 19 desktop/mobile/tablet screenshots (`/tmp/opencode/shots-after/`); landing overflow 0 at 1440/820/390; high-contrast pass (`/tmp/opencode/high-contrast-check.mjs`) `data-high-contrast="true"`, 0 overflow and 0 page errors on `/owner/issues`, `/owner`, `/updates`, `/report`, `/`, screenshots `/tmp/opencode/shots-hc/`.
+- **Deployed live 2026-12-29** (commit `741df79`, deployment `hostelos-nvefa0da3-...` / `dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf`, aliased to https://hostelos-kappa.vercel.app): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; smoke **34/34 PASS**; live UI check **13 pages overflow 0** with 0 page/console errors (public 360px; owner 1440/390 including command deck 1 + 11 compact KPIs, `/owner/issues`, `/owner/updates`; warden 820/360; student 360); integration API no auth 401, Bearer health 200 `keyLabel:"ace"`, summary 200 (130 students, 4 hostels, 82 requests, 8 overdue); live screenshots `/tmp/opencode/shots-live/`.
 
 ---
 
