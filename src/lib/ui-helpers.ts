@@ -25,13 +25,21 @@ export function requestSpeech(
   t: TFunction,
 ): string {
   const r = view.request;
-  return [
+  const parts = [
     view.studentName,
     `${t("common.room")} ${view.roomNumber}`,
     `${t("common.destination")}: ${r.destination}`,
     `${t("common.reason")}: ${t(`reason.${r.reasonCategory}`)} — ${r.reasonText}`,
     `${t("common.expectedReturn")}: ${formatSmartDateTime(r.expectedReturnAt, now, tz, lang)}`,
-  ].join(". ");
+  ];
+  if (view.participants.length > 1) {
+    const names = view.participants
+      .filter((p) => !p.isLead)
+      .map((p) => p.fullName)
+      .join(", ");
+    parts.push(t("group.speech", { count: view.participants.length, names }));
+  }
+  return parts.join(". ");
 }
 
 export function minutesLateLabel(expectedIso: string, now: Date, lang: Language): string {

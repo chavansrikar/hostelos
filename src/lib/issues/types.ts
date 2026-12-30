@@ -39,6 +39,55 @@ export type IssueSeverity = (typeof ISSUE_SEVERITIES)[number];
 export const ISSUE_STATUSES = ["open", "triaged", "resolved", "closed"] as const;
 export type IssueStatus = (typeof ISSUE_STATUSES)[number];
 
+export const SCREENSHOT_ANNOTATION_KINDS = ["arrow", "pin", "circle", "comment"] as const;
+export type ScreenshotAnnotationKind = (typeof SCREENSHOT_ANNOTATION_KINDS)[number];
+
+/**
+ * An annotation drawn over an attached screenshot. Coordinates are normalized
+ * to 0..1 relative to the image width/height so the same annotation renders
+ * identically at any display size. `x2`/`y2` are the end point for arrows and
+ * the opposite bounding-box corner for circles; `text` is required for
+ * comment pins.
+ */
+export interface ScreenshotAnnotation {
+  id: string;
+  kind: ScreenshotAnnotationKind;
+  x: number;
+  y: number;
+  x2?: number;
+  y2?: number;
+  text?: string;
+}
+
+export interface IssueScreenshot {
+  /** Compressed PNG/JPEG/WebP data URL (validated server-side). */
+  imageData: string;
+  width: number;
+  height: number;
+  annotations: ScreenshotAnnotation[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export const ISSUE_FOLLOWUP_KINDS = ["feedback", "suggestion"] as const;
+export type IssueFollowupKind = (typeof ISSUE_FOLLOWUP_KINDS)[number];
+
+/** Reporter follow-up added after a report is resolved or closed. */
+export interface IssueFollowup {
+  id: string;
+  kind: IssueFollowupKind;
+  body: string;
+  authorProfileId: string | null;
+  authorName: string | null;
+  authorRole: string | null;
+  createdAt: string;
+}
+
+export const MAX_SCREENSHOT_DATA_URL_CHARS = 1_400_000;
+export const MAX_SCREENSHOT_ANNOTATIONS = 40;
+export const MAX_SCREENSHOT_COMMENT_CHARS = 200;
+export const MAX_FOLLOWUP_CHARS = 1200;
+
 export interface IssueReport {
   id: string;
   reference: string;
@@ -61,6 +110,40 @@ export interface IssueReport {
   resolvedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Optional annotated screenshot (one per report; deleted by the owner after resolution). */
+  screenshot: IssueScreenshot | null;
+  /** Reporter follow-ups, oldest first (only possible once resolved/closed). */
+  followups: IssueFollowup[];
+}
+
+/** Public-safe report projection returned by the status lookup (no reporter identity/diagnostics). */
+export interface IssueStatusView {
+  reference: string;
+  kind: IssueKind;
+  title: string;
+  description: string;
+  category: IssueCategory;
+  severity: IssueSeverity;
+  status: IssueStatus;
+  correction: string | null;
+  resolutionNote: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  screenshot: IssueScreenshot | null;
+  followups: IssueFollowup[];
+}
+
+export function isIssueStatusResolved(status: IssueStatus): boolean {
+  return status === "resolved" || status === "closed";
+}
+
+export function isScreenshotAnnotationKind(value: unknown): value is ScreenshotAnnotationKind {
+  return typeof value === "string" && (SCREENSHOT_ANNOTATION_KINDS as readonly string[]).includes(value);
+}
+
+export function isIssueFollowupKind(value: unknown): value is IssueFollowupKind {
+  return typeof value === "string" && (ISSUE_FOLLOWUP_KINDS as readonly string[]).includes(value);
 }
 
 export const SITE_UPDATE_KINDS = ["fix", "improvement", "new"] as const;

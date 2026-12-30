@@ -190,3 +190,22 @@ Route guards (UI, defence in depth): `/modules` requires an active session for
 any role; `/modules/management` renders `management-forbidden` for
 student/warden and hides create/toggle controls from non-managers; the backend
 still enforces every action via RLS/RPCs.
+
+## 10. Group exit requests, issue screenshots/follow-ups & rate limits (2026-12-30, D-033/D-034/D-035)
+
+### 10.1 Group exit requests (`0016_group_exit_requests.sql`)
+- **Lead (request owner):** the student who creates the request (`exit_requests.student_id`). Only the lead can `save_exit_draft_v2`, `submit_exit_request_v3`, `resubmit_exit_request_v2`, cancel, confirm return, or request corrections. Companion ids are accepted only from the lead and validated by `private.validate_group_member_ids` (active students in the lead's hostel, unique, no other active request participation, max 5 companions / 6 members).
+- **Companions:** read access to the shared request via `private.can_read_exit_request` (RLS on `exit_requests`, `exit_request_members`, related reads) and `exit_request_members_view()`; receive mirrored notifications (`mirror_request_notification`). They cannot mutate the request or add/remove members. Members list is select-granted to `authenticated` under RLS; writes only via RPCs.
+- **Wardens / owner / monitor:** unchanged single-request lifecycle decisions (approve/reject/clarify/verify exit/verify return) on requests they can already read; group membership shown read-only in UI; owner/monitor cannot mutate student requests.
+- **Mate search (`search_exit_request_mates` / `GET /api/exit-requests/mates`):** student session only, session-scoped in the API; returns same-hostel active students with no other active participation, matched by name/roll/room (≤20 rows). Rejected for non-students.
+
+### 10.2 Issue screenshots, public status tracker, follow-ups & owner deletion (`0018_issue_screenshots_followups.sql`)
+- **Anyone (anonymous or signed in):** `submit_issue_report` (10-arg, with optional validated screenshot) and `get_issue_report_status(reference)` — the latter returns only the public-safe projection (no reporter identity/contact, user agent, diagnostics, page URL, internal ids; `projectIssueStatusView` mirrors this in demo/tests). Rate-limited per IP.
+- **Anyone (anonymous or signed in):** `add_issue_followup(reference, kind, body)` only when status is `resolved`/`closed`; signed-in callers have identity snapshot captured from the verified session (never from request body); anonymous callers are recorded as anonymous. Invalid/expired session falls back to anonymous in `/api/issues/status` POST.
+- **Owner (`super_admin`) only:** `owner_delete_issue_screenshot(issue_id)` requires resolved/closed status, deletes the screenshot while keeping the report and follow-ups, writes audit `issue_report.delete_screenshot`; RPC checks `private.require_super_admin()` internally. Owner list/update issue JSON includes screenshot + follow-ups.
+- **Direct table access:** `issue_report_screenshots` and `issue_report_followups` have RLS enabled and no grants to `public`/`anon`/`authenticated`; all access via SECURITY DEFINER RPCs only. SQL coverage in `db/tests/17_issue_screenshots_followups.sql`.
+
+### 10.3 Distributed rate limits (`0017_rate_limits.sql`)
+- `public.api_rate_limit_windows` has RLS enabled and no grants to `public`/`anon`/`authenticated`. Only `consume_rate_limit` (`SECURITY DEFINER set search_path = ''`) is executable and only by `service_role`; the HTTP layer calls it with service context.
+- Buckets are SHA-256 hashed (`hashRateLimitKey`) so raw IP, email, session token or user id never appear in rate-limit keys. Applies to login (IP + email), `/api/command`, mate search, issue submit, status lookup, follow-up and screenshot delete; over-limit → `429 RATE_LIMITED` + `Retry-After`. DB unavailable → in-memory fallback (fail-open for availability, logged via bucket counters; KI-009).
+- Integration API keeps its own per-instance 120/min per key-label limiter (§8; KI-013).

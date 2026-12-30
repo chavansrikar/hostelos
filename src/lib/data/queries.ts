@@ -7,11 +7,13 @@ import type {
   Hostel,
   MovementEvent,
   Profile,
+  RequestParticipant,
   Room,
   Student,
   Warden,
 } from "@/lib/domain/types";
 import { isOutsideState } from "@/lib/domain/workflow";
+import { requestHasStudent, resolveParticipants } from "@/lib/domain/group";
 
 export interface RequestView {
   request: ExitRequest;
@@ -23,6 +25,8 @@ export interface RequestView {
   rollNo: string;
   roomNumber: string;
   hostelName: string;
+  /** Lead first, followed by companions (fresh names/rooms resolved from the snapshot). */
+  participants: RequestParticipant[];
 }
 
 export function profileName(db: DemoDb, profileId: string | null | undefined): string {
@@ -67,6 +71,7 @@ export function enrichRequest(db: DemoDb, request: ExitRequest): RequestView {
     rollNo: student?.rollNo ?? "—",
     roomNumber: room?.number ?? "Unassigned",
     hostelName: hostel?.name ?? "Hostel",
+    participants: resolveParticipants(db, request),
   };
 }
 
@@ -88,7 +93,7 @@ export function requestsForProfile(db: DemoDb, profileId: string | null): ExitRe
   }
   const student = studentByProfileId(db, profileId);
   if (!student) return [];
-  return db.requests.filter((r) => r.studentId === student.id);
+  return db.requests.filter((r) => requestHasStudent(r, student.id));
 }
 
 export function requestView(db: DemoDb, requestId: string): RequestView | null {
@@ -104,14 +109,15 @@ export function eventsForRequest(db: DemoDb, requestId: string): MovementEvent[]
 
 export function activeRequestOfStudent(db: DemoDb, studentId: string): ExitRequest | null {
   const active = db.requests.filter(
-    (r) => r.studentId === studentId && !["RETURNED", "REJECTED", "CANCELLED"].includes(r.state),
+    (r) =>
+      requestHasStudent(r, studentId) && !["RETURNED", "REJECTED", "CANCELLED"].includes(r.state),
   );
   return active.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
 }
 
 export function requestsOfStudent(db: DemoDb, studentId: string): ExitRequest[] {
   return db.requests
-    .filter((r) => r.studentId === studentId)
+    .filter((r) => requestHasStudent(r, studentId))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -214,7 +220,9 @@ export function correctionsForProfile(db: DemoDb, profileId: string | null): Cor
     return sorted.filter((c) => reqIds.has(c.requestId) || c.requestedBy === profileId);
   }
   const student = studentByProfileId(db, profileId);
-  const reqIds = new Set(student ? db.requests.filter((r) => r.studentId === student.id).map((r) => r.id) : []);
+  const reqIds = new Set(
+    student ? db.requests.filter((r) => requestHasStudent(r, student.id)).map((r) => r.id) : [],
+  );
   return sorted.filter((c) => reqIds.has(c.requestId) || c.requestedBy === profileId);
 }
 

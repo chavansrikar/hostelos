@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a47a9" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Offline · HOSTELOS</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f8f5f1;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #5b6474;
+        --border: #e5e1da;
+        --brand: #0a47a9;
+        --brand-2: #0d5bc9;
+        --accent: #f06135;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1020;
+          --surface: #121a2f;
+          --text: #eef2ff;
+          --muted: #a4aec4;
+          --border: #24304d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+        background: radial-gradient(circle at 15% 10%, rgba(10, 71, 169, 0.16), transparent 55%),
+          radial-gradient(circle at 85% 90%, rgba(240, 97, 53, 0.14), transparent 55%), var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 29rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        padding: 32px 24px;
+        text-align: center;
+        box-shadow: 0 24px 60px -32px rgba(15, 23, 42, 0.35);
+      }
+      .mark {
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 20px;
+        display: grid;
+        place-items: center;
+        border-radius: 20px;
+        background: linear-gradient(135deg, var(--brand-2) 0%, var(--brand) 58%, #0b3f94 100%);
+        box-shadow: 0 14px 30px -14px rgba(10, 71, 169, 0.8);
+      }
+      .eyebrow {
+        margin: 0;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 10px 0 0;
+        font-size: 1.55rem;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+      .lead {
+        margin: 12px 0 0;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      .native {
+        margin: 10px 0 0;
+        font-size: 0.9rem;
+        line-height: 1.7;
+        color: var(--muted);
+      }
+      button {
+        margin-top: 22px;
+        width: 100%;
+        min-height: 52px;
+        border: 0;
+        border-radius: 16px;
+        background: linear-gradient(135deg, var(--brand-2), var(--brand) 70%, var(--accent) 160%);
+        color: #ffffff;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 12px 18px;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--brand);
+        outline-offset: 3px;
+      }
+      .hint {
+        margin: 16px 0 0;
+        font-size: 0.78rem;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" data-testid="offline-page">
+      <div class="mark" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 21H2" />
+          <path d="M10 3H7a2 2 0 0 0-2 2v16" />
+          <path d="M14 12h.01" />
+          <path d="M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z" />
+          <path d="M22 21h-3" />
+        </svg>
+      </div>
+      <p class="eyebrow">HOSTELOS · ACE Engineering College</p>
+      <h1>You&rsquo;re offline right now</h1>
+      <p class="lead">
+        HOSTELOS needs a network connection to load live hostel data. Live records and API responses are never
+        stored offline, so reconnect and try again.
+      </p>
+      <p class="native" lang="te">
+        మీరు ఇప్పుడు ఆఫ్‌లైన్‌లో ఉన్నారు. లైవ్ హాస్టల్ సమాచారం కోసం ఇంటర్నెట్ కనెక్షన్ అవసరం. కనెక్షన్ తిరిగి వచ్చిన తర్వాత మళ్లీ ప్రయత్నించండి.
+      </p>
+      <p class="native" lang="hi">
+        आप अभी ऑफ़लाइन हैं। लाइव हॉस्टल जानकारी के लिए इंटरनेट कनेक्शन आवश्यक है। कनेक्शन लौटने पर फिर से प्रयास करें।
+      </p>
+      <button type="button" onclick="window.location.reload()">
+        Try again · మళ్లీ ప్రయత్నించండి · फिर से प्रयास करें
+      </button>
+      <p class="hint">Only this offline notice and static app assets are cached on the device.</p>
+    </main>
+  </body>
+</html>

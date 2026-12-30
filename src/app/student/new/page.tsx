@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CalendarClock, Info, Save, Send, TriangleAlert } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useNow, useWindowParam } from "@/components/hooks";
+import { GroupMemberPicker } from "@/components/shared/group-member-picker";
 import { PhotoCapture } from "@/components/shared/photo-capture";
 import { VoiceInputButton } from "@/components/shared/voice-input-button";
 import { Alert } from "@/components/ui/misc";
@@ -14,6 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChipGroup, TextAreaField, TextField } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
 import { activeRequestOfStudent, studentByProfileId } from "@/lib/data/queries";
+import { fetchGroupMates, isNeonBackend, searchDemoMates, type GroupMate } from "@/lib/data/mates";
+import { resolveParticipants } from "@/lib/domain/group";
 import type { AcademicSubcategory, ExitRequest, ReasonCategory } from "@/lib/domain/types";
 import { ACADEMIC_CATEGORIES, ACADEMIC_SUBCATEGORIES, REASON_CATEGORIES } from "@/lib/domain/types";
 import type { DraftInput, ExitRequestInput } from "@/lib/domain/validation";
@@ -59,12 +62,22 @@ export default function StudentNewRequestPage() {
   const [summary, setSummary] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [photoNotice, setPhotoNotice] = useState<string | null>(null);
+  const [members, setMembers] = useState<GroupMate[]>([]);
   const loadedRef = useRef<string | null>(null);
 
   const tz = db?.institution.timezone ?? "Asia/Kolkata";
 
+  const searchMates = useCallback(
+    (query: string, signal?: AbortSignal): Promise<GroupMate[]> => {
+      if (!db || !student) return Promise.resolve([]);
+      if (isNeonBackend()) return fetchGroupMates(query, signal);
+      return Promise.resolve(searchDemoMates(db, student.id, query));
+    },
+    [db, student],
+  );
+
   useEffect(() => {
-    if (!sourceReq || loadedRef.current === sourceReq.id) return;
+    if (!sourceReq || !db || loadedRef.current === sourceReq.id) return;
     loadedRef.current = sourceReq.id;
     setReasonCategory(sourceReq.reasonCategory);
     setAcademicSubcategory(sourceReq.academicSubcategory ?? "");
@@ -75,7 +88,12 @@ export default function StudentNewRequestPage() {
     const p = zonedParts(sourceReq.expectedReturnAt, tz);
     setDate(`${p.year}-${pad(p.month)}-${pad(p.day)}`);
     setTime(`${pad(p.hour)}:${pad(p.minute)}`);
-  }, [sourceReq, tz]);
+    setMembers(
+      resolveParticipants(db, sourceReq)
+        .filter((p) => !p.isLead)
+        .map((p) => ({ id: p.studentId, fullName: p.fullName, rollNo: p.rollNo, roomNumber: p.roomNumber })),
+    );
+  }, [sourceReq, tz, db]);
 
   if (!db || !profile) return null;
   if (!student) return null;
@@ -122,7 +140,10 @@ export default function StudentNewRequestPage() {
   }
 
   if (isDuplicate && active) {
-    const activeHref = active.state === "DRAFT" ? `/student/new?edit=${active.id}` : `/student/requests/${active.id}`;
+    const activeHref =
+      active.studentId === student.id && active.state === "DRAFT"
+        ? `/student/new?edit=${active.id}`
+        : `/student/requests/${active.id}`;
     return (
       <div className="space-y-4" data-testid="student-new-page">
         {header}
@@ -205,7 +226,16 @@ export default function StudentNewRequestPage() {
       notes: notes.trim(),
       hasPhotoEvidence: !!photo,
       isEmergency,
+      memberIds: members.map((m) => m.id),
     };
+  };
+
+  const handleActionError = (error: { code: string; field?: string }) => {
+    if (error.field === "memberIds") {
+      setErrors((prev) => ({ ...prev, memberIds: true }));
+      return;
+    }
+    setFormError(t(`error.${error.code}` as Parameters<typeof t>[0]));
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -222,7 +252,7 @@ export default function StudentNewRequestPage() {
       if (result.ok) {
         router.push(`/student/requests/${sourceReq.id}`);
       } else {
-        setFormError(t(`error.${result.error.code}` as Parameters<typeof t>[0]));
+        handleActionError(result.error);
       }
       return;
     }
@@ -234,7 +264,7 @@ export default function StudentNewRequestPage() {
       const created = mine[0];
       router.push(created ? `/student/requests/${created.id}` : "/student");
     } else {
-      setFormError(t(`error.${result.error.code}` as Parameters<typeof t>[0]));
+      handleActionError(result.error);
     }
   };
 
@@ -251,13 +281,14 @@ export default function StudentNewRequestPage() {
       notes: notes.trim(),
       hasPhotoEvidence: !!photo,
       isEmergency,
+      memberIds: members.map((m) => m.id),
     };
     const result = perform({ type: "request.saveDraft", input: draft }, { success: t("result.draftSaved"), suppressError: true });
     if (result.ok) {
       const draftReq = result.db.requests.find((r) => r.studentId === student.id && r.state === "DRAFT");
       router.push(draftReq ? `/student/requests/${draftReq.id}` : "/student");
     } else {
-      setFormError(t(`error.${result.error.code}` as Parameters<typeof t>[0]));
+      handleActionError(result.error);
     }
   };
 
@@ -468,6 +499,19 @@ export default function StudentNewRequestPage() {
           </div>
         </CardContent>
       </Card>
+
+      <GroupMemberPicker
+        lead={{
+          fullName: profile.fullName,
+          rollNo: student.rollNo,
+          roomNumber: (student.roomId ? db.rooms.find((r) => r.id === student.roomId)?.number : "") ?? "",
+        }}
+        selected={members}
+        onChange={setMembers}
+        onSearch={searchMates}
+        error={!!errors.memberIds}
+        onClearError={() => clearError("memberIds")}
+      />
 
       <Card>
         <CardHeader>

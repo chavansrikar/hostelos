@@ -168,11 +168,46 @@ await step("landing renders with DEMO DATA pill", async () => {
   await expectVisible(page, "demo-pill");
 });
 
-await step("public report, feedback and updates pages render", async () => {
+await step("public report, feedback, updates and status pages render", async () => {
   await visit(page, "/report", "report-page");
   await expectVisible(page, "kind-suggestion");
   await visit(page, "/feedback", "report-page");
   await visit(page, "/updates", "updates-page");
+  await visit(page, "/report/status", "report-status-page");
+});
+
+await step("security headers are present", async () => {
+  const resp = await page.request.get(`${base}/`);
+  const csp = resp.headers()["content-security-policy"] || "";
+  const xcto = resp.headers()["x-content-type-options"] || "";
+  const xfo = resp.headers()["x-frame-options"] || "";
+  if (!/default-src 'self'/.test(csp) || !/frame-ancestors 'none'/.test(csp)) {
+    throw new Error(`CSP missing/weak: ${csp}`);
+  }
+  if (xcto !== "nosniff" || xfo !== "DENY") {
+    throw new Error(`security headers: x-content-type-options=${xcto} x-frame-options=${xfo}`);
+  }
+});
+
+await step("PWA manifest, service worker and offline notice are served", async () => {
+  const manifest = await page.request.get(`${base}/manifest.webmanifest`);
+  const mjson = await manifest.json();
+  if (!manifest.ok() || mjson.display !== "standalone" || !Array.isArray(mjson.icons) || mjson.icons.length < 3) {
+    throw new Error(`manifest invalid: ${JSON.stringify(mjson).slice(0, 160)}`);
+  }
+  for (const icon of mjson.icons) {
+    const r = await page.request.get(`${base}${icon.src}`);
+    if (!r.ok()) throw new Error(`icon ${icon.src} HTTP ${r.status()}`);
+  }
+  const sw = await page.request.get(`${base}/sw.js`);
+  const cc = sw.headers()["cache-control"] || "";
+  if (!sw.ok() || !/no-store/.test(cc)) throw new Error(`sw.js HTTP ${sw.status()} cache-control=${cc}`);
+  if (sw.headers()["service-worker-allowed"] !== "/") {
+    throw new Error(`sw.js service-worker-allowed=${sw.headers()["service-worker-allowed"]}`);
+  }
+  const offline = await page.request.get(`${base}/offline.html`);
+  const offlineBody = await offline.text();
+  if (!offline.ok() || !/offline/i.test(offlineBody)) throw new Error(`offline.html HTTP ${offline.status()}`);
 });
 
 // ── 1. Owner console ────────────────────────────────────────────────────────

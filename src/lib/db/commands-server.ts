@@ -419,8 +419,8 @@ export async function executeCommand(
       const input = command.input ?? {};
       await one(
         client,
-        `select (public.save_exit_draft($1::text, $2::public.reason_category, $3::text, $4::timestamptz,
-           $5::text, $6::boolean, $7::boolean, $8::text)).id as id`,
+        `select (public.save_exit_draft_v2($1::text, $2::public.reason_category, $3::text, $4::timestamptz,
+           $5::text, $6::boolean, $7::boolean, $8::text, $9::uuid[])).id as id`,
         [
           input.destination ?? null,
           input.reasonCategory ?? null,
@@ -430,6 +430,7 @@ export async function executeCommand(
           input.hasPhotoEvidence ?? null,
           input.isEmergency ?? null,
           input.academicSubcategory ?? null,
+          input.memberIds ?? null,
         ],
       );
       break;
@@ -439,8 +440,8 @@ export async function executeCommand(
       const input = command.input;
       await one(
         client,
-        `select (public.submit_exit_request_v2($1::text, $2::public.reason_category, $3::text, $4::timestamptz,
-           $5::text, $6::boolean, $7::text, $8::boolean, $9::text)).id as id`,
+        `select (public.submit_exit_request_v3($1::text, $2::public.reason_category, $3::text, $4::timestamptz,
+           $5::text, $6::boolean, $7::text, $8::boolean, $9::text, $10::uuid[])).id as id`,
         [
           input.destination,
           input.reasonCategory,
@@ -451,6 +452,7 @@ export async function executeCommand(
           null,
           input.isEmergency ?? false,
           input.academicSubcategory ?? null,
+          input.memberIds ?? [],
         ],
       );
       break;
@@ -460,8 +462,8 @@ export async function executeCommand(
       const input = command.input;
       await one(
         client,
-        `select (public.resubmit_exit_request($1::uuid, $2::integer, $3::text, $4::public.reason_category,
-           $5::text, $6::timestamptz, $7::text, $8::boolean, $9::boolean, $10::text)).id as id`,
+        `select (public.resubmit_exit_request_v2($1::uuid, $2::integer, $3::text, $4::public.reason_category,
+           $5::text, $6::timestamptz, $7::text, $8::boolean, $9::boolean, $10::text, $11::uuid[])).id as id`,
         [
           command.requestId,
           command.expectedVersion,
@@ -473,6 +475,7 @@ export async function executeCommand(
           input.hasPhotoEvidence ?? false,
           input.isEmergency ?? false,
           input.academicSubcategory ?? null,
+          input.memberIds ?? null,
         ],
       );
       break;

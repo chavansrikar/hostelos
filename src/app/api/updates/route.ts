@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasDatabase, withServiceDb } from "@/lib/db/client";
+import { hasDatabase, withDbRetry, withServiceDb } from "@/lib/db/client";
 import { errorResponse, jsonOk, readJson } from "@/lib/db/http";
 import { readSessionToken, withSessionContext } from "@/lib/db/session";
 import { DomainError } from "@/lib/domain/errors";
@@ -55,20 +55,24 @@ export async function GET(request: Request) {
     if (parsed.scope === "owner") {
       const token = await readSessionToken();
       if (!token) throw new DomainError("NOT_AUTHENTICATED", "Please sign in to continue.");
-      const updates = await withSessionContext(token, async (client) => {
-        const { rows } = await client.query<{ data: SiteUpdate[] }>(
-          "select public.owner_list_site_updates() as data",
-        );
-        return rows[0]?.data ?? [];
-      });
+      const updates = await withDbRetry(() =>
+        withSessionContext(token, async (client) => {
+          const { rows } = await client.query<{ data: SiteUpdate[] }>(
+            "select public.owner_list_site_updates() as data",
+          );
+          return rows[0]?.data ?? [];
+        }),
+      );
       return jsonOk({ updates });
     }
-    const updates = await withServiceDb(async (client) => {
-      const { rows } = await client.query<{ data: SiteUpdate[] }>(
-        "select public.list_published_site_updates() as data",
-      );
-      return rows[0]?.data ?? [];
-    });
+    const updates = await withDbRetry(() =>
+      withServiceDb(async (client) => {
+        const { rows } = await client.query<{ data: SiteUpdate[] }>(
+          "select public.list_published_site_updates() as data",
+        );
+        return rows[0]?.data ?? [];
+      }),
+    );
     return jsonOk({ updates });
   } catch (error) {
     return errorResponse(error);

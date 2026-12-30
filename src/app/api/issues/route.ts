@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasDatabase, withServiceDb } from "@/lib/db/client";
+import { hasDatabase, withDbRetry, withServiceDb } from "@/lib/db/client";
 import { errorResponse, jsonOk, readJson } from "@/lib/db/http";
 import { readSessionToken, withSessionContext } from "@/lib/db/session";
 import { DomainError, isDomainError } from "@/lib/domain/errors";
-import { allowIssueSubmission, clientKeyFromRequest } from "@/lib/issues/rate-limit";
+import { RATE_LIMITS, clientKeyFromRequest, consumeRateLimit, hashRateLimitKey, retryAfterSeconds } from "@/lib/rate-limit";
 import {
   firstIssueError,
   issueListQuerySchema,
@@ -57,13 +57,15 @@ export async function GET(request: Request) {
     });
     const token = await readSessionToken();
     if (!token) throw new DomainError("NOT_AUTHENTICATED", "Please sign in to continue.");
-    const issues = await withSessionContext(token, async (client) => {
-      const { rows } = await client.query<{ data: IssueReport[] }>(
-        "select public.owner_list_issue_reports($1, $2) as data",
-        [parsed.status ?? null, parsed.kind ?? null],
-      );
-      return rows[0]?.data ?? [];
-    });
+    const issues = await withDbRetry(() =>
+      withSessionContext(token, async (client) => {
+        const { rows } = await client.query<{ data: IssueReport[] }>(
+          "select public.owner_list_issue_reports($1, $2) as data",
+          [parsed.status ?? null, parsed.kind ?? null],
+        );
+        return rows[0]?.data ?? [];
+      }),
+    );
     return jsonOk({ issues });
   } catch (error) {
     return errorResponse(error);
@@ -79,13 +81,18 @@ export async function POST(request: Request) {
   if (!neonMode()) return backendUnavailable();
   if (!hasDatabase()) return backendUnavailable();
   try {
-    if (!allowIssueSubmission(clientKeyFromRequest(request))) {
+    const limit = await consumeRateLimit(
+      `issues:ip:${hashRateLimitKey(clientKeyFromRequest(request))}`,
+      RATE_LIMITS.issuesPerIp.limit,
+      RATE_LIMITS.issuesPerIp.windowSeconds,
+    );
+    if (!limit.allowed) {
       return NextResponse.json(
         {
           ok: false,
           error: { code: "RATE_LIMITED", message: "Too many reports submitted. Please wait a minute and try again." },
         },
-        { status: 429, headers: NO_STORE },
+        { status: 429, headers: { ...NO_STORE, "Retry-After": String(retryAfterSeconds(limit)) } },
       );
     }
     const input = parseWithSchema(issueSubmitSchema, await readJson(request));
@@ -100,17 +107,17 @@ export async function POST(request: Request) {
       JSON.stringify(input.diagnostics ?? {}),
       input.kind,
       input.correction,
+      input.screenshot ? JSON.stringify(input.screenshot) : null,
     ];
+    const submitSql =
+      "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10::jsonb) as data";
 
     const token = await readSessionToken();
     let issue: IssueReport | null = null;
     if (token) {
       try {
         issue = await withSessionContext(token, async (client) => {
-          const { rows } = await client.query<{ data: IssueReport }>(
-            "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9) as data",
-            args,
-          );
+          const { rows } = await client.query<{ data: IssueReport }>(submitSql, args);
           return rows[0]?.data ?? null;
         });
       } catch (error) {
@@ -120,10 +127,7 @@ export async function POST(request: Request) {
     }
     if (!issue) {
       issue = await withServiceDb(async (client) => {
-        const { rows } = await client.query<{ data: IssueReport }>(
-          "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9) as data",
-          args,
-        );
+        const { rows } = await client.query<{ data: IssueReport }>(submitSql, args);
         return rows[0]?.data ?? null;
       });
     }

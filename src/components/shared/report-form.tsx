@@ -19,6 +19,7 @@ import { AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus"
 import { DemoPill } from "@/components/shared/demo";
 import { LanguagePill } from "@/components/shared/language";
 import { Logo } from "@/components/shared/logo";
+import { ScreenshotAnnotator } from "@/components/shared/screenshot-annotator";
 import { ThemeToggle } from "@/components/shared/theme";
 import { Alert, SegmentedControl, type SegmentOption } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ import {
   type IssueCategory,
   type IssueKind,
   type IssueReport,
+  type IssueScreenshot,
   type IssueSeverity,
 } from "@/lib/issues/types";
 import { issueSubmitSchema } from "@/lib/issues/validation";
@@ -88,6 +90,8 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
   const [description, setDescription] = useState("");
   const [pageUrl, setPageUrl] = useState(() => (params.get("page") ?? "").slice(0, 500));
   const [correction, setCorrection] = useState("");
+  const [screenshot, setScreenshot] = useState<IssueScreenshot | null>(null);
+  const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -113,6 +117,8 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
     setDescription("");
     setPageUrl("");
     setCorrection("");
+    setScreenshot(null);
+    setScreenshotError(null);
     setFieldErrors({});
     setError(null);
   };
@@ -129,12 +135,21 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
       severity,
       pageUrl: pageUrl || null,
       correction: correction || null,
+      screenshot: screenshot ?? null,
       diagnostics: {},
     });
     if (!parsed.success) {
       const next: Partial<Record<FieldName, string>> = {};
+      let nextScreenshotError: string | null = null;
       for (const issue of parsed.error.issues) {
         const key = issue.path[0];
+        if (key === "screenshot") {
+          if (!nextScreenshotError) {
+            const tooBig = issue.path.includes("imageData") && issue.code === "too_big";
+            nextScreenshotError = tooBig ? t("issues.screenshotTooLong") : t("issues.screenshotInvalid");
+          }
+          continue;
+        }
         if (typeof key === "string" && (FIELD_KEYS as readonly string[]).includes(key) && !next[key as FieldName]) {
           const field = key as FieldName;
           const tooSmall = issue.code === "too_small";
@@ -156,6 +171,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
         }
       }
       setFieldErrors(next);
+      setScreenshotError(nextScreenshotError);
       setError(t("issues.errorFixFields"));
       return;
     }
@@ -183,6 +199,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
             severity: parsed.data.severity,
             pageUrl: parsed.data.pageUrl,
             correction: parsed.data.correction,
+            screenshot: parsed.data.screenshot,
             diagnostics,
           }),
         });
@@ -205,6 +222,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
           severity: parsed.data.severity,
           pageUrl: parsed.data.pageUrl,
           correction: parsed.data.correction,
+          screenshot: parsed.data.screenshot,
           diagnostics,
           reporterProfileId: profile?.id ?? null,
           reporterName: profile?.fullName ?? null,
@@ -254,13 +272,22 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
           >
             <ArrowLeft className="size-4" aria-hidden="true" /> {t("issues.backHome")}
           </Link>
-          <Link
-            href="/updates"
-            data-testid="report-header-updates-link"
-            className="hos-link focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold"
-          >
-            {t("issues.whatsNew")} <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+            <Link
+              href="/report/status"
+              data-testid="report-header-status-link"
+              className="hos-link focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold"
+            >
+              {t("issues.trackLink")} <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/updates"
+              data-testid="report-header-updates-link"
+              className="hos-link focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold"
+            >
+              {t("issues.whatsNew")} <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
 
         <div className="mt-3">
@@ -315,7 +342,15 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
                   </code>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="primary" data-testid="report-another" onClick={resetForAnother}>
+                  <Button type="button" variant="primary" asChild>
+                    <Link
+                      href={`/report/status?reference=${encodeURIComponent(result.reference)}`}
+                      data-testid="report-track-link"
+                    >
+                      {t("issues.trackLink")}
+                    </Link>
+                  </Button>
+                  <Button type="button" variant="secondary" data-testid="report-another" onClick={resetForAnother}>
                     {t("issues.submitAnother")}
                   </Button>
                   <Button type="button" variant="secondary" asChild>
@@ -435,6 +470,14 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
                     maxLength={2000}
                     error={fieldErrors.correction}
                     data-testid="report-correction"
+                  />
+                  <ScreenshotAnnotator
+                    value={screenshot}
+                    onChange={(next) => {
+                      setScreenshot(next);
+                      setScreenshotError(null);
+                    }}
+                    error={screenshotError}
                   />
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Button type="submit" variant="primary" size="lg" loading={submitting} data-testid="report-submit">

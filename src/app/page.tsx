@@ -32,6 +32,7 @@ import { ACE_OFFICIAL_SITE, AceCampusFooter, AceNoticeStrip } from "@/components
 import { DemoBanner, DemoPill } from "@/components/shared/demo";
 import { LanguageButtons } from "@/components/shared/language";
 import { Logo } from "@/components/shared/logo";
+import { InstallAppButton } from "@/components/shared/pwa";
 import { ThemeToggle } from "@/components/shared/theme";
 import { Button } from "@/components/ui/button";
 import { GITHUB_ISSUES_URL } from "@/lib/issues/types";
@@ -209,6 +210,7 @@ export default function LandingPage() {
                 <Button asChild variant="secondary" size="xl" className="w-full sm:w-auto">
                   <a href="#how">{t("landing.ctaExplore")}</a>
                 </Button>
+                <InstallAppButton size="xl" className="w-full sm:w-auto" buttonClassName="w-full sm:w-auto" />
               </div>
 
               <div className="mt-8">

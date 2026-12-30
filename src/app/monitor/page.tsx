@@ -161,6 +161,11 @@ export default function MonitorPage() {
                           <span className="text-xs text-muted-foreground">
                             {v.rollNo} · {v.roomNumber}
                           </span>
+                          {v.participants.length > 1 ? (
+                            <Badge tone="brand" className="mt-1" data-testid={`monitor-group-badge-${v.request.id}`}>
+                              {t("group.badge", { count: v.participants.length })}
+                            </Badge>
+                          ) : null}
                         </TD>
                         <TD>{v.hostelName}</TD>
                         <TD>{v.request.destination}</TD>

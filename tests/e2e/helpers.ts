@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-export type DemoAccountKey = "owner" | "monitor" | "warden" | "warden2" | "student" | "student2";
+export type DemoAccountKey = "owner" | "monitor" | "warden" | "warden2" | "student" | "student2" | "student4";
 
 export async function gotoReady(page: Page, path: string) {
   const response = await page.goto(path, { waitUntil: "domcontentloaded" });
@@ -8,6 +8,10 @@ export async function gotoReady(page: Page, path: string) {
   await expect(page.locator("body")).toBeVisible();
   // Wait until client hydration finishes rendering instead of the loading screen.
   await expect(page.getByText(/Loading/i)).toHaveCount(0, { timeout: 15_000 }).catch(() => {});
+  // Providers set `data-lang` on <html> in an effect after React hydrates.
+  // Waiting for it avoids clicking controls before their handlers are attached
+  // on a cold dev-server compile.
+  await expect(page.locator("html")).toHaveAttribute("data-lang", /^(en|te|hi)$/, { timeout: 15_000 }).catch(() => {});
 }
 
 export async function loginAsDemo(page: Page, account: DemoAccountKey) {
@@ -15,7 +19,42 @@ export async function loginAsDemo(page: Page, account: DemoAccountKey) {
   const button = page.getByTestId(`demo-account-${account}`);
   await expect(button).toBeVisible({ timeout: 15_000 });
   await button.click();
-  await expect(page).not.toHaveURL(/\/login$/, { timeout: 15_000 });
+  try {
+    await expect(page).not.toHaveURL(/\/login$/, { timeout: 5_000 });
+  } catch {
+    // On a cold dev-server compile the first click can land before React
+    // hydrates and attaches the demo sign-in handler; retry once hydrated.
+    await expect(button).toBeVisible({ timeout: 15_000 });
+    await button.click();
+    await expect(page).not.toHaveURL(/\/login$/, { timeout: 15_000 });
+  }
+}
+
+export interface StoredIssueAnnotation {
+  id: string;
+  kind: string;
+  x: number;
+  y: number;
+  x2?: number;
+  y2?: number;
+  text?: string;
+}
+
+export interface StoredIssueScreenshot {
+  imageData: string;
+  width: number;
+  height: number;
+  annotations: StoredIssueAnnotation[];
+}
+
+export interface StoredIssueFollowup {
+  id: string;
+  kind: string;
+  body: string;
+  authorProfileId: string | null;
+  authorName: string | null;
+  authorRole: string | null;
+  createdAt: string;
 }
 
 export interface StoredIssue {
@@ -29,6 +68,8 @@ export interface StoredIssue {
   severity: string;
   status: string;
   resolutionNote: string | null;
+  screenshot?: StoredIssueScreenshot | null;
+  followups?: StoredIssueFollowup[];
 }
 
 export interface StoredUpdate {

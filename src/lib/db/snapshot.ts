@@ -34,6 +34,7 @@ import type {
   PrintSides,
   Profile,
   ReasonCategory,
+  RequestParticipant,
   ReturnEvidence,
   ReturnVerificationMethod,
   Role,
@@ -119,6 +120,10 @@ select jsonb_build_object(
   'students', coalesce((select jsonb_agg(to_jsonb(t) order by t.roll_no, t.id) from public.students t), '[]'::jsonb),
   'guardians', coalesce((select jsonb_agg(to_jsonb(t) order by t.student_id, t.created_at, t.id) from public.student_guardians t), '[]'::jsonb),
   'requests', coalesce((select jsonb_agg(to_jsonb(t) order by t.created_at, t.id) from public.exit_requests t), '[]'::jsonb),
+  'requestMembers', coalesce((
+    select jsonb_agg(to_jsonb(t) order by t.request_id, t.is_lead desc, t.added_at, t.student_id)
+      from public.exit_request_members_view() t
+  ), '[]'::jsonb),
   'events', coalesce((
     select jsonb_agg(to_jsonb(x) order by x.occurred_at, x.id)
     from (
@@ -442,6 +447,58 @@ export function mapSnapshot(data: Row): DemoDb | null {
     };
     return req;
   });
+
+  // Group membership: attach `participants` to each request (lead first). The
+  // security-definer view provides fresh names/roll/room even for students who
+  // cannot select other students' profiles under RLS. Fall back to lead-only.
+  const profileNameById = new Map<string, string>();
+  for (const p of profiles) profileNameById.set(p.id, p.fullName);
+  const roomNumberById = new Map<string, string>();
+  for (const room of rooms) roomNumberById.set(room.id, room.number);
+  const studentById = new Map(students.map((s) => [s.id, s]));
+  const membersByRequest = new Map<string, RequestParticipant[]>();
+  for (const r of list(data.requestMembers)) {
+    const requestId = str(r.request_id);
+    const studentId = str(r.student_id);
+    if (!requestId || !studentId) continue;
+    const member: RequestParticipant = {
+      studentId,
+      fullName: str(r.full_name) || "Student",
+      rollNo: str(r.roll_no) || "—",
+      roomNumber: str(r.room_number),
+      isLead: bool(r.is_lead),
+    };
+    const arr = membersByRequest.get(requestId) ?? [];
+    arr.push(member);
+    membersByRequest.set(requestId, arr);
+  }
+  const leadParticipant = (req: ExitRequest): RequestParticipant => {
+    const student = studentById.get(req.studentId);
+    return {
+      studentId: req.studentId,
+      fullName: profileNameById.get(student?.profileId ?? "") ?? "Student",
+      rollNo: student?.rollNo ?? "—",
+      roomNumber: student?.roomId ? roomNumberById.get(student.roomId) ?? "" : "",
+      isLead: true,
+    };
+  };
+  for (const req of requests) {
+    const members = membersByRequest.get(req.id);
+    if (!members || members.length === 0) {
+      req.participants = [leadParticipant(req)];
+      continue;
+    }
+    const leadMember =
+      members.find((m) => m.studentId === req.studentId) ??
+      members.find((m) => m.isLead);
+    const lead: RequestParticipant = { ...(leadMember ?? leadParticipant(req)), isLead: true };
+    const ordered: RequestParticipant[] = [lead];
+    for (const member of members) {
+      if (member.studentId === lead.studentId) continue;
+      ordered.push({ ...member, isLead: false });
+    }
+    req.participants = ordered;
+  }
 
   const events: MovementEvent[] = list(data.events).map((r) => ({
     id: str(r.id),

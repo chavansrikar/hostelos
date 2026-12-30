@@ -16,6 +16,7 @@ import {
 import { useApp } from "@/components/providers";
 import { useNow } from "@/components/hooks";
 import { ConfirmSheet } from "@/components/shared/confirm-sheet";
+import { GroupMembers } from "@/components/shared/group-members";
 import { ReturnEvidenceCard } from "@/components/shared/return-evidence";
 import { StudentReturnPanel } from "@/components/shared/return-panel";
 import { StatusBadge, ReasonBadge } from "@/components/shared/status-badge";
@@ -27,6 +28,7 @@ import { Modal } from "@/components/ui/dialog";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
 import { Alert, EmptyState } from "@/components/ui/misc";
 import { eventsForRequest, requestView, studentByProfileId } from "@/lib/data/queries";
+import { requestHasStudent } from "@/lib/domain/group";
 import type { CorrectionPatch } from "@/lib/domain/types";
 import { CORRECTION_FIELDS } from "@/lib/domain/validation";
 import { formatDateTime, formatSmartDateTime, zonedDateTimeToUtc, zonedParts } from "@/lib/domain/time";
@@ -72,7 +74,7 @@ export default function RequestDetailClient({ requestId }: { requestId: string }
   const view = requestView(db, requestId);
   const tz = db.institution.timezone;
 
-  if (!view || !student || view.request.studentId !== student.id) {
+  if (!view || !student || !requestHasStudent(view.request, student.id)) {
     return (
       <div className="space-y-4" data-testid="student-request-detail">
         <Button asChild variant="ghost" size="md">
@@ -86,6 +88,8 @@ export default function RequestDetailClient({ requestId }: { requestId: string }
   }
 
   const r = view.request;
+  const isLead = r.studentId === student.id;
+  const isGroup = view.participants.length > 1;
   const events = eventsForRequest(db, r.id);
   const corrections = db.corrections
     .filter((c) => c.requestId === r.id)
@@ -104,11 +108,11 @@ export default function RequestDetailClient({ requestId }: { requestId: string }
     </Badge>
   );
 
-  const canCancel = ["DRAFT", "PENDING", "NEEDS_CLARIFICATION", "APPROVED"].includes(r.state);
-  const canConfirmReturn = r.state === "EXIT_VERIFIED" || r.state === "OVERDUE";
-  const canEditResubmit = r.state === "DRAFT" || r.state === "NEEDS_CLARIFICATION";
+  const canCancel = isLead && ["DRAFT", "PENDING", "NEEDS_CLARIFICATION", "APPROVED"].includes(r.state);
+  const canConfirmReturn = isLead && (r.state === "EXIT_VERIFIED" || r.state === "OVERDUE");
+  const canEditResubmit = isLead && (r.state === "DRAFT" || r.state === "NEEDS_CLARIFICATION");
   const editHref = r.state === "DRAFT" ? `/student/new?edit=${r.id}` : `/student/new?resubmit=${r.id}`;
-  const canCorrect = !["DRAFT", "CANCELLED"].includes(r.state);
+  const canCorrect = isLead && !["DRAFT", "CANCELLED"].includes(r.state);
 
   const openCorrection = () => {
     setField("destination");
@@ -190,6 +194,22 @@ export default function RequestDetailClient({ requestId }: { requestId: string }
           ) : null}
         </div>
       </div>
+
+      {!isLead ? (
+        <Alert tone="info" data-testid="companion-notice">
+          {t("group.companionNotice")}
+        </Alert>
+      ) : null}
+      {isLead && isGroup ? (
+        <Alert tone="info" data-testid="lead-group-hint">
+          {t("group.leadHint")}
+        </Alert>
+      ) : null}
+      <GroupMembers
+        participants={view.participants}
+        leadStudentId={r.studentId}
+        currentStudentId={student.id}
+      />
 
       {r.state === "NEEDS_CLARIFICATION" && r.clarificationNote ? (
         <Alert tone="warning" title={t("student.new.clarificationNote")} icon={MessageSquareText} data-testid="detail-clarification-note">

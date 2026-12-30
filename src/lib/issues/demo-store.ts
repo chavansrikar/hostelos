@@ -1,8 +1,14 @@
 import {
   issueReference,
+  isIssueFollowupKind,
+  isIssueStatusResolved,
+  MAX_FOLLOWUP_CHARS,
   type IssueCategory,
+  type IssueFollowup,
+  type IssueFollowupKind,
   type IssueKind,
   type IssueReport,
+  type IssueScreenshot,
   type IssueStatus,
   type SiteUpdate,
   type SiteUpdateKind,
@@ -50,18 +56,43 @@ export function loadDemoIssues(): IssueReport[] {
         ...item,
         kind: item.kind ?? "issue",
         correction: typeof item.correction === "string" && item.correction.trim() ? item.correction : null,
+        screenshot: item.screenshot && typeof item.screenshot.imageData === "string" ? item.screenshot : null,
+        followups: Array.isArray(item.followups)
+          ? item.followups.filter(
+              (followup): followup is IssueFollowup =>
+                !!followup &&
+                typeof followup === "object" &&
+                typeof followup.id === "string" &&
+                typeof followup.body === "string" &&
+                isIssueFollowupKind(followup.kind),
+            )
+          : [],
       }));
   } catch {
     return [];
   }
 }
 
+/**
+ * Persists the issue list, degrading gracefully when localStorage is full:
+ * first the full list, then only the newest screenshot, then no screenshots.
+ * A report still renders in memory if every attempt is blocked.
+ */
 function saveDemoIssues(list: IssueReport[]): void {
   if (!canUseStorage()) return;
-  try {
-    window.localStorage.setItem(DEMO_ISSUES_KEY, JSON.stringify(list.slice(0, MAX_STORED)));
-  } catch {
-    // Storage full or blocked: the returned report still renders in memory.
+  const trimmed = list.slice(0, MAX_STORED);
+  const attempts: IssueReport[][] = [
+    trimmed,
+    trimmed.map((issue, index) => (index === 0 ? issue : { ...issue, screenshot: null })),
+    trimmed.map((issue) => ({ ...issue, screenshot: null })),
+  ];
+  for (const attempt of attempts) {
+    try {
+      window.localStorage.setItem(DEMO_ISSUES_KEY, JSON.stringify(attempt));
+      return;
+    } catch {
+      // Storage quota exceeded or blocked: try the next, smaller payload.
+    }
   }
 }
 
@@ -75,6 +106,7 @@ export interface DemoIssueInput {
   correction?: string | null;
   userAgent?: string | null;
   diagnostics?: Record<string, unknown>;
+  screenshot?: IssueScreenshot | null;
   reporterProfileId?: string | null;
   reporterName?: string | null;
   reporterEmail?: string | null;
@@ -105,9 +137,78 @@ export function addDemoIssue(input: DemoIssueInput, now: Date = new Date()): Iss
     resolvedAt: null,
     createdAt: iso,
     updatedAt: iso,
+    screenshot: input.screenshot
+      ? { ...input.screenshot, createdAt: iso, updatedAt: iso }
+      : null,
+    followups: [],
   };
   saveDemoIssues([report, ...loadDemoIssues()]);
   return report;
+}
+
+/** Finds a demo report by its HOS-XXXXXXXX reference (case-insensitive). */
+export function findDemoIssueByReference(reference: string): IssueReport | null {
+  const normalized = reference.trim().toUpperCase();
+  if (!normalized) return null;
+  return loadDemoIssues().find((issue) => issue.reference.toUpperCase() === normalized) ?? null;
+}
+
+export type DemoFollowupResult =
+  | { ok: true; followup: IssueFollowup; issue: IssueReport }
+  | { ok: false; reason: "invalid" | "notFound" | "notResolved" };
+
+/** Adds a reporter follow-up after resolution (demo parity with add_issue_followup). */
+export function addDemoFollowup(
+  reference: string,
+  kind: IssueFollowupKind,
+  body: string,
+  author?: { profileId?: string | null; name?: string | null; role?: string | null } | null,
+  now: Date = new Date(),
+): DemoFollowupResult {
+  const trimmedBody = body.trim();
+  if (
+    !isIssueFollowupKind(kind) ||
+    trimmedBody.length < 3 ||
+    trimmedBody.length > MAX_FOLLOWUP_CHARS
+  ) {
+    return { ok: false, reason: "invalid" };
+  }
+  const list = loadDemoIssues();
+  const index = list.findIndex((item) => item.reference.toUpperCase() === reference.trim().toUpperCase());
+  if (index === -1) return { ok: false, reason: "notFound" };
+  const existing = list[index];
+  if (!isIssueStatusResolved(existing.status)) return { ok: false, reason: "notResolved" };
+  const followup: IssueFollowup = {
+    id: newId(),
+    kind,
+    body: trimmedBody,
+    authorProfileId: author?.profileId ?? null,
+    authorName: author?.name ?? null,
+    authorRole: author?.role ?? null,
+    createdAt: now.toISOString(),
+  };
+  const next: IssueReport = { ...existing, followups: [...existing.followups, followup] };
+  list[index] = next;
+  saveDemoIssues(list);
+  return { ok: true, followup, issue: next };
+}
+
+export type DemoIssueActionResult =
+  | { ok: true; issue: IssueReport }
+  | { ok: false; reason: "notFound" | "notResolved" | "noScreenshot" };
+
+/** Deletes a demo screenshot once the report is resolved or closed (owner action). */
+export function deleteDemoIssueScreenshot(issueId: string): DemoIssueActionResult {
+  const list = loadDemoIssues();
+  const index = list.findIndex((item) => item.id === issueId);
+  if (index === -1) return { ok: false, reason: "notFound" };
+  const existing = list[index];
+  if (!isIssueStatusResolved(existing.status)) return { ok: false, reason: "notResolved" };
+  if (!existing.screenshot) return { ok: false, reason: "noScreenshot" };
+  const next: IssueReport = { ...existing, screenshot: null };
+  list[index] = next;
+  saveDemoIssues(list);
+  return { ok: true, issue: next };
 }
 
 export function updateDemoIssue(

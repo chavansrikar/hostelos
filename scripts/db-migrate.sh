@@ -2,13 +2,16 @@
 # HOSTELOS — apply Postgres bootstrap + pending SQL migrations to the configured
 # database (Neon DATABASE_URL or any PostgreSQL connection string).
 # Usage: DATABASE_URL=postgres://... bash scripts/db-migrate.sh
+# Prefers DATABASE_URL_UNPOOLED (direct Neon endpoint) over DATABASE_URL
+# (PgBouncer pooler) because DDL + transaction-scoped migrations are more
+# reliable on a direct connection; falls back to TEST_DATABASE_URL for local runs.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DB_URL="${DATABASE_URL:-${TEST_DATABASE_URL:-}}"
+DB_URL="${DATABASE_URL_UNPOOLED:-${DATABASE_URL:-${TEST_DATABASE_URL:-}}}"
 
 if [ -z "$DB_URL" ]; then
-  echo "FAIL: DATABASE_URL is not set" >&2
+  echo "FAIL: DATABASE_URL_UNPOOLED, DATABASE_URL or TEST_DATABASE_URL is not set" >&2
   exit 1
 fi
 if ! command -v psql >/dev/null 2>&1; then

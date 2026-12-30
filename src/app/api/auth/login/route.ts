@@ -1,6 +1,8 @@
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { DomainError } from "@/lib/domain/errors";
 import { withServiceDb } from "@/lib/db/client";
+import { RATE_LIMITS, clientKeyFromRequest, consumeRateLimit, hashRateLimitKey, retryAfterSeconds } from "@/lib/rate-limit";
 import {
   SESSION_COOKIE,
   generateSessionToken,
@@ -35,14 +37,42 @@ type LoginResult =
       snapshot: ReturnType<typeof mapSnapshot>;
     };
 
+const NO_STORE = { "Cache-Control": "no-store" } as const;
+
+function rateLimitedResponse(limit: { resetAt: string }): NextResponse {
+  return NextResponse.json(
+    {
+      ok: false,
+      error: { code: "RATE_LIMITED", message: "Too many sign-in attempts. Please wait a moment and try again." },
+    },
+    { status: 429, headers: { ...NO_STORE, "Retry-After": String(retryAfterSeconds(limit)) } },
+  );
+}
+
 export async function POST(request: Request) {
   try {
+    // Distributed fixed-window limits (migration 0017) shared across instances:
+    // generous per-IP cap for campus NATs plus a strict per-email cap that
+    // complements the database account lockout.
+    const ipLimit = await consumeRateLimit(
+      `login:ip:${hashRateLimitKey(clientKeyFromRequest(request))}`,
+      RATE_LIMITS.loginPerIp.limit,
+      RATE_LIMITS.loginPerIp.windowSeconds,
+    );
+    if (!ipLimit.allowed) return rateLimitedResponse(ipLimit);
+
     const parsed = loginSchema.safeParse(await readJson(request));
     if (!parsed.success) {
       throw new DomainError("VALIDATION", "Enter your email and password.");
     }
     const email = parsed.data.email.trim().toLowerCase();
     const password = parsed.data.password;
+    const emailLimit = await consumeRateLimit(
+      `login:email:${hashRateLimitKey(email)}`,
+      RATE_LIMITS.loginPerEmail.limit,
+      RATE_LIMITS.loginPerEmail.windowSeconds,
+    );
+    if (!emailLimit.allowed) return rateLimitedResponse(emailLimit);
     const userAgent = (request.headers.get("user-agent") ?? "").slice(0, 500) || null;
 
     const result = await withServiceDb<LoginResult>(async (client) => {

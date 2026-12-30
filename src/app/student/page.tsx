@@ -16,10 +16,12 @@ import {
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useNow } from "@/components/hooks";
+import { GroupMembers } from "@/components/shared/group-members";
 import { StudentReturnPanel } from "@/components/shared/return-panel";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Alert } from "@/components/ui/misc";
 import { formatSmartDateTime } from "@/lib/domain/time";
 import {
   activeEmergencyOfStudent,
@@ -43,8 +45,9 @@ export default function StudentHomePage() {
   const active = activeRequestOfStudent(db, student.id);
   const activeView = active ? requestView(db, active.id) : null;
   const activeEmergency = activeEmergencyOfStudent(db, student.id);
+  const isLead = !!active && active.studentId === student.id;
   const canConfirmReturnHere =
-    active?.state === "EXIT_VERIFIED" && activeView !== null;
+    active?.state === "EXIT_VERIFIED" && activeView !== null && isLead;
   const previous = requestsOfStudent(db, student.id).find((r) => r.id !== active?.id);
   const announcements = announcementsForProfile(db, profile.id);
   const firstName = profile.fullName.split(" ")[0];
@@ -98,13 +101,14 @@ export default function StudentHomePage() {
     neutral: "border-border bg-surface-2/70",
   };
 
-  const editHref = active
-    ? active.state === "DRAFT"
-      ? `/student/new?edit=${active.id}`
-      : active.state === "NEEDS_CLARIFICATION"
-        ? `/student/new?resubmit=${active.id}`
-        : null
-    : null;
+  const editHref =
+    active && isLead
+      ? active.state === "DRAFT"
+        ? `/student/new?edit=${active.id}`
+        : active.state === "NEEDS_CLARIFICATION"
+          ? `/student/new?resubmit=${active.id}`
+          : null
+      : null;
 
   return (
     <div className="space-y-4" data-testid="student-home">
@@ -193,6 +197,17 @@ export default function StudentHomePage() {
               </div>
               <StatusBadge state={active.state} />
             </div>
+            {!isLead ? (
+              <Alert tone="info" className="py-2 text-sm" data-testid="home-companion-notice">
+                {t("group.companionNotice")}
+              </Alert>
+            ) : null}
+            <GroupMembers
+              participants={activeView.participants}
+              leadStudentId={active.studentId}
+              currentStudentId={student.id}
+              testId="home-group"
+            />
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="primary" size="lg" className="flex-1">
                 <Link href={`/student/requests/${active.id}`} data-testid="home-view-active">

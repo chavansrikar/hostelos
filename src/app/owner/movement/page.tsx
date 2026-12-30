@@ -70,7 +70,8 @@ export default function OwnerMovementPage() {
     .filter((v) => {
       if (!q) return true;
       const r = v.request;
-      return `${v.studentName} ${v.rollNo} ${r.destination} ${v.hostelName} ${v.roomNumber}`
+      const members = v.participants.map((p) => `${p.fullName} ${p.rollNo} ${p.roomNumber}`).join(" ");
+      return `${v.studentName} ${v.rollNo} ${r.destination} ${v.hostelName} ${v.roomNumber} ${members}`
         .toLowerCase()
         .includes(q);
     });
@@ -136,6 +137,11 @@ export default function OwnerMovementPage() {
                         <p className="text-xs text-muted-foreground">
                           {v.rollNo} · {v.roomNumber}
                         </p>
+                        {v.participants.length > 1 ? (
+                          <Badge tone="brand" className="mt-1" data-testid={`movement-group-badge-${r.id}`}>
+                            {t("group.badge", { count: v.participants.length })}
+                          </Badge>
+                        ) : null}
                       </TD>
                       <TD>{v.hostelName}</TD>
                       <TD className="max-w-48">
@@ -224,6 +230,11 @@ export default function OwnerMovementPage() {
                         <p className="text-xs text-muted-foreground">
                           {v.rollNo} · {v.roomNumber}
                         </p>
+                        {v.participants.length > 1 ? (
+                          <Badge tone="brand" className="mt-1" data-testid={`movement-history-group-badge-${r.id}`}>
+                            {t("group.badge", { count: v.participants.length })}
+                          </Badge>
+                        ) : null}
                       </TD>
                       <TD>{v.hostelName}</TD>
                       <TD className="max-w-48 truncate">{r.correctedFields.destination ?? r.destination}</TD>

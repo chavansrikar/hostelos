@@ -19,10 +19,10 @@ begin
   ) then
     raise exception 'ASSERT FAILED: issue_reports.correction column missing';
   end if;
-  if not has_function_privilege('anon', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text, text)', 'EXECUTE') then
+  if not has_function_privilege('anon', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text, text, jsonb)', 'EXECUTE') then
     raise exception 'ASSERT FAILED: anon cannot execute 9-arg submit_issue_report';
   end if;
-  if not has_function_privilege('authenticated', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text, text)', 'EXECUTE') then
+  if not has_function_privilege('authenticated', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text, text, jsonb)', 'EXECUTE') then
     raise exception 'ASSERT FAILED: authenticated cannot execute 9-arg submit_issue_report';
   end if;
   if has_table_privilege('anon', 'public.issue_reports', 'UPDATE') then

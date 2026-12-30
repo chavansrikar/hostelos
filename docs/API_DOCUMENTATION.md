@@ -5,12 +5,32 @@ HOSTELOS exposes two API surfaces:
 1. **Demo backend (client-side, default):** a typed command/query layer in
    `src/lib/data/commands.ts` (pure reducers over `DemoDb`) consumed through
    `src/lib/data/store.ts`. Used when `NEXT_PUBLIC_DATA_BACKEND=demo`.
-2. **Supabase backend (production):** PostgreSQL tables via PostgREST (RLS
-   filtered, read-mostly) + security-definer **RPC functions** for every
-   mutation, invoked with the browser Supabase client (`src/lib/supabase/backend.ts`).
+2. **Neon backend (production):** server-side Next.js route handlers
+   (`src/app/api/*`) using a pooled `pg` client (`src/lib/db/client.ts`) with
+   own scrypt auth + `hostelos_session` cookie, executing PostgreSQL
+   RLS/SECURITY DEFINER RPCs in `db/migrations/` through
+   `withUserContext` / `withServiceRoleContext`. The historical Supabase
+   sections below are retained for RPC/RLS semantics; live deployment uses Neon.
 
-There are no custom Next.js REST endpoints for business data. `/api/health`
-is the only route handler (liveness/readiness for deployment checks).
+## 0. HTTP route overview
+
+| Route | Methods | Auth | Purpose |
+| --- | --- | --- | --- |
+| `/api/health` | GET | public | readiness + bounded DB probe (503 when DB unavailable) |
+| `/api/auth/login` | POST | public | sign in, sets session cookie (rate-limited) |
+| `/api/auth/logout` | POST | session | clear session |
+| `/api/state` | GET | session | role-scoped app snapshot |
+| `/api/command` | POST | session | command dispatch through RPCs (rate-limited) |
+| `/api/exit-requests/mates` | GET | student session | search same-hostel eligible companions for group exit (rate-limited) |
+| `/api/issues` | GET/POST/PATCH | public POST; owner GET/PATCH | report submission (with optional annotated screenshot) + owner inbox/triage |
+| `/api/issues/status` | GET/POST | public | public-safe status lookup + post-resolution follow-up (rate-limited) |
+| `/api/issues/screenshot` | DELETE | owner | delete screenshot after resolution/closure (rate-limited) |
+| `/api/updates` | GET/POST/DELETE | public GET; owner writes | website updates changelog |
+| `/api/v1/integration/*` | GET | integration key | read-only ERP/SIS exports |
+
+Static/PWA assets served from `public/` and Next metadata: `/manifest.webmanifest`,
+`/sw.js` (`Cache-Control: no-cache, no-store, must-revalidate`,
+`Service-Worker-Allowed: /`), `/offline.html`, `/icons/*`.
 
 ## 1. Common conventions
 
@@ -202,12 +222,22 @@ the SQL RPCs.
 
 ## 6. Rate limiting & abuse controls (production)
 
-- Supabase Auth built-in rate limits for sign-in; optional CAPTCHA.
+- **Distributed fixed-window limiter** (`db/migrations/0017_rate_limits.sql`,
+  `public.consume_rate_limit`, service_role only; wrapper
+  `src/lib/rate-limit.ts`). Buckets are SHA-256 hashed — raw IP, email and
+  session ids are never stored. If Postgres is unavailable the limiter falls
+  back to an in-memory per-instance window rather than blocking all traffic.
+- Wired buckets (`RATE_LIMITS`): login per IP + per email, `/api/command`,
+  `/api/exit-requests/mates`, `/api/issues` submit, `/api/issues/status`
+  lookup and follow-up, `/api/issues/screenshot` delete. Over-limit responses
+  are `429 RATE_LIMITED` with `Retry-After`.
 - Request submission: one active request per student (partial unique index) +
   client cooldown (2s) to damp double taps.
 - RPCs are idempotent per version; retries safe.
-- Storage uploads (Phase 3): signed upload URLs, 5 MB max, `image/jpeg|png|webp`
-  only, EXIF stripped server-side, private bucket.
+- Integration API uses a per-key in-memory 120/min limiter (see §9; KI-013).
+- Screenshot uploads are inline base64 PNG/JPEG/WebP validated in zod + SQL
+  (≤1.4M chars, dimensions 1..10000, ≤40 annotations); future object storage
+  should use signed upload URLs, 5 MB max, EXIF strip, private bucket.
 
 ## 7. Versioning
 
@@ -222,25 +252,38 @@ All JSON responses set `Cache-Control: no-store` and use the envelope
 `{ ok: true, ... }` or `{ ok: false, error: { code, message, field? } }`.
 Validation errors return `422 VALIDATION`, missing/invalid session `401
 NOT_AUTHENTICATED`, role violations `403 FORBIDDEN`, missing rows `404 NOT_FOUND`,
-rate limit `429 RATE_LIMITED`, and non-Neon deployments `503 INTERNAL` for
-Neon-only endpoints (`NEXT_PUBLIC_DATA_BACKEND !== "neon"` or DB unconfigured).
+invalid state transitions `409 INVALID_TRANSITION`, rate limit `429
+RATE_LIMITED` (with `Retry-After`), transient database failures `503` (with
+`Retry-After: 2`), and non-Neon deployments `503 INTERNAL` for Neon-only
+endpoints (`NEXT_PUBLIC_DATA_BACKEND !== "neon"` or DB unconfigured).
 
 ### 8.1 Health
-- `GET /api/health` → `{ status: "ok", service: "hostelos", version, backend, backendReady, database, demoData, integrationApi, timestamp }` (no secrets).
+- `GET /api/health` → `{ status: "ok"|"degraded", service: "hostelos", version, backend, backendReady, database, demoData, integrationApi, timestamp }` (no secrets). Runs a bounded `checkDatabaseHealth(2500ms)` probe; returns HTTP `503` with `status: "degraded"` and `backendReady: false` when Neon is unreachable.
 
 ### 8.2 Auth and app state
-- `POST /api/auth/login` `{ email, password }` → sets `hostelos_session` cookie; body includes `role`, `backend`.
+- `POST /api/auth/login` `{ email, password }` → sets `hostelos_session` cookie; body includes `role`, `backend`. Rate-limited per IP and per email (hashed buckets); failures stay generic.
 - `POST /api/auth/logout` → clears session.
 - `GET /api/state` → role-scoped snapshot for the signed-in user (Neon) or demo state.
-- `POST /api/command` → authenticated command dispatch through SECURITY DEFINER RPCs (`withUserContext`). Commands added for the ACE campus portal are listed in §8.6. `GET /api/state` snapshot includes `staff`, `canteenMenu`, `canteenOrders`, and `printJobs` (migrations 0014/0015).
+- `POST /api/command` → authenticated command dispatch through SECURITY DEFINER RPCs (`withUserContext`), rate-limited per session (`RATE_LIMITS.commandPerSession`, `429` + `Retry-After`). Commands added for the ACE campus portal are listed in §8.6; group exit commands are in §8.3b. `GET /api/state` snapshot includes `staff`, `canteenMenu`, `canteenOrders`, and `printJobs` (migrations 0014/0015) and group membership (`members` / `memberIds`) on requests.
+
+### 8.2b Group exit companion search (`/api/exit-requests/mates`)
+- `GET /api/exit-requests/mates?q=<text>` — **student session required**; Neon backend only. Rate-limited per session. Calls `search_exit_request_mates(q)` (student-only, same hostel, active, no other active request participation; matches name/roll/room; ≤20 rows; query ≤100 chars) → `{ ok: true, mates: [{ id, fullName, rollNo, roomNumber }] }`. Group exit commands: `request.saveDraft` (input), `request.submit` (input) and `request.resubmit` (input) accept optional `memberIds` (max 5 unique companions; validated same hostel/active/unmatched) → `save_exit_draft_v2`, `submit_exit_request_v3`, `resubmit_exit_request_v2`; the submitting student is the lead and owns all mutations. Companion membership is exposed via `exit_request_members_view()`.
 
 ### 8.3 Issues, suggestions & feedback (`/api/issues`)
-Backed by `public.issue_reports` (migration 0010) and kind extension (0011).
+Backed by `public.issue_reports` (migration 0010), kind extension (0011), correction field (0013) and screenshot/follow-up tables (0018).
 - `POST /api/issues` — **anyone** (anonymous or signed in; invalid/expired session falls back to anonymous). Body:
-  `{ kind?: "issue"|"suggestion"|"feedback" (default "issue"), title 3..140, description 5..4000, category, severity? "low"|"medium"|"high"|"critical" (default "medium"), pageUrl? <=500, userAgent? <=500, diagnostics? small JSON object, correction? <=2000 }`. `correction` is the optional clear-correction/clarification field stored in `issue_reports.correction` (migration 0013) and returned on the issue JSON (`correction: string | null`).
-  Category must match kind: issue `bug|error|data|access|performance|other`; suggestion `feature|improvement|content|accessibility|other`; feedback `experience|praise|complaint|other`. Rate-limited per client IP. → `201 { ok: true, issue }` (`reference` = `HOS-<first 8 hex of id>`). Server side calls 9-arg `submit_issue_report` (migration 0013; old 8-arg dropped, `p_correction` defaulted).
-- `GET /api/issues?status=&kind=` — **owner (super_admin) only**. Calls 2-arg `owner_list_issue_reports(p_status, p_kind)`, newest first. → `{ ok: true, issues: IssueReport[] }`.
+  `{ kind?: "issue"|"suggestion"|"feedback" (default "issue"), title 3..140, description 5..4000, category, severity? "low"|"medium"|"high"|"critical" (default "medium"), pageUrl? <=500, userAgent? <=500, diagnostics? small JSON object (≤6000 chars), correction? <=2000, screenshot?: { imageData, width, height, annotations } | null }`.
+  `screenshot.imageData` must match `^data:image/(png|jpeg|webp);base64,...$` and be ≤1,400,000 chars; `width`/`height` are integers 1..10000; `annotations` is an array of ≤40 items `{ id (1..64), kind: "arrow"|"pin"|"circle"|"comment", x, y, x2?, y2? (0..1 normalized), text? (≤200 chars) }` — `arrow`/`circle` require `x2`/`y2`, `comment` requires `text`. Exactly one screenshot per report. `correction` is the optional clear-correction/clarification field stored in `issue_reports.correction` (migration 0013) and returned on the issue JSON (`correction: string | null`).
+  Category must match kind: issue `bug|error|data|access|performance|other`; suggestion `feature|improvement|content|accessibility|other`; feedback `experience|praise|complaint|other`. Rate-limited per client IP (`429 RATE_LIMITED` + `Retry-After`). → `201 { ok: true, issue }` (`reference` = `HOS-<first 8 hex of id>`; includes `screenshot` and `followups`). Server side calls the 10-arg `submit_issue_report` (`p_screenshot jsonb`; migration 0018).
+- `GET /api/issues?status=&kind=` — **owner (super_admin) only**. Calls 2-arg `owner_list_issue_reports(p_status, p_kind)`, newest first; each issue includes `screenshot` (or null) and `followups`. → `{ ok: true, issues: IssueReport[] }`.
 - `PATCH /api/issues` — **owner only**. Body `{ id: uuid, status: "open"|"triaged"|"resolved"|"closed", note? <=1000 }` (`note: ""` clears). Calls `owner_update_issue_report` (audited `issue_report.update`). → `{ ok: true, issue }`.
+
+### 8.3b Public report status tracker (`/api/issues/status`)
+- `GET /api/issues/status?reference=HOS-XXXXXXXX` — **public**, Neon backend only, rate-limited per client IP (`statusLookupPerIp`, `429` + `Retry-After`). Calls `get_issue_report_status(reference)` → `{ ok: true, report }` where `report` is the **public-safe** projection: `{ reference, kind, title, description, category, severity, status, correction, resolutionNote, resolvedAt, createdAt, updatedAt, screenshot, followups }`. Never returns reporter identity/contact, user agent, diagnostics, page URL or internal ids. Unknown reference → `404 NOT_FOUND`.
+- `POST /api/issues/status` — **public** (anonymous or signed in; signed-in identity snapshot captured from verified session, invalid session falls back to anonymous), Neon backend only, rate-limited per client IP (`followupPerIp`). Body `{ reference, kind: "feedback"|"suggestion", body 3..1200 }`. Allowed only when report status is `resolved`/`closed` (otherwise `409 INVALID_TRANSITION`). Calls `add_issue_followup(reference, kind, body)` → `201 { ok: true, followup }`.
+- `DELETE /api/issues/screenshot` — **owner (super_admin) only**, Neon backend only, rate-limited per session. Body `{ issueId: uuid }`. Calls `owner_delete_issue_screenshot(issueId)`, allowed only when status is `resolved`/`closed`; deletes the screenshot, writes audit `issue_report.delete_screenshot` and keeps follow-ups. → `{ ok: true, issue }`; otherwise `409 INVALID_TRANSITION` / `404 NOT_FOUND` / `403 FORBIDDEN`.
+
+Shared issue response shapes (`src/lib/issues/types.ts`): `ScreenshotAnnotation` as above; `IssueScreenshot { imageData, width, height, annotations }`; `IssueFollowup { id, seq, issueId?, authorName, authorRole, kind, body, createdAt }` (public projection omits issueId). `IssueStatusView` is the public-safe report shape used by the tracker page `/report/status`.
 
 ### 8.4 Website updates (`/api/updates`)
 Backed by `public.site_updates` (migration 0011).
@@ -253,10 +296,14 @@ Backed by `public.site_updates` (migration 0011).
 
 ### 8.5 Demo mode
 In demo mode (`NEXT_PUBLIC_DATA_BACKEND` unset), the UI does not call
-`/api/issues` or `/api/updates`; issues/suggestions/feedback live in
-`localStorage` key `hostelos.issues.v1` and updates in `hostelos.updates.v1`
-(loaded/published via `src/lib/issues/demo-store.ts`), always labelled
-`DEMO DATA`.
+`/api/issues`, `/api/issues/status`, `/api/issues/screenshot` or `/api/updates`;
+issues/suggestions/feedback (including one screenshot, annotations and
+follow-ups) live in `localStorage` key `hostelos.issues.v1` and updates in
+`hostelos.updates.v1` (loaded/published via `src/lib/issues/demo-store.ts`),
+always labelled `DEMO DATA`. Group mate search is derived from the local demo
+database (`searchDemoExitRequestMates`). Oversized screenshots are dropped
+(oldest first, then all) on `localStorage` quota pressure without failing the
+report.
 
 ### 8.6 ACE campus portal commands (`POST /api/command` / demo `applyCommand`)
 
@@ -285,6 +332,12 @@ RPCs (`db/migrations/0014_assistant_monitor.sql`, `0015_modules.sql`).
 All new commands write audit log entries and emit no new notification types.
 Errors follow the standard envelope (`VALIDATION`, `FORBIDDEN`, `NOT_FOUND`,
 `INVALID_TRANSITION`, etc.).
+
+### 8.7 Group exit commands (`POST /api/command` / demo `applyCommand`)
+- `request.saveDraft` (`input`), `request.submit` (`input`) and `request.resubmit` (`requestId`, `expectedVersion`, `input`) accept optional `memberIds: string[]` inside the input (up to 5 companion student ids; lead excluded). Validation (`src/lib/domain/group.ts` and SQL `0016`): companions must be active students in the same hostel, unique, not already in another active request (or this request), max group size 6 including lead. SQL RPCs: `save_exit_draft_v2`, `submit_exit_request_v3`, `resubmit_exit_request_v2`; legacy 0-member wrappers remain. Only the lead mutates the request (cancel, resubmit, return confirmation, corrections); companions are read-only members who receive mirrored notifications.
+- Warden/owner actions are unchanged on the single request lifecycle (approve/reject, verify exit, verify return, mark overdue).
+- `exit_request_members_view()` returns member rows (`requestId`, `studentId`, `isLead`, `fullName`, `rollNo`, `roomNumber`) used by snapshots and UI group badges.
+- `search_exit_request_mates(q)` is invoked via `GET /api/exit-requests/mates` (§8.2b) in Neon mode and directly in demo mode.
 
 ## 9. Integration API (`/api/v1/integration/*`, v1)
 

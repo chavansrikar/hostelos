@@ -271,6 +271,15 @@ export interface CorrectionPatch {
   notes?: string;
 }
 
+/** One student in an exit request group (the lead is always included). */
+export interface RequestParticipant {
+  studentId: string;
+  fullName: string;
+  rollNo: string;
+  roomNumber: string;
+  isLead: boolean;
+}
+
 export interface ExitRequest {
   id: string;
   studentId: string;
@@ -304,6 +313,8 @@ export interface ExitRequest {
   clarificationNote: string | null;
   clarificationRequestedAt: string | null;
   correctedFields: CorrectionPatch;
+  /** Group participants (lead first). Absent on legacy records = lead only. */
+  participants?: RequestParticipant[];
 }
 
 export type MovementEventType =

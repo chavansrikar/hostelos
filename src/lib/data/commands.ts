@@ -49,6 +49,11 @@ import {
   geofenceErrorCode,
 } from "@/lib/domain/geofence";
 import {
+  participantFromStudent,
+  resolveParticipants,
+  validateGroupMemberIds,
+} from "@/lib/domain/group";
+import {
   ACTIVE_STATES,
   canTransition,
   type WorkflowAction,
@@ -515,7 +520,115 @@ function bump(req: ExitRequest, at: string): void {
 }
 
 function activeRequestFor(db: DemoDb, studentId: string): ExitRequest | undefined {
-  return db.requests.find((r) => r.studentId === studentId && ACTIVE.includes(r.state));
+  return db.requests.find(
+    (r) =>
+      ACTIVE.includes(r.state) &&
+      (r.studentId === studentId || (r.participants ?? []).some((p) => p.studentId === studentId)),
+  );
+}
+
+/**
+ * Mirrors `private.mirror_request_notification` in SQL: copies a notification
+ * addressed to the lead student profile onto the active companions of the
+ * request (never to the lead again, never to inactive profiles).
+ */
+function mirrorToCompanions(
+  db: DemoDb,
+  req: ExitRequest,
+  leadProfileId: string,
+  type: NotificationType,
+  title: string,
+  body: string,
+  at: string,
+  opts: { link?: string | null; hostelId?: string | null; requestId?: string | null } = {},
+): void {
+  const seen = new Set<string>([leadProfileId]);
+  for (const participant of resolveParticipants(db, req)) {
+    if (participant.isLead) continue;
+    const student = db.students.find((s) => s.id === participant.studentId);
+    if (!student) continue;
+    const profile = db.profiles.find((p) => p.id === student.profileId);
+    if (!profile || profile.status !== "active") continue;
+    if (seen.has(profile.id)) continue;
+    seen.add(profile.id);
+    writeNotification(db, profile.id, type, title, body, at, opts);
+  }
+}
+
+/** Notifies the lead student profile and mirrors the notification to companions. */
+function notifyRequestStudent(
+  db: DemoDb,
+  req: ExitRequest,
+  type: NotificationType,
+  title: string,
+  body: string,
+  at: string,
+  opts: { link?: string | null; hostelId?: string | null; requestId?: string | null } = {},
+): void {
+  const lead = db.students.find((s) => s.id === req.studentId);
+  if (!lead) return;
+  writeNotification(db, lead.profileId, type, title, body, at, opts);
+  mirrorToCompanions(db, req, lead.profileId, type, title, body, at, opts);
+}
+
+/** Mirrors `private.notify_request_members`: custom notifications to companions only. */
+function notifyCompanions(
+  db: DemoDb,
+  req: ExitRequest,
+  type: NotificationType,
+  title: string,
+  body: string,
+  at: string,
+): void {
+  const leadProfileId = db.students.find((s) => s.id === req.studentId)?.profileId ?? "";
+  const seen = new Set<string>([leadProfileId]);
+  for (const participant of resolveParticipants(db, req)) {
+    if (participant.isLead) continue;
+    const student = db.students.find((s) => s.id === participant.studentId);
+    if (!student) continue;
+    const profile = db.profiles.find((p) => p.id === student.profileId);
+    if (!profile || profile.status !== "active") continue;
+    if (seen.has(profile.id)) continue;
+    seen.add(profile.id);
+    writeNotification(db, profile.id, type, title, body, at, {
+      link: `/student/requests/${req.id}`,
+      hostelId: req.hostelId,
+      requestId: req.id,
+    });
+  }
+}
+
+/**
+ * Mirrors `private.sync_group_members`: ensures lead membership, validates
+ * companions, preserves existing companions when `preserveWhenNull` and
+ * `memberIds === undefined`, otherwise replaces the companion set.
+ */
+function syncGroupMembers(
+  db: DemoDb,
+  req: ExitRequest,
+  leadStudentId: string,
+  memberIds: string[] | null | undefined,
+  preserveWhenNull: boolean,
+): string[] {
+  const lead =
+    participantFromStudent(db, leadStudentId, true) ?? {
+      studentId: leadStudentId,
+      fullName: studentName(db, leadStudentId),
+      rollNo: "—",
+      roomNumber: "",
+      isLead: true,
+    };
+  const existing = (req.participants ?? []).filter((p) => p.studentId !== leadStudentId);
+  if (preserveWhenNull && memberIds === undefined) {
+    req.participants = [lead, ...existing.map((p) => ({ ...p, isLead: false }))];
+    return existing.map((p) => p.studentId);
+  }
+  const ids = validateGroupMemberIds(db, leadStudentId, req.id, memberIds ?? []);
+  const companions = ids
+    .map((id) => participantFromStudent(db, id, false))
+    .filter((p): p is NonNullable<typeof p> => p !== null);
+  req.participants = [lead, ...companions];
+  return ids;
 }
 
 function applyRequestFields(req: ExitRequest, data: ExitRequestInput): void {
@@ -626,6 +739,7 @@ export function applyCommand(
       const fallbackReturn = new Date(now.getTime() + 2 * 3600 * 1000).toISOString();
       const student = studentOf(db, actor.studentId);
       if (existingDraft) {
+        const memberIds = syncGroupMembers(db, existingDraft, actor.studentId, input.memberIds, true);
         if (input.destination !== undefined) existingDraft.destination = input.destination;
         if (input.reasonCategory !== undefined) {
           existingDraft.reasonCategory = input.reasonCategory as ExitRequest["reasonCategory"];
@@ -639,7 +753,11 @@ export function applyCommand(
         if (input.hasPhotoEvidence !== undefined) existingDraft.hasPhotoEvidence = input.hasPhotoEvidence;
         if (input.isEmergency !== undefined) existingDraft.isEmergency = input.isEmergency;
         bump(existingDraft, at);
-        writeAudit(db, actor, "request.save_draft", "exit_request", existingDraft.id, `${actor.fullName} updated a draft exit request`, at, { hostelId: existingDraft.hostelId });
+        writeAudit(db, actor, "request.save_draft", "exit_request", existingDraft.id, `${actor.fullName} updated a draft exit request`, at, {
+          hostelId: existingDraft.hostelId,
+          memberIds,
+          groupSize: 1 + memberIds.length,
+        });
         return db;
       }
       const req: ExitRequest = {
@@ -674,8 +792,13 @@ export function applyCommand(
         clarificationRequestedAt: null,
         correctedFields: {},
       };
+      const memberIds = syncGroupMembers(db, req, actor.studentId, input.memberIds, false);
       db.requests.push(req);
-      writeAudit(db, actor, "request.save_draft", "exit_request", req.id, `${actor.fullName} saved a draft exit request`, at, { hostelId: req.hostelId });
+      writeAudit(db, actor, "request.save_draft", "exit_request", req.id, `${actor.fullName} saved a draft exit request`, at, {
+        hostelId: req.hostelId,
+        memberIds,
+        groupSize: 1 + memberIds.length,
+      });
       return db;
     }
 
@@ -693,8 +816,10 @@ export function applyCommand(
       }
       const student = studentOf(db, actor.studentId);
       let req: ExitRequest;
+      let memberIds: string[];
       if (existingDraft) {
         req = existingDraft;
+        memberIds = syncGroupMembers(db, req, actor.studentId, data.memberIds, false);
         applyRequestFields(req, data);
         req.state = "PENDING";
         req.submittedAt = at;
@@ -734,19 +859,28 @@ export function applyCommand(
           clarificationRequestedAt: null,
           correctedFields: {},
         };
+        memberIds = syncGroupMembers(db, req, actor.studentId, data.memberIds, false);
         db.requests.push(req);
       }
+      const groupSize = 1 + memberIds.length;
       writeAudit(db, actor, "request.submit", "exit_request", req.id, `${actor.fullName} submitted an exit request to ${req.destination}`, at, {
         category: req.reasonCategory,
         hostelId: req.hostelId,
         emergency: req.isEmergency,
+        academicSubcategory: req.academicSubcategory ?? null,
+        memberIds,
+        groupSize,
       });
       notifyWardens(
         db,
         req.hostelId,
         "request_submitted",
-        `New exit request: ${actor.fullName}`,
-        `${req.reasonCategory} · ${req.destination}`,
+        groupSize > 1
+          ? `New group exit request: ${actor.fullName} +${groupSize - 1}`
+          : `New exit request: ${actor.fullName}`,
+        groupSize > 1
+          ? `${req.reasonCategory} · ${req.destination} · group of ${groupSize}`
+          : `${req.reasonCategory} · ${req.destination}`,
         at,
         { link: "/warden/going-out", requestId: req.id },
       );
@@ -756,9 +890,19 @@ export function applyCommand(
           req.hostelId,
           "emergency",
           `Emergency exit request: ${actor.fullName}`,
-          req.reasonText,
+          groupSize > 1 ? `${req.reasonText} · group of ${groupSize}` : req.reasonText,
           at,
           { link: "/warden/going-out", requestId: req.id },
+        );
+      }
+      if (groupSize > 1) {
+        notifyCompanions(
+          db,
+          req,
+          "request_submitted",
+          "Added to group exit request",
+          `${actor.fullName} added you to a group exit request to ${req.destination} (group of ${groupSize}).`,
+          at,
         );
       }
       return db;
@@ -771,20 +915,40 @@ export function applyCommand(
       requireVersion(req, command.expectedVersion);
       requireTransition(req, "resubmit");
       const data = validateExitRequest(command.input, now) as ExitRequestInput;
+      const memberIds = syncGroupMembers(db, req, req.studentId, data.memberIds, true);
+      const groupSize = 1 + memberIds.length;
       applyRequestFields(req, data);
       req.state = "PENDING";
       req.submittedAt = at;
       bump(req, at);
-      writeAudit(db, actor, "request.resubmit", "exit_request", req.id, `${actor.fullName} answered the warden and resubmitted the request`, at, { hostelId: req.hostelId });
+      writeAudit(db, actor, "request.resubmit", "exit_request", req.id, `${actor.fullName} answered the warden and resubmitted the request`, at, {
+        hostelId: req.hostelId,
+        memberIds,
+        groupSize,
+      });
       notifyWardens(
         db,
         req.hostelId,
         "request_resubmitted",
-        `${actor.fullName} resubmitted a request`,
-        `${req.reasonCategory} · ${req.destination}`,
+        groupSize > 1
+          ? `${actor.fullName} resubmitted a group request (+${groupSize - 1})`
+          : `${actor.fullName} resubmitted a request`,
+        groupSize > 1
+          ? `${req.reasonCategory} · ${req.destination} · group of ${groupSize}`
+          : `${req.reasonCategory} · ${req.destination}`,
         at,
         { link: "/warden/going-out", requestId: req.id },
       );
+      if (groupSize > 1) {
+        notifyCompanions(
+          db,
+          req,
+          "request_resubmitted",
+          "Group exit request updated",
+          `${actor.fullName} updated the group exit request to ${req.destination} (group of ${groupSize}).`,
+          at,
+        );
+      }
       return db;
     }
 
@@ -820,7 +984,6 @@ export function applyCommand(
       requireVersion(req, command.expectedVersion);
       const action = command.type === "request.approve" ? "approve" : command.type === "request.reject" ? "reject" : "clarify";
       requireTransition(req, action);
-      const student = studentOf(db, req.studentId);
       if (action === "approve") {
         req.state = "APPROVED";
         req.decidedAt = at;
@@ -828,9 +991,9 @@ export function applyCommand(
         req.decisionNote = (command as { note?: string }).note?.trim() || null;
         bump(req, at);
         writeAudit(db, actor, "request.approve", "exit_request", req.id, `${actor.fullName} approved ${studentName(db, req.studentId)}'s request`, at, { hostelId: req.hostelId });
-        writeNotification(
+        notifyRequestStudent(
           db,
-          student.profileId,
+          req,
           "request_approved",
           "Exit request approved",
           `${req.destination} · ${req.decisionNote ?? "Approved. Please confirm at the gate when you leave."}`,
@@ -845,9 +1008,9 @@ export function applyCommand(
         req.decisionNote = note;
         bump(req, at);
         writeAudit(db, actor, "request.reject", "exit_request", req.id, `${actor.fullName} rejected ${studentName(db, req.studentId)}'s request`, at, { hostelId: req.hostelId });
-        writeNotification(
+        notifyRequestStudent(
           db,
-          student.profileId,
+          req,
           "request_rejected",
           "Exit request rejected",
           `${req.destination} · ${note}`,
@@ -863,9 +1026,9 @@ export function applyCommand(
         req.clarificationRequestedAt = at;
         bump(req, at);
         writeAudit(db, actor, "request.clarify", "exit_request", req.id, `${actor.fullName} asked ${studentName(db, req.studentId)} for more details`, at, { hostelId: req.hostelId });
-        writeNotification(
+        notifyRequestStudent(
           db,
-          student.profileId,
+          req,
           "request_clarification",
           "Warden asked a question",
           note,
@@ -882,16 +1045,15 @@ export function applyCommand(
       requireAssignedWarden(actor, req.hostelId);
       requireVersion(req, command.expectedVersion);
       requireTransition(req, "verify_exit");
-      const student = studentOf(db, req.studentId);
       req.state = "EXIT_VERIFIED";
       req.exitedAt = at;
       req.exitedVerifiedBy = actor.profileId;
       bump(req, at);
       writeEvent(db, req, "EXIT_VERIFIED", actor, at, null, { source: "warden-gate" });
       writeAudit(db, actor, "movement.verify_exit", "exit_request", req.id, `${actor.fullName} confirmed ${studentName(db, req.studentId)} went outside`, at, { hostelId: req.hostelId });
-      writeNotification(
+      notifyRequestStudent(
         db,
-        student.profileId,
+        req,
         "exit_verified",
         "You have left the hostel",
         `Expected back by ${req.expectedReturnAt}. Confirm your return when you are back.`,
@@ -1098,9 +1260,9 @@ export function applyCommand(
           manualReason,
         },
       );
-      writeNotification(
+      notifyRequestStudent(
         db,
-        studentOf(db, req.studentId).profileId,
+        req,
         "return_verified",
         "Return verified",
         resolvedMethod === "manual_override"
@@ -1158,11 +1320,9 @@ export function applyCommand(
             (n) => n.type === "return_reminder" && n.requestId === req.id,
           );
           if (alreadySent) continue;
-          const student = db.students.find((s) => s.id === req.studentId);
-          if (!student) continue;
-          writeNotification(
+          notifyRequestStudent(
             db,
-            student.profileId,
+            req,
             "return_reminder",
             "Return reminder",
             `Expected back at the hostel by ${req.expectedReturnAt}. Please confirm your return when you are back.`,
@@ -1294,15 +1454,19 @@ export function applyCommand(
           correctionId: correction.id,
         });
       }
-      writeNotification(
-        db,
-        correction.requestedBy,
-        "correction",
-        command.approve ? "Correction approved" : "Correction rejected",
-        `${studentName(db, req.studentId)} · ${note ?? (command.approve ? "The corrected values are now shown as an audited overlay." : "No changes were applied.")}`,
-        at,
-        { link: actor.role === "super_admin" ? "/owner/corrections" : `/student/requests/${req.id}`, hostelId: req.hostelId, requestId: req.id },
-      );
+      const leadProfileId = studentOf(db, req.studentId).profileId;
+      const correctionTitle = command.approve ? "Correction approved" : "Correction rejected";
+      const correctionBody = `${studentName(db, req.studentId)} · ${note ?? (command.approve ? "The corrected values are now shown as an audited overlay." : "No changes were applied.")}`;
+      const correctionOpts = {
+        link: actor.role === "super_admin" ? "/owner/corrections" : `/student/requests/${req.id}`,
+        hostelId: req.hostelId,
+        requestId: req.id,
+      };
+      writeNotification(db, correction.requestedBy, "correction", correctionTitle, correctionBody, at, correctionOpts);
+      if (correction.requestedBy === leadProfileId) {
+        // Mirrors `private.mirror_request_notification` in SQL (companions see the decision).
+        mirrorToCompanions(db, req, leadProfileId, "correction", correctionTitle, correctionBody, at, correctionOpts);
+      }
       return db;
     }
 

@@ -167,10 +167,19 @@ fi
 if [ "$setup_failed" -eq 0 ]; then
   run_step "0015_modules.sql" "$MIGRATIONS_DIR/0015_modules.sql" || setup_failed=1
 fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0016_group_exit_requests.sql" "$MIGRATIONS_DIR/0016_group_exit_requests.sql" || setup_failed=1
+fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0017_rate_limits.sql" "$MIGRATIONS_DIR/0017_rate_limits.sql" || setup_failed=1
+fi
+if [ "$setup_failed" -eq 0 ]; then
+  run_step "0018_issue_screenshots_followups.sql" "$MIGRATIONS_DIR/0018_issue_screenshots_followups.sql" || setup_failed=1
+fi
 
 if [ "$setup_failed" -eq 0 ]; then
   echo "== Running SQL assertion suites =="
-  for t in 01_schema.sql 02_workflow.sql 03_rls_isolation.sql 04_concurrency_authz.sql 05_append_only_audit.sql 06_corrections.sql 07_geofence_emergency.sql 08_profile_avatar.sql 09_issue_reports.sql 10_feedback_updates.sql 11_integration_api.sql 12_correction_field.sql 13_assistant_monitor.sql 14_modules.sql; do
+  for t in 01_schema.sql 02_workflow.sql 03_rls_isolation.sql 04_concurrency_authz.sql 05_append_only_audit.sql 06_corrections.sql 07_geofence_emergency.sql 08_profile_avatar.sql 09_issue_reports.sql 10_feedback_updates.sql 11_integration_api.sql 12_correction_field.sql 13_assistant_monitor.sql 14_modules.sql 15_group_exit_requests.sql 16_rate_limits.sql 17_issue_screenshots_followups.sql; do
     # Each suite is independent; RLS/assertion failures must not stop later suites from reporting.
     run_step "$t" "$TESTS_DIR/$t" || true
   done

@@ -20,6 +20,8 @@ browser `localStorage` and is always labelled `DEMO DATA`.
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_DATA_BACKEND` | Vercel (all envs), local `.env.local` | no (default `demo`) | `demo` or `neon` |
 | `DATABASE_URL` | Vercel (all envs), local `.env.local` | when backend=neon | Neon pooled Postgres URL (server-only; Neon's `POSTGRES_*`/`PG*` vars are also accepted) |
+| `DATABASE_URL_UNPOOLED` | local `.env.local`, migration runners | recommended for DDL | Direct (non-pooler) Neon endpoint; `scripts/db-migrate.sh` prefers it over `DATABASE_URL` and falls back to `TEST_DATABASE_URL` |
+| `NEXT_PUBLIC_PWA_DEV` | local dev / E2E only | no | Set to `1` to register the service worker outside production builds (Playwright dev webServer sets it); leave unset in production |
 | `INTEGRATION_API_KEYS` | Vercel (all envs), local `.env.local` | for `/api/v1/integration/*` | Server-only comma-separated `label=key` or raw keys, min 16 chars; unset → integration endpoints return `503 INTEGRATION_DISABLED` |
 | `NEXT_PUBLIC_SITE_URL` | Vercel | recommended | Canonical URL for metadata |
 | `SESSION_SECRET`, `NEON_AUTH_*` | — | reserved | Unused: own auth uses scrypt password hashes + `hostelos_session` cookie; `VITE_NEON_AUTH_URL` placeholder is unused |
@@ -54,12 +56,15 @@ with a cached Playwright Chromium, `playwright.config.ts` discovers the
 ## 4. Database migrations (Neon Postgres)
 
 Migrations live in `db/migrations/` and are applied in filename order
-(`0001_schema.sql` … `0012_integration_api.sql`). `scripts/db-migrate.sh`
-applies pending files idempotently and records them in
-`public.schema_migrations`:
+(`0001_schema.sql` … `0018_issue_screenshots_followups.sql`).
+`scripts/db-migrate.sh` applies pending files idempotently and records them in
+`public.schema_migrations`. It prefers `DATABASE_URL_UNPOOLED` (direct
+connection, more reliable for DDL) and falls back to `DATABASE_URL`:
 
 ```bash
 DATABASE_URL=postgresql://... npm run db:migrate
+# or, with .env.local loaded:
+set -a && . ./.env.local && set +a && bash scripts/db-migrate.sh
 ```
 
 Rules:
@@ -69,8 +74,8 @@ Rules:
   validation; database backups/PITR verified before applying destructive
   changes.
 - Local validation: `npm run test:sql` (Docker `postgres:17-alpine` with the
-  auth shim, or an external `TEST_DATABASE_URL`) runs all migrations and SQL
-  assertions (`db/tests/00..11`) and must pass in CI.
+  auth shim, or an external `TEST_DATABASE_URL`) runs all migrations
+  (`0001..0018`) and SQL assertions (`db/tests/00..17`) and must pass in CI.
 
 ## 5. First production bootstrap (Neon)
 
@@ -104,18 +109,30 @@ Rules:
   (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`, org `team_hUs9RAFo9j62iARCEDZUAr5V`),
   linked to GitHub `chavansrikar/hostelos`.
 - **Mode:** live Neon backend (`NEXT_PUBLIC_DATA_BACKEND=neon` in Production,
-  Preview and Development) with migrations `db/migrations/0001..0015` applied
+  Preview and Development) with migrations `db/migrations/0001..0018` applied
   to Neon. Demo mode remains the default when the variable is unset.
+- **PWA/serving:** `/manifest.webmanifest` (standalone, 192/512/maskable icons,
+  `/report` + `/report/status` shortcuts), `/sw.js` served with
+  `Cache-Control: no-cache, no-store, must-revalidate` and
+  `Service-Worker-Allowed: /` (`next.config.ts` headers), `/offline.html`
+  self-contained trilingual offline notice, `/icons/*`. The service worker
+  never intercepts or caches `/api/*`, non-GET, cross-origin, range or `_rsc`
+  requests. Production CSP/security headers (HSTS, `nosniff`,
+  `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP) are set
+  in `next.config.ts`; `poweredByHeader: false`.
 - **Deploy command used:** snapshot copy excluding `node_modules`, `.next`,
   `.git`, `.env*` → `vercel --prod --yes`, after `npm run lint && npm run
   typecheck && npm test && npm run build`, `npm run test:sql` and
   `npm run test:e2e`.
 - **Verification:** `GET /api/health` → 200 `status: ok, backend: neon,
   backendReady: true, integrationApi: true`; `node scripts/smoke.mjs
-  https://hostelos-os.vercel.app` → 39/39 checks pass; authenticated
+  https://hostelos-os.vercel.app` → 39/39 checks pass (prior ACE release; current release count recorded in `PROJECT_STATUS.md`); authenticated
   `/api/v1/integration/*` endpoints return 200 while unauthenticated calls
-  return 401.
-- **Latest release deploy (2026-12-30, commit `f963af5`, ACE campus portal):**
+  return 401. PWA assets checked directly: `/manifest.webmanifest`, `/sw.js`
+  headers (`service-worker-allowed: /`, `cache-control: no-cache, no-store,
+  must-revalidate`), `/offline.html`, `/icons/icon-192.png`.
+- **Current release deploy (2026-12-30, group exits + issue screenshots/follow-ups + hardening + PWA):** recorded after live deployment in `PROJECT_STATUS.md` and `SESSION_HANDOFF.md` (see §5b verification below).
+- **Prior release deploy (2026-12-30, commit `f963af5`, ACE campus portal):**
   deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`
   (`hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to
   https://hostelos-os.vercel.app; `/api/health` 200 `version:"0.2.0"
@@ -157,16 +174,18 @@ Rules:
 
 Jobs on push (`main`, `develop`, `feature/**`) and PRs to `main`/`develop`:
 1. `quality` — Node 22, `npm ci`, `npm run lint`, `npm run typecheck`,
-   `npm test` (vitest 145/145), `npm run build` in Neon mode (no DB env
+   `npm test` (vitest **241/241**), `npm run build` in Neon mode (no DB env
    required at build time).
 2. `sql` — `postgres:17-alpine` service with a health check, PostgreSQL client
-   installed, `npm run test:sql` using `TEST_DATABASE_URL` (24/24 assertions
-   covering migrations `0001..0012` + SQL tests `00..11`).
+   installed, `npm run test:sql` using `TEST_DATABASE_URL` (**36/36** assertions
+   covering migrations `0001..0018` + SQL tests `00..17`).
 3. `e2e` — `npx playwright install --with-deps chromium`, then
-   `npx playwright test` against the demo-mode dev server on `:3101`
-   (21 tests: public feedback, owner updates, owner triage, authz guards,
-   responsive matrix, axe WCAG 2.1 A/AA serious/critical gate). Uploads
-   `test-results/` on failure and requests `CI=true` (1 worker, 1 retry).
+   `npx playwright test` against the demo-mode dev server on `:3101` (which
+   sets `NEXT_PUBLIC_PWA_DEV=1`; **45** tests: public feedback, owner updates,
+   owner triage, authz guards, group exits, issue screenshots/follow-ups, PWA,
+   security headers/offline sync, responsive matrix, axe WCAG 2.1 A/AA
+   serious/critical gate). Uploads `test-results/` on failure and requests
+   `CI=true` (1 worker, 1 retry).
 
 Load testing is run on demand: `LOAD_PATH=/api/health LOAD_CONCURRENCY=5
 LOAD_DURATION_SECONDS=10 npm run test:load -- http://localhost:3100`

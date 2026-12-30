@@ -78,9 +78,10 @@
 
 - Complete SQL migrations, RLS policies for every table, security-definer RPCs
   for every workflow command, append-only triggers, partial unique indexes,
-  SQL test suite executed on Postgres 17, Supabase adapter + env switch,
-  deployment guide. *Blocked on hosted Supabase project credentials for live
-  integration testing; local SQL verification is completed in Phase 2.*
+  SQL test suite executed on Postgres 17, Neon server route handlers + own
+  auth (the planned Supabase browser adapter was never built; live backend is
+  Neon Postgres), deployment guide. Migrations `0001..0018` are applied to
+  live Neon and verified by SQL tests `00..17` (36/36 pass) plus live smoke.
 
 ## Phase 3 backlog (priority order)
 
@@ -93,9 +94,12 @@
    India).
 5. Announcements, complaints, maintenance, visitor register UIs on existing
    schema.
-6. Group/event exits and policy-gated recurring permissions.
+6. Event-based (non-student group) exits and policy-gated recurring permissions. *Student group exit requests (lead + up to 5 companions, one lifecycle) are implemented in F-096 / D-033.*
 7. CSV student import wizard (validated, dry-run, audit).
 8. Advanced analytics (occupancy trend materialisation, export jobs).
+9. Issue screenshot object storage + automatic retention policy (current inline Postgres storage is documented in KI-014).
+10. Web push notification channel for the installable PWA (service worker is live; push adapter has no credentials).
+11. **Student points/stars (future, not implemented — F-101 / D-037):** any gamification requires explicit product opt-in plus privacy/ethics review to avoid punitive scoring or surveillance pressure; no code, tables or fields exist in this release.
 
 ## Phase 4 backlog
 
@@ -105,6 +109,17 @@
 - Native shells (React Native/Expo or Capacitor) reusing the same API/RPC
   contract; institutional SSO; ERP/SIS and RFID adapters; multi-institution
   tenancy.
+- Distributed rate limiting for `/api/v1/integration/*` (currently per-instance
+  in-memory) and optional Redis/edge limiter if DB-backed limiter becomes a
+  bottleneck.
+- Native device QA for PWA install/offline on physical iOS/Android devices
+  (Chromium flows verified in E2E), and web push adapter.
+
+Shipped ahead of this backlog (2026-12-30, D-033..D-036): group exit requests
+(F-096), production hardening incl. distributed rate limiting/CSP/health
+timeout (F-097), annotated issue screenshots + public status tracker +
+post-resolution follow-ups + owner screenshot deletion (F-098), installable
+PWA with offline notice (F-099).
 
 ## Technical risks & mitigations
 

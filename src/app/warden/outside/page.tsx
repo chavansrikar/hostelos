@@ -6,6 +6,7 @@ import { useApp } from "@/components/providers";
 import { useNow, useWindowParam } from "@/components/hooks";
 import { EasyGate } from "@/components/shared/redirect";
 import { EasyPageHeader } from "@/components/shared/shell";
+import { GroupMembers } from "@/components/shared/group-members";
 import { ReadAloudButton } from "@/components/shared/read-aloud-button";
 import { WardenRequestActions } from "@/components/shared/request-actions";
 import { Avatar, EmptyState } from "@/components/ui/misc";
@@ -40,7 +41,10 @@ function OutsideContent() {
   const all = outsideRequests(db, hostelIds);
   const q = query.trim().toLowerCase();
   const list = q
-    ? all.filter((v) => `${v.studentName} ${v.roomNumber} ${v.rollNo}`.toLowerCase().includes(q))
+    ? all.filter((v) => {
+        const members = v.participants.map((p) => `${p.fullName} ${p.rollNo} ${p.roomNumber}`).join(" ");
+        return `${v.studentName} ${v.roomNumber} ${v.rollNo} ${members}`.toLowerCase().includes(q);
+      })
     : all;
 
   return (
@@ -106,6 +110,11 @@ function OutsideContent() {
                       </Badge>
                     ) : null}
                   </div>
+                  <GroupMembers
+                    participants={view.participants}
+                    leadStudentId={r.studentId}
+                    testId={`group-members-${r.id}`}
+                  />
                   <div className="grid gap-2 rounded-2xl bg-surface-2/70 p-3.5 text-base sm:grid-cols-2">
                     <div>
                       <p className="text-sm text-muted-foreground">{t("warden.outside.expected")}</p>

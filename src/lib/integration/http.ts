@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasDatabase } from "@/lib/db/client";
+import { hasDatabase, isTransientDbError, withDbRetry } from "@/lib/db/client";
 import { DomainError, isDomainError } from "@/lib/domain/errors";
 import { statusForErrorCode, toDomainError } from "@/lib/db/http";
 import { firstIssueError } from "@/lib/issues/validation";
+import { RATE_LIMITS, consumeRateLimit, retryAfterSeconds } from "@/lib/rate-limit";
 import { authenticateIntegrationRequest, type IntegrationKey } from "./keys";
-import { allowIntegrationRequest } from "./rate-limit";
 
 const HEADERS = {
   "Cache-Control": "no-store",
@@ -62,15 +62,28 @@ export async function withIntegration(
   if (!auth.ok) {
     return errorJson(auth.status, auth.code, auth.message);
   }
-  if (!allowIntegrationRequest(auth.key.label)) {
+  const limit = await consumeRateLimit(
+    `integration:${auth.key.label}`,
+    RATE_LIMITS.integrationPerKey.limit,
+    RATE_LIMITS.integrationPerKey.windowSeconds,
+  );
+  if (!limit.allowed) {
     return errorJson(429, "RATE_LIMITED", "Integration rate limit exceeded. Try again shortly.", {
-      "Retry-After": "60",
+      "Retry-After": String(retryAfterSeconds(limit)),
     });
   }
   try {
-    const payload = await handler({ key: auth.key });
+    // Every integration handler is read-only, so transient connection failures
+    // are safe to retry with backoff before surfacing a 503.
+    const payload = await withDbRetry(() => handler({ key: auth.key }));
     return NextResponse.json({ ok: true, ...payload }, { status: 200, headers: HEADERS });
   } catch (error) {
+    if (!isDomainError(error) && isTransientDbError(error)) {
+      console.error("[integration] transient database error — responding 503 with Retry-After");
+      return errorJson(503, "SERVICE_UNAVAILABLE", "The service is temporarily busy. Please try again shortly.", {
+        "Retry-After": "2",
+      });
+    }
     if (isDomainError(error)) {
       return errorJson(statusForErrorCode(error.code), error.code, error.message);
     }

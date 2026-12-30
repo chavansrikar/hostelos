@@ -24,6 +24,11 @@ export interface StoreState {
   backend: DataBackend;
   /** Set when the Neon backend failed to load (demo mode never sets this). */
   error: string | null;
+  /**
+   * Connectivity: false when the browser reports offline or a network-level
+   * request fails; flips back to true on reconnect and a successful fetch.
+   */
+  online: boolean;
 }
 
 /** Shared contract implemented by DemoStore (localStorage) and NeonStore (API). */
@@ -51,6 +56,7 @@ const SERVER_SNAPSHOT: StoreState = {
   session: null,
   backend: "demo",
   error: null,
+  online: true,
 };
 
 function isValidDb(value: unknown): value is DemoDb {
@@ -94,20 +100,41 @@ export type Listener = () => void;
  */
 export class DemoStore implements DataStore {
   readonly kind = "demo" as const;
-  private state: StoreState = { ...SERVER_SNAPSHOT, backend: "demo" };
+  private state: StoreState = {
+    ...SERVER_SNAPSHOT,
+    backend: "demo",
+    online: typeof navigator === "undefined" ? true : navigator.onLine !== false,
+  };
   private listeners = new Set<Listener>();
   private hydrated = false;
+  private connectivityAttached = false;
 
   getSnapshot = (): StoreState => this.state;
   getServerSnapshot = (): StoreState => SERVER_SNAPSHOT;
 
   subscribe = (listener: Listener): (() => void) => {
     this.listeners.add(listener);
+    this.attachConnectivityListeners();
     if (!this.hydrated) this.hydrate();
     return () => {
       this.listeners.delete(listener);
     };
   };
+
+  private handleBrowserOnline = (): void => {
+    this.emit({ online: true });
+  };
+
+  private handleBrowserOffline = (): void => {
+    this.emit({ online: false });
+  };
+
+  private attachConnectivityListeners(): void {
+    if (this.connectivityAttached || typeof window === "undefined") return;
+    this.connectivityAttached = true;
+    window.addEventListener("online", this.handleBrowserOnline);
+    window.addEventListener("offline", this.handleBrowserOffline);
+  }
 
   private emit(patch: Partial<StoreState>): void {
     this.state = { ...this.state, ...patch };
@@ -154,7 +181,16 @@ export class DemoStore implements DataStore {
       }
     }
     this.persist(db, session);
-    this.state = { ready: true, syncing: false, pending: 0, db, session, backend: "demo", error: null };
+    this.state = {
+      ready: true,
+      syncing: false,
+      pending: 0,
+      db,
+      session,
+      backend: "demo",
+      error: null,
+      online: this.state.online,
+    };
     for (const l of this.listeners) l();
   };
 

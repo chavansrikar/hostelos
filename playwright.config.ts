@@ -67,6 +67,8 @@ export default defineConfig({
         timeout: 120_000,
         env: {
           NEXT_PUBLIC_DATA_BACKEND: "demo",
+          // Lets the PWA spec exercise service worker registration on the dev server.
+          NEXT_PUBLIC_PWA_DEV: "1",
         },
       },
 });

@@ -6,9 +6,12 @@
 
 **Live deployment:** **https://hostelos-os.vercel.app** — running the
 **Neon Postgres live backend** (`NEXT_PUBLIC_DATA_BACKEND=neon`, own auth,
-RLS + SECURITY DEFINER RPCs). Issue/suggestion/feedback reporting, owner
-triage, the website updates changelog, and the read-only integration API are
-live. Demo mode (`NEXT_PUBLIC_DATA_BACKEND` unset) keeps state per browser in
+RLS + SECURITY DEFINER RPCs). Issue/suggestion/feedback reporting (with
+annotated screenshots and a public `/report/status` tracker + post-resolution
+follow-ups), owner triage, the website updates changelog, group exit requests,
+the installable PWA, the read-only integration API and hardened API/DB path
+(timeouts/retries, distributed rate limits, CSP/security headers) are live.
+Demo mode (`NEXT_PUBLIC_DATA_BACKEND` unset) keeps state per browser in
 `localStorage` and is always labelled `DEMO DATA`; use the demo accounts on
 `/login` to explore any role.
 
@@ -61,6 +64,7 @@ password `demo1234`; demo mode accepts the demo accounts only).
 | Warden — Godavari Boys Hostel | `warden2@hostelos.demo` | Srinivas Rao — tests hostel isolation |
 | Student — Kaveri (A-204) | `student@hostelos.demo` | Arjun Reddy, CSE 3rd year |
 | Student — Godavari | `student2@hostelos.demo` | Rohit Sharma, ECE 2nd year |
+| Student — Kaveri (group exit mate) | `student4@hostelos.demo` | Kiran Kumar, stu-131 — demo `DEMO_DB_VERSION=4` |
 
 ## What is implemented
 
@@ -79,17 +83,31 @@ Highlights:
 - Owner console with KPIs, charts, hostel/student/warden management, movement
   monitor, analytics, reports with CSV + print PDF, corrections, audit log,
   settings.
+- Group exit requests: one lead requests for up to 5 companions (max 6 incl.
+  lead), same hostel, active, no other active participation; single lifecycle
+  and warden action; members read/notified; lead-only mutations.
 - Live issue reporting, suggestions & feedback (`/report`, `/feedback`, owner
-  triage inbox `/owner/issues`) and a public website updates changelog
-  (`/updates`) managed by the owner at `/owner/updates`.
-- i18n: English, Telugu, Hindi (engineering translations — institutional
-  review pending before production).
-- Neon Postgres backend: `db/migrations/0001..0012` (schema, RPCs, RLS,
-  append-only audit, issues/feedback, site updates, integration API) with SQL
-  tests (`db/tests/`) and own scrypt auth + `hostelos_session` cookie.
+  triage inbox `/owner/issues`) with an optional annotated screenshot
+  (arrow/pin/circle/comment), public status tracker (`/report/status`),
+  post-resolution reporter follow-ups (feedback/suggestion) and owner
+  screenshot deletion after resolution; public website updates changelog
+  (`/updates`) managed at `/owner/updates`.
+- Installable PWA: manifest, icons, install button (Chromium prompt / iOS
+  hint), service worker caching static assets + trilingual offline notice only
+  (never `/api/*`).
+- Production hardening: pooled DB timeouts/retries, health timeout → `503`, 429
+  + `Retry-After` distributed rate limits (migration `0017`), NeonStore
+  timeout/retry/online sync, strict CSP/security headers.
+- i18n: English, Telugu, Hindi — **1952 keys each** (engineering translations;
+  institutional review pending before production).
+- Neon Postgres backend: `db/migrations/0001..0018` (schema, RPCs, RLS,
+  append-only audit, issues/feedback, site updates, integration API, modules,
+  group exits, rate limits, issue screenshots/follow-ups) with SQL tests
+  (`db/tests/`) and own scrypt auth + `hostelos_session` cookie.
 - Read-only Integration API (`/api/v1/integration/*`) for ERP/SIS clients.
-- Automated verification: vitest unit tests (131), SQL tests (24/24), Playwright
-  E2E + axe + responsive matrix (21), HTTP load test, live smoke (34/34).
+- Automated verification: vitest unit tests (**241/241**), SQL tests
+  (**36/36**), Playwright E2E + axe + responsive matrix (**45/45**), HTTP load
+  test, live smoke.
 
 ## Architecture at a glance
 
@@ -100,14 +118,21 @@ Highlights:
 - `src/lib/data/` — deterministic demo seed + pure command reducers + store.
 - `src/lib/db/` — Neon Postgres pg Pool, session context, HTTP helpers.
 - `src/lib/issues/` — issue/suggestion/feedback + website updates types,
-  zod schemas and demo localStorage store.
+  zod schemas, screenshot/annotation helpers (`screenshot.ts`), presentation
+  helpers and demo localStorage store.
+- `src/lib/domain/group.ts` + `src/lib/rate-limit.ts` — group companion rules
+  and distributed/memory rate limiter.
 - `src/app/api/` — `/api/health`, `/api/auth/*`, `/api/state`, `/api/command`,
-  `/api/issues` (report/triage), `/api/updates` (public changelog + owner manager),
-  `/api/v1/integration/*` (read-only ERP/SIS exports, API-key auth).
+  `/api/exit-requests/mates`, `/api/issues` (report/triage),
+  `/api/issues/status` (public status + follow-up), `/api/issues/screenshot`
+  (owner delete after resolution), `/api/updates` (public changelog + owner
+  manager), `/api/v1/integration/*` (read-only ERP/SIS exports, API-key auth).
 - `db/migrations/` — SQL schema, RPCs, RLS, audit (source of truth for Neon);
   `db/tests/` — SQL assertions.
-- `tests/e2e/` — Playwright end-to-end, accessibility (axe) and responsive
-  suite; `.github/workflows/ci.yml` — quality, SQL and E2E CI jobs.
+- `public/` — PWA assets (`manifest.webmanifest` generated by
+  `src/app/manifest.ts`, `sw.js`, `offline.html`, `icons/*`).
+- `tests/e2e/` — Playwright end-to-end, accessibility (axe), PWA, security and
+  responsive suite; `.github/workflows/ci.yml` — quality, SQL and E2E CI jobs.
 - `src/i18n/` — typed en/te/hi dictionaries.
 - Detailed docs: `docs/SYSTEM_ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md`,
   `docs/API_DOCUMENTATION.md`, `docs/AUTHORIZATION_MATRIX.md`,
@@ -134,6 +159,8 @@ Copy `.env.example` to `.env.local` for Neon mode (demo mode needs no env):
 | --- | --- | --- |
 | `NEXT_PUBLIC_DATA_BACKEND` | `demo` | `demo` (browser localStorage, labelled `DEMO DATA`) or `neon` (live Neon Postgres via server API) |
 | `DATABASE_URL` | — | Neon pooled Postgres connection string (server-only; also accepts Neon's `PG*`/`POSTGRES_*` Vercel vars) |
+| `DATABASE_URL_UNPOOLED` | — | Direct Neon connection preferred by `scripts/db-migrate.sh` for DDL (falls back to `DATABASE_URL`) |
+| `NEXT_PUBLIC_PWA_DEV` | — | Dev/test only: set `1` to register the service worker outside production builds (Playwright webServer sets it) |
 | `SESSION_SECRET` / `NEON_AUTH_*` | — | Reserved; own auth uses `hostelos_session` cookie + scrypt password hashes. `NEON_AUTH_*` placeholders are unused |
 | `INTEGRATION_API_KEYS` | — | Server-only API keys for `/api/v1/integration/*` (comma-separated `label=key` or raw, min 16 chars) |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical URL |

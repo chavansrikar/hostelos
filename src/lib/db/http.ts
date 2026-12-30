@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { DomainError, domainErrorFromRpc, isDomainError, type ErrorCode } from "@/lib/domain/errors";
+import { isTransientDbError } from "./client";
 
 /** HTTP status per domain error code. */
 export function statusForErrorCode(code: ErrorCode): number {
@@ -42,6 +43,9 @@ function isPgError(error: unknown): error is PgError {
 /** Maps PostgreSQL errors (including RPC `CODE: detail` raises) to DomainError. */
 export function toDomainError(error: unknown): DomainError {
   if (isDomainError(error)) return error;
+  if (isTransientDbError(error)) {
+    return new DomainError("INTERNAL", "The service is temporarily busy. Please try again in a moment.");
+  }
   if (isPgError(error)) {
     const code = error.code ?? "";
     const message = error.message ?? "";
@@ -67,9 +71,11 @@ export function toDomainError(error: unknown): DomainError {
     }
   }
   if (error instanceof Error) {
-    return new DomainError("INTERNAL", error.message || "Something went wrong");
+    // Never surface raw driver/runtime messages to clients in production paths.
+    const message = process.env.NODE_ENV !== "production" && error.message ? error.message : "Something went wrong. Please try again.";
+    return new DomainError("INTERNAL", message);
   }
-  return new DomainError("INTERNAL", "Something went wrong");
+  return new DomainError("INTERNAL", "Something went wrong. Please try again.");
 }
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
@@ -79,6 +85,16 @@ export function jsonOk<T extends Record<string, unknown>>(payload: T, init?: { s
 }
 
 export function errorResponse(error: unknown): NextResponse {
+  if (!isDomainError(error) && isTransientDbError(error)) {
+    console.error("[api] transient database error — responding 503 with Retry-After");
+    return NextResponse.json(
+      {
+        ok: false,
+        error: { code: "INTERNAL", message: "The service is temporarily busy. Please try again in a moment." },
+      },
+      { status: 503, headers: { ...NO_STORE, "Retry-After": "2" } },
+    );
+  }
   const domain = toDomainError(error);
   return NextResponse.json(
     {

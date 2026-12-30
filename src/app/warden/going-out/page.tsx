@@ -5,6 +5,7 @@ import { useApp } from "@/components/providers";
 import { useNow, useTutorial, useWindowParam } from "@/components/hooks";
 import { EasyGate } from "@/components/shared/redirect";
 import { EasyPageHeader } from "@/components/shared/shell";
+import { GroupMembers } from "@/components/shared/group-members";
 import { ReadAloudButton } from "@/components/shared/read-aloud-button";
 import { WardenRequestActions } from "@/components/shared/request-actions";
 import { TutorialDialog } from "@/components/shared/tutorial-dialog";
@@ -69,6 +70,12 @@ function GoingOutContent() {
               </Badge>
             ) : null}
           </div>
+
+          <GroupMembers
+            participants={view.participants}
+            leadStudentId={r.studentId}
+            testId={`group-members-${r.id}`}
+          />
 
           {r.isEmergency ? (
             <Alert tone="danger" className="py-2.5 text-sm">

@@ -8,9 +8,9 @@ declare
     'institutions','campuses','departments','institution_holidays','system_settings',
     'profiles','user_preferences','wardens','hostel_wardens','students','student_guardians',
     'hostels','hostel_buildings','hostel_floors','hostel_rooms',
-    'exit_requests','movement_events','correction_requests','administrative_audit_logs',
+    'exit_requests','exit_request_members','movement_events','correction_requests','administrative_audit_logs',
     'notifications','hostel_announcements','visitor_records','complaints','maintenance_requests',
-    'emergency_events'
+    'emergency_events','issue_report_screenshots','issue_report_followups','api_rate_limit_windows'
   ];
   v_t text;
   v_missing text[];

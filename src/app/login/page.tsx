@@ -46,6 +46,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
   { key: "warden2", profileId: "p-warden-2", name: "Srinivas Rao", email: "warden2@hostelos.demo", descriptionKey: "login.warden2Card", role: "warden" },
   { key: "student", profileId: "p-stu-001", name: "Arjun Reddy", email: "student@hostelos.demo", descriptionKey: "login.studentCard", role: "student" },
   { key: "student2", profileId: "p-stu-002", name: "Rohit Sharma", email: "student2@hostelos.demo", descriptionKey: "login.student2Card", role: "student" },
+  { key: "student4", profileId: "p-stu-131", name: "Kiran Kumar", email: "student4@hostelos.demo", descriptionKey: "login.student4Card", role: "student" },
   { key: "inactive", profileId: "p-warden-5", name: "Ramesh Babu", email: "warden5@hostelos.demo", descriptionKey: "login.inactiveCard", role: "warden", inactive: true },
 ];
 

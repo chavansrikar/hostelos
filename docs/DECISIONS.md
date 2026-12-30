@@ -518,3 +518,138 @@ date · status. Future models must read this before changing architecture.
   truly bare `hostelos` hostname (e.g. `hostelos.in` / a custom institutional
   domain) requires owning a custom domain and attaching it to the Vercel
   project.
+
+### D-033 — Group exit requests: one lead, up to five companions, one lifecycle
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Students can include up to five companions (max group size 6
+  including the lead) when creating/resubmitting an exit request. Companions
+  are existing active students of the same hostel with no other active request
+  participation; each companion is stored in `public.exit_request_members`
+  (migration `0016_group_exit_requests.sql`: lead seed trigger, 6-member cap
+  trigger, RLS helpers `private.is_exit_request_member` /
+  `private.can_read_exit_request`, mate search validated server-side). The
+  group shares one request lifecycle, one warden decision/verification and one
+  audit trail; only the lead (request owner) can edit, cancel, confirm return
+  or apply corrections. Companions can read the request and receive
+  notifications mirrored to all members by trigger (`notify_request_members` /
+  `mirror_request_notification`). RPCs `save_exit_draft_v2`,
+  `submit_exit_request_v3`, `resubmit_exit_request_v2` accept `p_member_ids`;
+  legacy wrappers (`save_exit_draft`, `submit_exit_request_v2`,
+  `resubmit_exit_request`) remain for compatibility. Warden/owner/student UI
+  shows group badges and member lists (`GroupMembers`); demo seed bumps to
+  `DEMO_DB_VERSION = 4` adding `stu-131` Kiran Kumar and `student4@hostelos.demo`.
+- **Reason:** Students asked to request permission for 3–4+ friends from one
+  phone; separate requests duplicated warden work and split the physical
+  movement record.
+- **Consequences:** Companion membership is membership-aware in queries
+  (`exit_request_members_view()`); a companion cannot be added to two active
+  requests (`DUPLICATE_ACTIVE_REQUEST`/validation), and only the lead mutates.
+  `exit_request_members` is select-granted to authenticated under RLS; live
+  Neon requires migration `0016` before deploying group UI.
+
+### D-034 — Production hardening: resilient DB access, distributed rate limits, CSP and timeouts
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Harden the live API/DB path in four layers: (1) PostgreSQL
+  pool with bounded sizes/timeouts (`max 5`, connect 10s, query 15s, statement
+  12s, idle 15s), transient-error classification with exponential-jitter
+  retries (`withDbRetry`) and bounded timeouts (`withDbTimeout`), health probe
+  with a 2.5s timeout returning `503 degraded`, and `503` + `Retry-After: 2`
+  for transient DB failures; (2) distributed fixed-window rate limiting for
+  login (IP + email), commands, mate search, issue submit, status lookups,
+  follow-ups and screenshot deletion via the private
+  `public.api_rate_limit_windows` table + atomic `consume_rate_limit` RPC
+  (migration `0017_rate_limits.sql`, service_role only: no direct table
+  grants) with a per-instance memory fallback when DB is unavailable
+  (`src/lib/rate-limit.ts`); (3) browser/NeonStore resilience: fetch
+  AbortController timeouts, bounded retry/backoff, queued-command idle wait,
+  online/offline tracking and reconnect refresh (`src/lib/data/neon-store.ts`);
+  (4) strict production security headers/CSP in `next.config.ts` (self-only
+  connect/script/style with no `unsafe-eval`; HSTS; `nosniff`;
+  `X-Frame-Options: DENY`; referrer/permissions/COOP policies; no framework
+  banner) and `/sw.js` `no-store` + `Service-Worker-Allowed: /`. The migrate
+  script prefers `DATABASE_URL_UNPOOLED` for DDL.
+- **Reason:** The app must survive cold Neon connections, transient network
+  failures and bursty traffic without crashing or hanging; limits must hold
+  across serverless instances, not just one warm process.
+- **Consequences:** Rate-limit buckets are hashed (no raw IP/email/session in
+  DB keys); the limiter deliberately degrades to in-memory rather than
+  blocking all requests if Postgres is unreachable. Integration API keys keep
+  their existing per-instance limiter (tracked in KNOWN_ISSUES). New routes
+  must consume `consumeRateLimit` and use `withDbRetry`; transient DB errors
+  surface as `503` with `Retry-After`.
+
+### D-035 — Issue screenshots with normalized annotations, public status tracking and post-resolution follow-ups
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Extend issue/suggestion/feedback reports with one optional
+  annotated screenshot (`imageData` base64 PNG/JPEG/WebP ≤ 1.4M chars,
+  `width`/`height` 1..10000, ≤ 40 annotations with normalized 0..1
+  coordinates: `arrow`, `pin`, `circle`, `comment` ≤200 chars). Validation is
+  shared between zod (`src/lib/issues/validation.ts`) and SQL
+  (`private.validate_issue_screenshot`, migration
+  `0018_issue_screenshots_followups.sql`); data lives in private
+  `issue_report_screenshots` and `issue_report_followups` tables (RLS enabled,
+  no direct grants) and is only accessible through SECURITY DEFINER RPCs:
+  10-arg `submit_issue_report`, public-safe
+  `get_issue_report_status(reference)` (strips reporter identity, contact,
+  user agent, diagnostics, page URL, internal ids), `add_issue_followup`
+  (allowed only when status is `resolved`/`closed`; kinds `feedback` or
+  `suggestion`, body 3..1200 chars; identity snapshot captured when signed
+  in), and super_admin-only `owner_delete_issue_screenshot` (allowed only
+  after resolution/closure; audited `issue_report.delete_screenshot`).
+  Owner list/update JSON includes `screenshot` and `followups`. Client
+  annotation tools live in `src/components/shared/screenshot-annotator.tsx`
+  (canvas compression max edge 1280, JPEG quality ladder until under limit);
+  public tracker at `/report/status?reference=HOS-XXXXXXXX`; owner controls
+  at `/owner/issues`.
+- **Reason:** Users need to point at the exact UI problem with arrows/pins/
+  circles/comments, track a report without signing in, and give feedback on
+  the specific fix; resolved screenshots should be removable for privacy.
+- **Consequences:** Demo parity in `src/lib/issues/demo-store.ts` (legacy
+  normalization, quota fallback drops older screenshots then all screenshots,
+  never fails report creation). New issue API routes are rate-limited;
+  status lookup and follow-up share `RATE_LIMITS`. Screenshots are stored
+  inline in Postgres (1.4M chars max each) — object storage/retention is a
+  future backlog item (KI-014). Public status responses must never expose
+  reporter PII; tested in `screenshots.test.ts` and SQL 17.
+
+### D-036 — Installable PWA with a narrow, API-safe service worker
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Ship HOSTELOS as an installable PWA: full web app manifest
+  (`id`/`start_url`/`scope` `/`, standalone display, 192/512 any + 512
+  maskable icons generated from the door mark by
+  `scripts/generate-pwa-icons.py`, shortcuts `/report` and `/report/status`),
+  root metadata (`manifest`, icons, apple-touch-icon, `appleWebApp`,
+  legacy `apple-mobile-web-app-capable`), install UI
+  (`InstallAppButton` in `src/components/shared/pwa.tsx`: Chromium deferred
+  `beforeinstallprompt` captured early by an inline head script + external
+  store; iOS Safari Add-to-Home-Screen hint; renders nothing otherwise) and
+  landing hero CTA. Service worker `public/sw.js` (`hostelos-pwa-v1`) uses a
+  deliberately narrow cache policy: precache `/offline.html` (self-contained
+  trilingual notice), manifest, favicon, icons; never intercept/cache
+  `/api/*`, non-GET, cross-origin, range or `_rsc` requests; navigations are
+  network-first with offline-notice fallback; cache-first only for
+  `/_next/static/`, `/icons/`, `/favicon.ico`; activates prune old
+  `hostelos-pwa-*` caches and claim clients. Registration only in production
+  or when `NEXT_PUBLIC_PWA_DEV=1` (set in Playwright dev webServer so E2E
+  exercises it). `/sw.js` served `no-store` with
+  `Service-Worker-Allowed: /`.
+- **Reason:** Mobile-first wardens/students need an app-like installable
+  experience and a graceful offline notice, without ever serving stale live
+  hostel data or leaking cached API responses.
+- **Consequences:** Live data always requires network; offline shows the
+  static notice (KI-015). Bump `CACHE_NAME` when the precache list or caching
+  strategy changes. Web push remains a documented seam (no credentials).
+
+### D-037 — Student points/stars deferred to future backlog
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Do not implement student points/stars or any gamified ranking
+  now. Capture it only as a future backlog item (FEATURE_REGISTRY planned
+  F-101 / FEATURE_ROADMAP) with a note that any future design requires
+  explicit product opt-in and privacy/ethics review to avoid punitive scoring
+  or surveillance pressure (consistent with D-030).
+- **Reason:** Requested as a future idea; current release scope is resilience,
+  group exits, issue reporting and PWA, and the platform's no-surveillance
+  rules make gamified scoring sensitive.
+- **Consequences:** No points/stars tables, fields, UI or tests exist in this
+  release; adding them later requires a migration, domain rules, consent
+  design and tests.

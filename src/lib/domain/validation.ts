@@ -21,6 +21,13 @@ const isoDateString = z
 
 const academicSubcategorySchema = z.enum(ACADEMIC_SUBCATEGORIES as [string, ...string[]]).nullable().optional();
 
+/** Companion student ids: up to 5 unique ids (lead excluded, checked by domain/SQL). */
+const memberIdsSchema = z
+  .array(z.string().trim().min(1, "Companion selection is invalid").max(80))
+  .max(5, "A group can have at most 6 students including the lead")
+  .refine((ids) => new Set(ids).size === ids.length, "Each companion can only be added once")
+  .optional();
+
 export const exitRequestInputSchema = z.object({
   destination: trimmedString(1, 200, "Destination"),
   reasonCategory: z.enum(REASON_CATEGORIES as [string, ...string[]]),
@@ -30,6 +37,7 @@ export const exitRequestInputSchema = z.object({
   notes: z.string().trim().max(500, "Notes must be at most 500 characters").default(""),
   hasPhotoEvidence: z.boolean().default(false),
   isEmergency: z.boolean().default(false),
+  memberIds: memberIdsSchema,
 });
 export type ExitRequestInput = z.infer<typeof exitRequestInputSchema>;
 
@@ -42,6 +50,7 @@ export const draftInputSchema = z.object({
   notes: z.string().trim().max(500).optional(),
   hasPhotoEvidence: z.boolean().optional(),
   isEmergency: z.boolean().optional(),
+  memberIds: memberIdsSchema,
 });
 export type DraftInput = z.infer<typeof draftInputSchema>;
 

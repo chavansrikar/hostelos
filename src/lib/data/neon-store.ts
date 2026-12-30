@@ -30,34 +30,91 @@ function errorFromPayload(payload: unknown, fallback: string): DomainError {
   return new DomainError(code, message, field);
 }
 
-async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      credentials: "same-origin",
-      cache: "no-store",
-      ...init,
-      headers: {
-        ...(init.body ? { "content-type": "application/json" } : {}),
-        ...(init.headers ?? {}),
-      },
-    });
-  } catch {
-    throw new DomainError("INTERNAL", "Could not reach the server. Check your connection and try again.");
+/** Network-level failure (offline, DNS, timeout/abort) as opposed to a server rejection. */
+export class OfflineError extends DomainError {
+  constructor(message = "Could not reach the server. Check your connection and try again.") {
+    super("INTERNAL", message);
+    this.name = "OfflineError";
   }
-  let payload: unknown = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
+}
+
+interface ApiFetchOptions {
+  timeoutMs?: number;
+  /** Retries apply only to idempotent GET requests. */
+  retries?: number;
+}
+
+const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
+const RETRYABLE_GET_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
+const RETRY_BASE_DELAY_MS = 350;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * JSON fetch with an AbortController timeout and bounded retry/backoff for
+ * idempotent GETs. Writes are never auto-retried here — a failed command is
+ * reconciled against the authoritative snapshot instead.
+ */
+async function apiFetch<T>(url: string, init: RequestInit = {}, options: ApiFetchOptions = {}): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const retries = method === "GET" ? options.retries ?? 2 : 0;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
+  let lastError: DomainError | null = null;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let response: Response | null = null;
+    let payload: unknown = null;
+    let networkFailure = false;
+    try {
+      response = await fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store",
+        ...init,
+        signal: controller.signal,
+        headers: {
+          ...(init.body ? { "content-type": "application/json" } : {}),
+          ...(init.headers ?? {}),
+        },
+      });
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+    } catch {
+      networkFailure = true;
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (networkFailure || !response) {
+      lastError = new OfflineError();
+      if (attempt < retries) {
+        await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt);
+        continue;
+      }
+      throw lastError;
+    }
+
+    if (!response.ok || !(payload as { ok?: unknown } | null)?.ok) {
+      const error = errorFromPayload(
+        payload,
+        response.status === 401 ? "Please sign in to continue." : "Something went wrong. Please try again.",
+      );
+      if (attempt < retries && RETRYABLE_GET_STATUSES.has(response.status)) {
+        lastError = error;
+        await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt);
+        continue;
+      }
+      throw error;
+    }
+    return payload as T;
   }
-  if (!response.ok || !(payload as { ok?: unknown } | null)?.ok) {
-    throw errorFromPayload(
-      payload,
-      response.status === 401 ? "Please sign in to continue." : "Something went wrong. Please try again.",
-    );
-  }
-  return payload as T;
+  throw lastError ?? new OfflineError();
 }
 
 interface StateResponse {
@@ -90,6 +147,7 @@ const NEON_SERVER_SNAPSHOT: StoreState = {
   session: null,
   backend: "neon",
   error: null,
+  online: true,
 };
 
 const ID_TABLES: { table: string; pick: (db: DemoDb) => { id: string }[] }[] = [
@@ -129,7 +187,10 @@ export function collectNewClientIds(before: DemoDb, after: DemoDb): Record<strin
  */
 export class NeonStore implements DataStore {
   readonly kind = "neon" as const;
-  private state: StoreState = { ...NEON_SERVER_SNAPSHOT };
+  private state: StoreState = {
+    ...NEON_SERVER_SNAPSHOT,
+    online: typeof navigator === "undefined" ? true : navigator.onLine !== false,
+  };
   private listeners = new Set<Listener>();
   private errorListeners = new Set<(error: DomainError) => void>();
   private hydrated = false;
@@ -139,12 +200,14 @@ export class NeonStore implements DataStore {
   private endingSession = false;
   private signOutTask: Promise<void> | null = null;
   private idleWaiters: Array<() => void> = [];
+  private connectivityAttached = false;
 
   getSnapshot = (): StoreState => this.state;
   getServerSnapshot = (): StoreState => NEON_SERVER_SNAPSHOT;
 
   subscribe = (listener: Listener): (() => void) => {
     this.listeners.add(listener);
+    this.attachConnectivityListeners();
     if (!this.hydrated) {
       this.hydrated = true;
       void this.refreshInternal();
@@ -153,6 +216,27 @@ export class NeonStore implements DataStore {
       this.listeners.delete(listener);
     };
   };
+
+  private markOnline(online: boolean): void {
+    if (this.state.online !== online) this.emit({ online });
+  }
+
+  private handleBrowserOnline = (): void => {
+    this.markOnline(true);
+    // Coming back online: refresh the authoritative snapshot (retries GETs with backoff).
+    if (this.hydrated) void this.refresh();
+  };
+
+  private handleBrowserOffline = (): void => {
+    this.markOnline(false);
+  };
+
+  private attachConnectivityListeners(): void {
+    if (this.connectivityAttached || typeof window === "undefined") return;
+    this.connectivityAttached = true;
+    window.addEventListener("online", this.handleBrowserOnline);
+    window.addEventListener("offline", this.handleBrowserOffline);
+  }
 
   onError = (listener: (error: DomainError) => void): (() => void) => {
     this.errorListeners.add(listener);
@@ -206,6 +290,7 @@ export class NeonStore implements DataStore {
         session: null,
         backend: "neon",
         error: null,
+        online: true,
       });
       return;
     }
@@ -221,17 +306,20 @@ export class NeonStore implements DataStore {
       session,
       backend: "neon",
       error: null,
+      online: true,
     });
   }
 
   private async refreshInternal(): Promise<void> {
     try {
-      const response = await apiFetch<StateResponse>("/api/state", { method: "GET" });
+      const response = await apiFetch<StateResponse>("/api/state", { method: "GET" }, { timeoutMs: 20_000 });
+      this.markOnline(true);
       // Don't clobber optimistic commands that are still in flight.
       if (this.queue.length > 0 || this.draining) return;
       this.applyState(response);
     } catch (error) {
       const domain = error instanceof DomainError ? error : new DomainError("INTERNAL", "Could not load your data.");
+      if (error instanceof OfflineError) this.markOnline(false);
       if (!this.state.ready) {
         this.emit({ ready: true, syncing: false, error: domain.message, backend: "neon" });
       }
@@ -251,10 +339,12 @@ export class NeonStore implements DataStore {
   poll = async (): Promise<void> => {
     if (this.queue.length > 0 || this.draining) return;
     try {
-      const response = await apiFetch<StateResponse>("/api/state", { method: "GET" });
+      const response = await apiFetch<StateResponse>("/api/state", { method: "GET" }, { timeoutMs: 20_000 });
+      this.markOnline(true);
       if (this.queue.length > 0 || this.draining) return;
       this.applyState(response);
     } catch (error) {
+      if (error instanceof OfflineError) this.markOnline(false);
       if (error instanceof DomainError && error.code === "NOT_AUTHENTICATED") {
         this.queue = [];
         this.emit({ ready: true, syncing: false, pending: 0, db: null, session: null, backend: "neon", error: null });
@@ -267,10 +357,18 @@ export class NeonStore implements DataStore {
     // before switching the session cookie to a different account.
     if (this.signOutTask) await this.signOutTask;
     this.endingSession = false;
-    const response = await apiFetch<StateResponse & { profileId: string; db: DemoDb }>("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
+    let response: StateResponse & { profileId: string; db: DemoDb };
+    try {
+      response = await apiFetch<StateResponse & { profileId: string; db: DemoDb }>(
+        "/api/auth/login",
+        { method: "POST", body: JSON.stringify({ email, password }) },
+        { timeoutMs: 20_000 },
+      );
+    } catch (error) {
+      if (error instanceof OfflineError) this.markOnline(false);
+      throw error;
+    }
+    this.markOnline(true);
     this.queue = [];
     this.draining = false;
     this.notifyIdle();
@@ -285,6 +383,7 @@ export class NeonStore implements DataStore {
       session,
       backend: "neon",
       error: null,
+      online: true,
     });
     return session;
   };
@@ -354,9 +453,11 @@ export class NeonStore implements DataStore {
     // Reload the authoritative snapshot so rolled-back optimistic changes vanish.
     const before = this.state.db;
     try {
-      const response = await apiFetch<StateResponse>("/api/state", { method: "GET" });
+      const response = await apiFetch<StateResponse>("/api/state", { method: "GET" }, { timeoutMs: 20_000 });
+      this.markOnline(true);
       this.applyState(response);
-    } catch {
+    } catch (reloadError) {
+      if (reloadError instanceof OfflineError) this.markOnline(false);
       if (before) this.emit({ db: before });
     }
     this.emitError(error);
@@ -370,20 +471,26 @@ export class NeonStore implements DataStore {
         const item = this.queue[0];
         let response: CommandResponse;
         try {
-          response = await apiFetch<CommandResponse>("/api/command", {
-            method: "POST",
-            body: JSON.stringify({ command: item.command, clientIds: item.clientIds }),
-          });
+          response = await apiFetch<CommandResponse>(
+            "/api/command",
+            {
+              method: "POST",
+              body: JSON.stringify({ command: item.command, clientIds: item.clientIds }),
+            },
+            { timeoutMs: 25_000 },
+          );
         } catch (error) {
           const domain =
             error instanceof DomainError
               ? error
               : new DomainError("INTERNAL", "Something went wrong. Please try again.");
+          if (error instanceof OfflineError) this.markOnline(false);
           // Mark draining false before recovery so refreshInternal is not skipped.
           this.draining = false;
           await this.recoverAfterFailure(domain);
           return;
         }
+        this.markOnline(true);
         // Success: this item is persisted. If the queue is now empty, adopt the
         // authoritative server snapshot (ids, audit rows, server timestamps).
         this.queue.shift();

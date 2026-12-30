@@ -7,25 +7,31 @@ import {
   CheckCircle2,
   Clock3,
   ExternalLink,
+  Image as ImageIcon,
   Inbox,
   Megaphone,
+  MessageSquareText,
   RefreshCw,
   SearchCheck,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useNow } from "@/components/hooks";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { IssueFollowupsSection } from "@/app/owner/issues/issue-followups-section";
+import { IssueScreenshotSection } from "@/app/owner/issues/issue-screenshot-section";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { SelectField, TextAreaField } from "@/components/ui/form";
 import { Alert, EmptyState, LoadingScreen, PageHeader, SegmentedControl, StatCard } from "@/components/ui/misc";
 import { Table, TableWrap, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { formatSmartDateTime } from "@/lib/domain/time";
-import { loadDemoIssues, updateDemoIssue } from "@/lib/issues/demo-store";
+import { deleteDemoIssueScreenshot, loadDemoIssues, updateDemoIssue } from "@/lib/issues/demo-store";
+import { issueKindTone, issueSeverityTone, issueStatusTone } from "@/lib/issues/presentation";
 import {
   GITHUB_ISSUES_URL,
   ISSUE_KINDS,
   ISSUE_STATUSES,
+  isIssueStatusResolved,
   type IssueKind,
   type IssueReport,
   type IssueStatus,
@@ -46,43 +52,6 @@ interface UpdateResponse {
   error?: { message?: string };
 }
 
-function severityTone(severity: IssueReport["severity"]): BadgeTone {
-  switch (severity) {
-    case "critical":
-      return "danger";
-    case "high":
-      return "warning";
-    case "medium":
-      return "info";
-    default:
-      return "neutral";
-  }
-}
-
-function statusTone(status: IssueStatus): BadgeTone {
-  switch (status) {
-    case "open":
-      return "warning";
-    case "triaged":
-      return "info";
-    case "resolved":
-      return "success";
-    default:
-      return "neutral";
-  }
-}
-
-function kindTone(kind: IssueKind): BadgeTone {
-  switch (kind) {
-    case "issue":
-      return "warning";
-    case "suggestion":
-      return "brand";
-    default:
-      return "violet";
-  }
-}
-
 export default function OwnerIssuesPage() {
   const { t, lang, db, state, toast } = useApp();
   const now = useNow(60_000);
@@ -100,6 +69,8 @@ export default function OwnerIssuesPage() {
   const [noteDraft, setNoteDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [deletingScreenshot, setDeletingScreenshot] = useState(false);
+  const [screenshotError, setScreenshotError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoadError(null);
@@ -166,11 +137,53 @@ export default function OwnerIssuesPage() {
     setStatusDraft(issue.status);
     setNoteDraft(issue.resolutionNote ?? "");
     setSaveError(null);
+    setScreenshotError(null);
   };
 
   const closeIssue = () => {
     setSelectedId(null);
     setSaveError(null);
+    setScreenshotError(null);
+  };
+
+  const deleteSelectedScreenshot = async () => {
+    if (!selected || !selected.screenshot || deletingScreenshot) return;
+    if (!isIssueStatusResolved(selected.status)) return;
+    setDeletingScreenshot(true);
+    setScreenshotError(null);
+    try {
+      let updated: IssueReport | null = null;
+      if (neon) {
+        const response = await fetch("/api/issues/screenshot", {
+          method: "DELETE",
+          headers: { "content-type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ issueId: selected.id }),
+        });
+        const body = (await response.json().catch(() => null)) as UpdateResponse | null;
+        if (!response.ok || !body?.ok || !body.issue) {
+          setScreenshotError(
+            response.status === 429 ? t("issues.rateLimited") : t("issues.screenshotDeleteError"),
+          );
+          return;
+        }
+        updated = body.issue;
+      } else {
+        const result = deleteDemoIssueScreenshot(selected.id);
+        if (!result.ok) {
+          setScreenshotError(t("issues.screenshotDeleteError"));
+          return;
+        }
+        updated = result.issue;
+      }
+      const saved = updated;
+      setIssues((prev) => (prev ? prev.map((issue) => (issue.id === saved.id ? saved : issue)) : prev));
+      toast(t("issues.screenshotDeleted"), "success");
+    } catch {
+      setScreenshotError(t("issues.screenshotDeleteError"));
+    } finally {
+      setDeletingScreenshot(false);
+    }
   };
 
   const saveSelected = async () => {
@@ -367,9 +380,31 @@ export default function OwnerIssuesPage() {
                     <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {issue.description}
                     </p>
+                    {issue.screenshot || issue.followups.length > 0 ? (
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-medium text-muted-foreground">
+                        {issue.screenshot ? (
+                          <span
+                            className="inline-flex items-center gap-1"
+                            data-testid={`issue-row-screenshot-${issue.id}`}
+                          >
+                            <ImageIcon className="size-3.5" aria-hidden="true" />
+                            {t("issues.hasScreenshot")}
+                          </span>
+                        ) : null}
+                        {issue.followups.length > 0 ? (
+                          <span
+                            className="inline-flex items-center gap-1"
+                            data-testid={`issue-row-followups-${issue.id}`}
+                          >
+                            <MessageSquareText className="size-3.5" aria-hidden="true" />
+                            {t("issues.followupsCount", { count: issue.followups.length })}
+                          </span>
+                        ) : null}
+                      </span>
+                    ) : null}
                   </TD>
                   <TD>
-                    <Badge tone={kindTone(issue.kind)}>
+                    <Badge tone={issueKindTone(issue.kind)}>
                       {t(`issues.kindBadge.${issue.kind}` as Parameters<typeof t>[0])}
                     </Badge>
                   </TD>
@@ -377,12 +412,12 @@ export default function OwnerIssuesPage() {
                     {t(`issues.category.${issue.category}` as Parameters<typeof t>[0])}
                   </TD>
                   <TD>
-                    <Badge tone={severityTone(issue.severity)}>
+                    <Badge tone={issueSeverityTone(issue.severity)}>
                       {t(`issues.severity.${issue.severity}` as Parameters<typeof t>[0]).split(" — ")[0]}
                     </Badge>
                   </TD>
                   <TD>
-                    <Badge tone={statusTone(issue.status)}>
+                    <Badge tone={issueStatusTone(issue.status)}>
                       {t(`issues.status.${issue.status}` as Parameters<typeof t>[0])}
                     </Badge>
                   </TD>
@@ -429,20 +464,20 @@ export default function OwnerIssuesPage() {
         title={selected ? t("issues.triageTitle", { reference: selected.reference }) : t("issues.inboxTitle")}
         description={selected?.title}
         testId="issue-dialog"
-        size="lg"
+        size="xl"
         closeLabel={t("common.close")}
         icon={<Bug className="size-5 text-brand" aria-hidden="true" />}
       >
         {selected ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={kindTone(selected.kind)} data-testid="issue-kind-badge">
+              <Badge tone={issueKindTone(selected.kind)} data-testid="issue-kind-badge">
                 {t(`issues.kindBadge.${selected.kind}` as Parameters<typeof t>[0])}
               </Badge>
-              <Badge tone={statusTone(selected.status)}>
+              <Badge tone={issueStatusTone(selected.status)} data-testid="issue-status-badge">
                 {t(`issues.status.${selected.status}` as Parameters<typeof t>[0])}
               </Badge>
-              <Badge tone={severityTone(selected.severity)}>
+              <Badge tone={issueSeverityTone(selected.severity)}>
                 {t(`issues.severity.${selected.severity}` as Parameters<typeof t>[0])}
               </Badge>
               <Badge tone="outline">
@@ -512,6 +547,16 @@ export default function OwnerIssuesPage() {
                 <p className="mt-1.5 text-sm text-muted-foreground">{t("issues.correctionEmpty")}</p>
               )}
             </div>
+
+            <IssueScreenshotSection
+              screenshot={selected.screenshot}
+              canDelete={isIssueStatusResolved(selected.status)}
+              deleting={deletingScreenshot}
+              error={screenshotError}
+              onDelete={() => void deleteSelectedScreenshot()}
+            />
+
+            <IssueFollowupsSection followups={selected.followups} />
 
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

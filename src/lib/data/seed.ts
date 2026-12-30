@@ -40,7 +40,7 @@ import type {
  * show live-looking activity; the data is NEVER presented as real.
  * Bump DEMO_DB_VERSION whenever the shape changes (resets stale localStorage).
  */
-export const DEMO_DB_VERSION = 3;
+export const DEMO_DB_VERSION = 4;
 
 type Rng = () => number;
 
@@ -542,6 +542,22 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     }
   }
 
+  // Fixed group-demo companion in Kaveri (no active request) so two demo
+  // logins can exercise group exit requests end-to-end.
+  const kiranRoom = findRoom("h-kaveri", "A-205");
+  addStudent({
+    id: "stu-131",
+    profileId: "p-stu-131",
+    name: "Kiran Kumar",
+    email: "student4@hostelos.demo",
+    rollNo: "24ME118",
+    departmentId: "dept-mech",
+    year: 3,
+    hostelId: "h-kaveri",
+    roomId: kiranRoom.id,
+    guardian: { name: "Ramesh Kumar", relation: "Father", phone: "+91 00000 40004", consentToNotify: true },
+  });
+
   // Keep STUN-free/fictional phones deterministic (already prefixed +91 00000).
 
   // ───────────────────────── Request/event/audit/notification helpers ─────────────────────────
@@ -678,6 +694,8 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
       category === "academic" || category === "college" || category === "library" || category === "lab" || category === "exam"
         ? ACADEMIC_SUBS[Math.floor(rng() * ACADEMIC_SUBS.length)]
         : null;
+    const leadProfile = profileById.get(student.profileId);
+    const leadRoom = student.roomId ? rooms.find((r) => r.id === student.roomId) : undefined;
     const req: ExitRequest = {
       id,
       studentId: student.id,
@@ -710,6 +728,15 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
       clarificationNote: null,
       clarificationRequestedAt: null,
       correctedFields: spec.correctedFields ?? {},
+      participants: [
+        {
+          studentId: student.id,
+          fullName: leadProfile?.fullName ?? "Student",
+          rollNo: student.rollNo,
+          roomNumber: leadRoom?.number ?? "",
+          isLead: true,
+        },
+      ],
     };
     requests.push(req);
 

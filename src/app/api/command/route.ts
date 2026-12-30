@@ -1,13 +1,17 @@
+import { NextResponse } from "next/server";
 import { DomainError } from "@/lib/domain/errors";
 import { withServiceDb } from "@/lib/db/client";
 import { hashPassword } from "@/lib/db/auth";
-import { errorResponse, jsonOk, readJson, toDomainError } from "@/lib/db/http";
+import { errorResponse, jsonOk, readJson } from "@/lib/db/http";
 import { applySessionContext, applyUserContext, readSessionToken } from "@/lib/db/session";
 import { loadSnapshotFromClient } from "@/lib/db/snapshot";
 import { executeCommand, parseCommand, sanitizeClientIds, type ProvisionAction } from "@/lib/db/commands-server";
+import { RATE_LIMITS, consumeRateLimit, hashRateLimitKey, rateLimitedBody, retryAfterSeconds } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+const NO_STORE = { "Cache-Control": "no-store" } as const;
 
 function initialUserPassword(): string {
   const configured = process.env.INITIAL_USER_PASSWORD;
@@ -38,6 +42,18 @@ export async function POST(request: Request) {
   try {
     const token = await readSessionToken();
     if (!token) throw new DomainError("NOT_AUTHENTICATED", "Please sign in to continue.");
+
+    const limit = await consumeRateLimit(
+      `command:${hashRateLimitKey(token)}`,
+      RATE_LIMITS.commandPerSession.limit,
+      RATE_LIMITS.commandPerSession.windowSeconds,
+    );
+    if (!limit.allowed) {
+      return NextResponse.json(rateLimitedBody("Too many changes at once. Please wait a moment and try again."), {
+        status: 429,
+        headers: { ...NO_STORE, "Retry-After": String(retryAfterSeconds(limit)) },
+      });
+    }
 
     const body = await readJson(request);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -72,6 +88,7 @@ export async function POST(request: Request) {
 
     return jsonOk({ backend: "neon", demoData: true, db });
   } catch (error) {
-    return errorResponse(toDomainError(error));
+    // Pass the raw error: transient database failures must map to 503 + Retry-After.
+    return errorResponse(error);
   }
 }

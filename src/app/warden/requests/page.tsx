@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useNow, useWindowParam } from "@/components/hooks";
 import { AdvancedGate } from "@/components/shared/redirect";
+import { GroupMembers } from "@/components/shared/group-members";
 import { WardenRequestActions } from "@/components/shared/request-actions";
 import { StatusBadge, ReasonBadge } from "@/components/shared/status-badge";
 import { MovementEventList, StatusTimeline } from "@/components/shared/timeline";
@@ -60,7 +61,8 @@ function WardenRequestsContent() {
     .filter((v) => {
       if (!q) return true;
       const r = v.request;
-      return `${v.studentName} ${v.rollNo} ${v.roomNumber} ${r.destination} ${r.reasonText} ${t(`state.${r.state}`)}`
+      const members = v.participants.map((p) => `${p.fullName} ${p.rollNo} ${p.roomNumber}`).join(" ");
+      return `${v.studentName} ${v.rollNo} ${v.roomNumber} ${members} ${r.destination} ${r.reasonText} ${t(`state.${r.state}`)}`
         .toLowerCase()
         .includes(q);
     })
@@ -140,6 +142,11 @@ function WardenRequestsContent() {
                       <p className="text-xs text-muted-foreground">
                         {v.rollNo} · {v.hostelName}
                       </p>
+                      {v.participants.length > 1 ? (
+                        <Badge tone="brand" className="mt-1" data-testid={`request-group-badge-${r.id}`}>
+                          {t("group.badge", { count: v.participants.length })}
+                        </Badge>
+                      ) : null}
                     </TD>
                     <TD className="whitespace-nowrap">{v.roomNumber}</TD>
                     <TD className="max-w-44">
@@ -210,6 +217,12 @@ function WardenRequestsContent() {
                 </Badge>
               ) : null}
             </div>
+
+            <GroupMembers
+              participants={selected.participants}
+              leadStudentId={selected.request.studentId}
+              testId="warden-detail-group"
+            />
 
             <dl className="grid gap-x-4 gap-y-3 rounded-2xl bg-surface-2/70 p-4 text-sm sm:grid-cols-2">
               <div>

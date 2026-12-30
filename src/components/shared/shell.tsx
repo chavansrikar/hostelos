@@ -57,21 +57,26 @@ import { cn } from "@/lib/utils";
  */
 export function SyncIndicator({ className }: { className?: string }) {
   const { t, state } = useApp();
+  const offline = state.online === false;
   const saving = state.pending > 0;
   return (
     <span
       data-testid="sync-state"
       data-pending={state.pending}
+      data-online={state.online}
       role="status"
       aria-live="polite"
+      title={offline ? t("common.offlineHint") : undefined}
       className={cn(
-        saving
-          ? "inline-flex shrink-0 items-center gap-1 rounded-full border border-warning/40 bg-warning-50 px-2 py-0.5 text-[11px] font-semibold text-warning"
-          : "sr-only",
+        offline
+          ? "inline-flex shrink-0 items-center gap-1 rounded-full border border-danger/40 bg-danger/10 px-2 py-0.5 text-[11px] font-semibold text-danger"
+          : saving
+            ? "inline-flex shrink-0 items-center gap-1 rounded-full border border-warning/40 bg-warning-50 px-2 py-0.5 text-[11px] font-semibold text-warning"
+            : "sr-only",
         className,
       )}
     >
-      {saving ? t("common.saving") : t("common.saved")}
+      {offline ? t("common.offline") : saving ? t("common.saving") : t("common.saved")}
     </span>
   );
 }
