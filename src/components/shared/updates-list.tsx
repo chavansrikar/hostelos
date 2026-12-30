@@ -11,9 +11,11 @@ import {
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useNow } from "@/components/hooks";
+import { AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus";
 import { DemoPill } from "@/components/shared/demo";
 import { LanguagePill } from "@/components/shared/language";
 import { Logo } from "@/components/shared/logo";
+import { ThemeToggle } from "@/components/shared/theme";
 import { Alert, EmptyState, LoadingScreen } from "@/components/ui/misc";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,12 +111,14 @@ export function UpdatesList() {
         <div className="hos-orb hos-orb-cyan -left-24 top-32 size-[20rem]" />
       </div>
 
-      <header className="relative z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+      <AceNoticeStrip />
+      <header className="relative z-40 border-b border-border/80 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <Link href="/" className="focus-ring rounded-xl" aria-label="HOSTELOS">
             <Logo />
           </Link>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <LanguagePill />
             <DemoPill />
           </div>
@@ -228,6 +232,7 @@ export function UpdatesList() {
           )}
         </div>
       </main>
+      <AceCampusFooter />
     </div>
   );
 }

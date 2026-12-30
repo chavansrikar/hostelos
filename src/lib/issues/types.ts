@@ -53,6 +53,8 @@ export interface IssueReport {
   reporterEmail: string | null;
   reporterRole: string | null;
   pageUrl: string | null;
+  /** Optional clear correction or clarification supplied by the reporter. */
+  correction: string | null;
   userAgent: string | null;
   diagnostics: Record<string, unknown>;
   resolutionNote: string | null;

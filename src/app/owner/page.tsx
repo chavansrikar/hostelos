@@ -25,6 +25,7 @@ import {
 import type { ReactNode } from "react";
 import { useApp } from "@/components/providers";
 import { useNow } from "@/components/hooks";
+import { PatternsSection, WatchtowerSection } from "@/components/shared/operations-intel";
 import { RangeFilter, useRangeState } from "@/components/shared/range-filter";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -447,6 +448,11 @@ export default function OwnerOverviewPage() {
           </Card>
         </section>
       </section>
+
+      {/* ── Watchtower digest & productive-time patterns ── */}
+      <WatchtowerSection db={db} now={now} />
+
+      <PatternsSection db={db} now={now} />
 
       {/* ── Historical intelligence (driven by the mandatory date filter) ── */}
       <section

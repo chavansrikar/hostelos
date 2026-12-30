@@ -6,56 +6,63 @@ import {
   BarChart3,
   Bug,
   Building2,
+  CalendarClock,
   CheckCircle2,
   Clock,
   DoorOpen,
   ExternalLink,
   FlaskConical,
+  GraduationCap,
   Languages,
   LifeBuoy,
   LogOut,
+  Mail,
+  MapPin,
   Megaphone,
   MessageSquarePlus,
   Mic,
+  Phone,
   ShieldCheck,
   Smartphone,
   Users,
   Volume2,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
+import { ACE_OFFICIAL_SITE, AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus";
 import { DemoBanner, DemoPill } from "@/components/shared/demo";
 import { LanguageButtons } from "@/components/shared/language";
 import { Logo } from "@/components/shared/logo";
+import { ThemeToggle } from "@/components/shared/theme";
 import { Button } from "@/components/ui/button";
 import { GITHUB_ISSUES_URL } from "@/lib/issues/types";
 
 export default function LandingPage() {
-  const { t, prefs } = useApp();
+  const { t } = useApp();
 
   const pillars = [
     {
       title: t("landing.pillar1Title"),
       body: t("landing.pillar1Body"),
       icon: Users,
-      tone: "from-indigo-500 to-blue-600",
+      tone: "from-[#0a47a9] to-[#0d5bc9]",
     },
     {
       title: t("landing.pillar2Title"),
       body: t("landing.pillar2Body"),
       icon: Smartphone,
-      tone: "from-violet-500 to-fuchsia-600",
+      tone: "from-[#f06135] to-[#c2471b]",
     },
     {
       title: t("landing.pillar3Title"),
       body: t("landing.pillar3Body"),
       icon: BarChart3,
-      tone: "from-emerald-500 to-teal-600",
+      tone: "from-[#0e7a55] to-[#0a5f43]",
     },
     {
       title: t("landing.pillar4Title"),
       body: t("landing.pillar4Body"),
       icon: Mic,
-      tone: "from-amber-400 to-orange-500",
+      tone: "from-[#e09900] to-[#b8421a]",
     },
   ];
 
@@ -64,19 +71,19 @@ export default function LandingPage() {
       title: t("landing.roleOwner"),
       body: t("landing.roleOwnerBody"),
       icon: Building2,
-      tone: "from-indigo-500 to-blue-600",
+      tone: "from-[#0a47a9] to-[#0d5bc9]",
     },
     {
       title: t("landing.roleWarden"),
       body: t("landing.roleWardenBody"),
       icon: ShieldCheck,
-      tone: "from-emerald-500 to-teal-600",
+      tone: "from-[#0e7a55] to-[#0a5f43]",
     },
     {
       title: t("landing.roleStudent"),
       body: t("landing.roleStudentBody"),
       icon: Smartphone,
-      tone: "from-violet-500 to-fuchsia-600",
+      tone: "from-[#f06135] to-[#c2471b]",
     },
   ];
 
@@ -85,25 +92,25 @@ export default function LandingPage() {
       label: t("warden.home.tileGoingOut"),
       icon: DoorOpen,
       card: "border-brand/25 bg-brand-50/70",
-      iconTone: "from-indigo-500 to-blue-600",
+      iconTone: "from-[#0a47a9] to-[#0d5bc9]",
     },
     {
       label: t("warden.home.tileComingBack"),
       icon: LogOut,
       card: "border-success/25 bg-success-50/70",
-      iconTone: "from-emerald-500 to-teal-600",
+      iconTone: "from-[#0e7a55] to-[#0a5f43]",
     },
     {
       label: t("warden.home.tileOutside"),
       icon: Clock,
       card: "border-info/25 bg-info-50/70",
-      iconTone: "from-cyan-500 to-sky-700",
+      iconTone: "from-[#0a5c78] to-[#07465c]",
     },
     {
       label: t("warden.home.tileAssistant"),
       icon: Volume2,
       card: "border-violet/25 bg-violet-50/70",
-      iconTone: "from-violet-500 to-fuchsia-600",
+      iconTone: "from-[#f06135] to-[#c2471b]",
     },
   ];
 
@@ -116,7 +123,9 @@ export default function LandingPage() {
         {t("app.skipToContent")}
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+      <AceNoticeStrip />
+
+      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link href="/" className="focus-ring inline-flex shrink-0 items-center rounded-xl" aria-label="HOSTELOS">
             <Logo />
@@ -135,9 +144,13 @@ export default function LandingPage() {
             <Link href="/feedback" className="hos-link focus-ring rounded-md">
               {t("issues.feedbackLink")}
             </Link>
+            <a href="#campus" className="hos-link focus-ring rounded-md">
+              {t("nav.campus")}
+            </a>
           </nav>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <DemoPill className="hidden sm:inline-flex" />
             <Button asChild variant="primary" size="md">
               <Link href="/login" data-testid="header-login-link">
@@ -161,11 +174,20 @@ export default function LandingPage() {
 
           <div className="relative mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-24">
             <div className="min-w-0">
-              <span className="hos-chip">
-                <span className="hos-pulse-dot text-success" aria-hidden="true" />
-                <ShieldCheck className="size-3.5" aria-hidden="true" />
-                {t("landing.badge")}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="hos-chip">
+                  <span className="hos-pulse-dot text-success" aria-hidden="true" />
+                  <ShieldCheck className="size-3.5" aria-hidden="true" />
+                  {t("landing.badge")}
+                </span>
+                <span
+                  data-testid="ace-campus-chip"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#0a47a9]/25 bg-[#0a47a9] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-white"
+                >
+                  <GraduationCap className="size-3.5" aria-hidden="true" />
+                  {t("ace.heroChip")}
+                </span>
+              </div>
 
               <h1
                 data-testid="landing-title"
@@ -194,11 +216,7 @@ export default function LandingPage() {
                   <Languages className="size-4" aria-hidden="true" />
                   {t("landing.languageHint")}
                 </p>
-                <LanguageButtons
-                  size="lg"
-                  testIdPrefix="lang"
-                  tone={prefs.highContrast ? "light" : "dark"}
-                />
+                <LanguageButtons size="lg" testIdPrefix="lang" tone="light" />
               </div>
 
               <ul className="mt-7 hidden flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:flex">
@@ -422,6 +440,85 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* ACE campus details */}
+        <section
+          id="campus"
+          className="relative mx-auto w-full max-w-7xl scroll-mt-24 px-4 pb-16 sm:px-6 lg:pb-24"
+          aria-labelledby="campus-heading"
+        >
+          <div className="hos-panel overflow-hidden rounded-[2rem]" data-testid="ace-campus-section">
+            <div className="grid gap-0 lg:grid-cols-[1.05fr_0.95fr]">
+              <div className="bg-[#0a47a9] p-7 text-white sm:p-9">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#ffd27a]">
+                  {t("ace.campusEyebrow")}
+                </p>
+                <h2
+                  id="campus-heading"
+                  className="mt-3 text-balance font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl"
+                >
+                  {t("ace.campusTitle")}
+                </h2>
+                <p className="mt-4 text-sm leading-relaxed text-white/90 sm:text-[15px]">
+                  {t("ace.campusIntro")}
+                </p>
+                <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-white/20 bg-white/10 p-4">
+                    <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ffd27a]">
+                      {t("ace.establishedLabel")}
+                    </dt>
+                    <dd className="mt-1 text-sm font-semibold text-white">{t("ace.established")}</dd>
+                  </div>
+                  <div className="rounded-2xl border border-white/20 bg-white/10 p-4">
+                    <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ffd27a]">
+                      {t("ace.campusSizeLabel")}
+                    </dt>
+                    <dd className="mt-1 text-sm font-semibold text-white">{t("ace.campusSize")}</dd>
+                  </div>
+                </dl>
+                <a
+                  href={ACE_OFFICIAL_SITE}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="ace-official-link"
+                  className="focus-ring mt-6 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white"
+                >
+                  {t("ace.officialSite")}
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
+                </a>
+              </div>
+              <div className="grid content-start gap-4 p-7 sm:p-9">
+                {[
+                  { icon: MapPin, label: t("ace.addressLabel"), value: t("ace.address") },
+                  { icon: Mail, label: t("ace.contactLabel"), value: t("ace.contact") },
+                  { icon: CalendarClock, label: t("ace.hoursLabel"), value: t("ace.hours") },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-start gap-3.5 rounded-2xl border border-border bg-surface-2/70 p-4"
+                  >
+                    <span
+                      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"
+                      aria-hidden="true"
+                    >
+                      <item.icon className="size-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                        {item.label}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold leading-relaxed text-foreground">{item.value}</p>
+                    </div>
+                  </div>
+                ))}
+                <p className="flex items-start gap-2 rounded-2xl border border-[#e09900]/50 bg-[#fff5df] p-4 text-xs font-medium leading-relaxed text-[#5c3a00]">
+                  <Phone className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  {t("ace.notice")}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* CTA band */}
         <section className="relative px-4 pb-16 sm:px-6 lg:pb-24" aria-labelledby="cta-band-heading">
           <div className="hos-panel relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] p-7 text-center sm:p-12">
@@ -460,53 +557,47 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="relative border-t border-border/60 bg-background/40">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-8 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <Logo size="sm" />
-            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{t("landing.footer")}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-            <Link
-              href="/report"
-              data-testid="footer-report-link"
-              className="hos-link focus-ring inline-flex items-center gap-1.5 rounded-md font-medium"
-            >
-              <Bug className="size-4" aria-hidden="true" />
-              {t("issues.footerReport")}
-            </Link>
-            <Link
-              href="/feedback"
-              data-testid="footer-feedback-link"
-              className="hos-link focus-ring inline-flex items-center gap-1.5 rounded-md font-medium"
-            >
-              <MessageSquarePlus className="size-4" aria-hidden="true" />
-              {t("issues.feedbackLink")}
-            </Link>
-            <Link
-              href="/updates"
-              data-testid="footer-updates-link"
-              className="hos-link focus-ring inline-flex items-center gap-1.5 rounded-md font-medium"
-            >
-              <Megaphone className="size-4" aria-hidden="true" />
-              {t("issues.updatesLink")}
-            </Link>
-            <a
-              href={GITHUB_ISSUES_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="footer-github-link"
-              className="hos-link focus-ring inline-flex items-center gap-1.5 rounded-md font-medium"
-            >
-              {t("issues.footerGithub")}
-              <ExternalLink className="size-3.5" aria-hidden="true" />
-            </a>
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-warning">
-              {t("app.demoPill")}
-            </span>
-          </div>
+      <AceCampusFooter>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-sm">
+          <Link
+            href="/report"
+            data-testid="footer-report-link"
+            className="focus-ring inline-flex items-center gap-1.5 rounded-md font-medium text-white underline decoration-white/40 underline-offset-2 hover:decoration-white"
+          >
+            <Bug className="size-4" aria-hidden="true" />
+            {t("issues.footerReport")}
+          </Link>
+          <Link
+            href="/feedback"
+            data-testid="footer-feedback-link"
+            className="focus-ring inline-flex items-center gap-1.5 rounded-md font-medium text-white underline decoration-white/40 underline-offset-2 hover:decoration-white"
+          >
+            <MessageSquarePlus className="size-4" aria-hidden="true" />
+            {t("issues.feedbackLink")}
+          </Link>
+          <Link
+            href="/updates"
+            data-testid="footer-updates-link"
+            className="focus-ring inline-flex items-center gap-1.5 rounded-md font-medium text-white underline decoration-white/40 underline-offset-2 hover:decoration-white"
+          >
+            <Megaphone className="size-4" aria-hidden="true" />
+            {t("issues.updatesLink")}
+          </Link>
+          <a
+            href={GITHUB_ISSUES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="footer-github-link"
+            className="focus-ring inline-flex items-center gap-1.5 rounded-md font-medium text-white underline decoration-white/40 underline-offset-2 hover:decoration-white"
+          >
+            {t("issues.footerGithub")}
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#ffd27a]">
+            {t("app.demoPill")}
+          </span>
         </div>
-      </footer>
+      </AceCampusFooter>
     </div>
   );
 }

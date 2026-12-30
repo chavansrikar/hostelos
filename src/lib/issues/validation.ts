@@ -31,6 +31,7 @@ export const issueSubmitSchema = z
     category: z.enum(ISSUE_CATEGORIES).default("bug"),
     severity: z.enum(ISSUE_SEVERITIES).default("medium"),
     pageUrl: optionalText(500).optional().default(null),
+    correction: optionalText(2000).optional().default(null),
     userAgent: optionalText(500).optional().default(null),
     diagnostics: z
       .record(z.string(), z.unknown())

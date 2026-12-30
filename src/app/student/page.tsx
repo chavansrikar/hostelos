@@ -9,8 +9,10 @@ import {
   MapPin,
   Megaphone,
   Plus,
+  Printer,
   ShieldAlert,
   TriangleAlert,
+  UtensilsCrossed,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useNow } from "@/components/hooks";
@@ -249,6 +251,42 @@ export default function StudentHomePage() {
           <span className="relative text-xs leading-snug text-muted-foreground">{t("student.help.guideTitle")}</span>
         </Link>
       </div>
+
+      <section aria-labelledby="modules-shortcut-heading" data-testid="home-modules">
+        <h2 id="modules-shortcut-heading" className="mb-2 text-base font-semibold text-foreground">
+          {t("nav.modules")}
+        </h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Link
+            href="/modules/canteen"
+            data-testid="home-module-canteen"
+            className="hos-student-status focus-ring flex min-h-20 items-center gap-3 rounded-3xl border border-brand/20 bg-brand-50/60 p-4 transition-colors hover:bg-brand-50"
+            data-tone="brand"
+          >
+            <span className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-sm" aria-hidden="true">
+              <UtensilsCrossed className="size-5" />
+            </span>
+            <span className="relative min-w-0">
+              <span className="block text-base font-bold text-foreground">{t("nav.canteen")}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{t("modules.card.canteenDesc")}</span>
+            </span>
+          </Link>
+          <Link
+            href="/modules/print"
+            data-testid="home-module-print"
+            className="hos-student-status focus-ring flex min-h-20 items-center gap-3 rounded-3xl border border-info/20 bg-info-50/60 p-4 transition-colors hover:bg-info-50"
+            data-tone="info"
+          >
+            <span className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl bg-info text-white shadow-sm" aria-hidden="true">
+              <Printer className="size-5" />
+            </span>
+            <span className="relative min-w-0">
+              <span className="block text-base font-bold text-foreground">{t("nav.print")}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{t("modules.card.printDesc")}</span>
+            </span>
+          </Link>
+        </div>
+      </section>
 
       <section aria-labelledby="notices-heading">
         <div className="mb-2 flex items-center justify-between gap-2">

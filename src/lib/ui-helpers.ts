@@ -11,6 +11,11 @@ export function homeForRole(role: Role | null | undefined): string {
   return "/login";
 }
 
+/** UI visibility helper mirroring `policies.isManager`; the domain layer remains the authority. */
+export function isManagerRole(role: Role | null | undefined): boolean {
+  return role === "super_admin" || role === "monitor";
+}
+
 /** Text read aloud for a warden request card (uses translated labels). */
 export function requestSpeech(
   view: RequestView,

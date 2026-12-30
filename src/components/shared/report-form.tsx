@@ -15,9 +15,11 @@ import {
   Send,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
+import { AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus";
 import { DemoPill } from "@/components/shared/demo";
 import { LanguagePill } from "@/components/shared/language";
 import { Logo } from "@/components/shared/logo";
+import { ThemeToggle } from "@/components/shared/theme";
 import { Alert, SegmentedControl, type SegmentOption } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/form";
@@ -36,7 +38,7 @@ import {
 } from "@/lib/issues/types";
 import { issueSubmitSchema } from "@/lib/issues/validation";
 
-const FIELD_KEYS = ["title", "description", "pageUrl"] as const;
+const FIELD_KEYS = ["title", "description", "pageUrl", "correction"] as const;
 type FieldName = (typeof FIELD_KEYS)[number];
 
 const KIND_LABEL_KEYS: Record<IssueKind, TranslationKey> = {
@@ -85,6 +87,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
   const [severity, setSeverity] = useState<IssueSeverity>("medium");
   const [description, setDescription] = useState("");
   const [pageUrl, setPageUrl] = useState(() => (params.get("page") ?? "").slice(0, 500));
+  const [correction, setCorrection] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -109,6 +112,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
     setTitle("");
     setDescription("");
     setPageUrl("");
+    setCorrection("");
     setFieldErrors({});
     setError(null);
   };
@@ -124,6 +128,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
       category,
       severity,
       pageUrl: pageUrl || null,
+      correction: correction || null,
       diagnostics: {},
     });
     if (!parsed.success) {
@@ -145,7 +150,9 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
                     ? t("issues.descriptionTooLong")
                     : field === "pageUrl" && tooBig
                       ? t("issues.pageUrlTooLong")
-                      : issue.message;
+                      : field === "correction" && tooBig
+                        ? t("issues.correctionTooLong")
+                        : issue.message;
         }
       }
       setFieldErrors(next);
@@ -175,6 +182,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
             category: parsed.data.category,
             severity: parsed.data.severity,
             pageUrl: parsed.data.pageUrl,
+            correction: parsed.data.correction,
             diagnostics,
           }),
         });
@@ -196,6 +204,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
           category: parsed.data.category,
           severity: parsed.data.severity,
           pageUrl: parsed.data.pageUrl,
+          correction: parsed.data.correction,
           diagnostics,
           reporterProfileId: profile?.id ?? null,
           reporterName: profile?.fullName ?? null,
@@ -224,12 +233,14 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
         <div className="hos-orb hos-orb-cyan -right-24 top-12 size-[20rem]" />
       </div>
 
-      <header className="relative z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+      <AceNoticeStrip />
+      <header className="relative z-40 border-b border-border/80 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <Link href="/" className="focus-ring rounded-xl" aria-label="HOSTELOS">
             <Logo />
           </Link>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <LanguagePill />
             <DemoPill />
           </div>
@@ -412,6 +423,19 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
                     error={fieldErrors.pageUrl}
                     data-testid="report-page-url"
                   />
+                  <TextAreaField
+                    id="report-correction"
+                    label={t("issues.correctionLabel")}
+                    optional={t("common.optional")}
+                    hint={t("issues.correctionHint")}
+                    rows={3}
+                    value={correction}
+                    onChange={(e) => setCorrection(e.target.value)}
+                    placeholder={t("issues.correctionPlaceholder")}
+                    maxLength={2000}
+                    error={fieldErrors.correction}
+                    data-testid="report-correction"
+                  />
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Button type="submit" variant="primary" size="lg" loading={submitting} data-testid="report-submit">
                       {submitting ? t("issues.submitting") : t("issues.submit")}
@@ -428,6 +452,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
           )}
         </div>
       </main>
+      <AceCampusFooter />
     </div>
   );
 }

@@ -142,3 +142,51 @@ the identical rules in `commands.ts` via `policies.ts`.
 - **Error surface:** `401` missing/invalid key, `503 INTEGRATION_DISABLED`
   when no keys are configured, `503 SERVICE_UNAVAILABLE` off Neon, `422`
   validation.
+
+## 9. Assistant monitor (semi-admin) & unified modules (2026-12-30)
+
+`Role` values are unchanged (`super_admin`, `monitor`, `warden`, `student`).
+The `monitor` role is now an **assistant monitor (semi-admin)**. Domain
+authority: `src/lib/domain/policies.ts` (`OWNER_ACTIONS`, `MANAGER_ACTIONS`,
+`isManager`); SQL authority: `private.require_super_admin()` vs
+`private.require_hostel_manager()` (migration `0014_assistant_monitor.sql`) and
+RLS policies in `0014`/`0015`. UI visibility (`isManagerRole` in
+`src/lib/ui-helpers.ts`) mirrors the domain and is not a security boundary.
+
+| Action | Student | Warden | Assistant monitor | Owner (super_admin) |
+| --- | --- | --- | --- | --- |
+| View own / assigned-hostel / all-hostel requests & audit | own | assigned hostels | all (read) | all (read) |
+| Approve / verify movement | ❌ | assigned hostels | ❌ | ❌ (separation of duties) |
+| Create / update / archive hostel | ❌ | ❌ | ✅ (`manager_*` / `hostel.manage`) | ✅ |
+| Generate / assign / update wardens | ❌ | ❌ | ✅ (`manager_*` / `warden.manage`) | ✅ |
+| Create / generate / update / move staff | ❌ | ❌ | ✅ (`manager_*` / `staff.manage`) | ✅ |
+| Create / toggle assistant monitors | ❌ | ❌ | ❌ (`management-owner-only` shown; RPC raises FORBIDDEN) | ✅ (`admin_create_monitor`, `admin_set_monitor_status`; `monitor.manage`) |
+| Student management, settings, corrections review | ❌ | ❌ | ❌ | ✅ (`student.manage`, `settings.manage`, `correction.review`) |
+| Order canteen / submit print job | ✅ any active user | ✅ any active user | ✅ | ✅ |
+| Advance / cancel module queues, edit menu | ❌ | ❌ | ✅ (`canteen.manage`, `print.manage`; cancel own order/job allowed) | ✅ |
+| Read watchtower + productive-time patterns | ❌ | ❌ | ✅ aggregate-only | ✅ aggregate-only |
+
+| Table | Student sees | Warden sees | Monitor sees | Owner sees |
+| --- | --- | --- | --- | --- |
+| `staff_members` | none | none | all (select) | all (select) |
+| `canteen_menu_items` | all active users (select) | all (select) | all (select; manage via RPC) | all (select; manage via RPC) |
+| `canteen_orders` | own (`ordered_by = auth.uid()`) | own | all (select) | all (select) |
+| `print_jobs` | own (`submitted_by = auth.uid()`) | own | all (select) | all (select) |
+
+Module RPC rules: totals/prices are computed server-side; `hostel_id` is derived
+from the student actor (else null); status advances strictly along the state
+machine (`canteen`: `placed → preparing → ready → completed`; `print`:
+`submitted → printing → ready → collected`); cancellation allowed while
+non-terminal for a manager or the owning actor; all mutations audited. No new
+notification types are emitted.
+
+Watchtower/pattern privacy rule (D-030): aggregate counts and completed-trip
+minutes only; never student names, rankings, surveillance, accusations or
+punitive scores. Monitor shell never links `/owner`, `/warden`, or `/student`;
+module routes live under `/modules*` for owner/monitor and member tabs for
+student/warden (`ModulesMemberShell`).
+
+Route guards (UI, defence in depth): `/modules` requires an active session for
+any role; `/modules/management` renders `management-forbidden` for
+student/warden and hides create/toggle controls from non-managers; the backend
+still enforces every action via RLS/RPCs.

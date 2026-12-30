@@ -16,10 +16,12 @@ import {
   History,
   Home,
   LayoutDashboard,
+  LayoutGrid,
   LifeBuoy,
   Megaphone,
   Menu,
   Plus,
+  Printer,
   ReceiptText,
   ScrollText,
   Settings,
@@ -27,6 +29,7 @@ import {
   ShieldCheck,
   UserRound,
   Users,
+  UtensilsCrossed,
   Volume2,
   Wrench,
   type LucideIcon,
@@ -37,6 +40,7 @@ import { LanguagePill } from "@/components/shared/language";
 import { Logo, LogoMark } from "@/components/shared/logo";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { PreferencesDialogButton } from "@/components/shared/preferences";
+import { ThemeToggle } from "@/components/shared/theme";
 import { UserMenu } from "@/components/shared/user-menu";
 import { LoadingScreen } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/dialog";
@@ -114,7 +118,9 @@ export interface NavItem {
 }
 
 function isActive(pathname: string, href: string, home: string): boolean {
-  if (href === home) return pathname === home;
+  // Exact match for role homes and the modules hub so nested routes (/modules/canteen…)
+  // do not highlight the hub as well.
+  if (href === home || href === "/modules") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -190,18 +196,18 @@ function SidebarLayout({
           </Link>
         </div>
         <div className="flex items-center justify-between gap-2 px-5 pt-4">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#aab7d8]">{roleLabel}</p>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c6ccd8]">{roleLabel}</p>
           <DemoPill />
         </div>
         <div className="hos-scroll flex-1 overflow-y-auto px-3 py-4">
           <SidebarNav items={items} home={home} />
         </div>
         <div className="border-t border-white/10 px-5 py-3.5">
-          <p className="mb-1.5 flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-[#7dd3fc]">
-            <span className="hos-pulse-dot text-[#34d399]" aria-hidden="true" />
-            HOSTELOS // NEXUS
+          <p className="mb-1.5 flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-[#ffd08a]">
+            <span className="hos-pulse-dot text-[#7fe0b4]" aria-hidden="true" />
+            HOSTELOS // ACE CAMPUS
           </p>
-          <p className="text-[11px] leading-relaxed text-[#9fb0d0]">{footerNote ?? t("app.demoNotice")}</p>
+          <p className="text-[11px] leading-relaxed text-[#c6ccd8]">{footerNote ?? t("app.demoNotice")}</p>
         </div>
       </aside>
 
@@ -226,6 +232,7 @@ function SidebarLayout({
             <div className="flex items-center gap-1.5 sm:gap-2">
               <SyncIndicator />
               <DemoPill className="lg:hidden" />
+              <ThemeToggle />
               <span className="hidden md:inline-flex">
                 <LanguagePill />
               </span>
@@ -257,6 +264,7 @@ function SidebarLayout({
         <div className="mt-5 border-t border-border pt-4">
           <div className="flex items-center justify-between gap-2">
             <LanguagePill />
+            <ThemeToggle />
             <PreferencesDialogButton />
           </div>
           <div className="mt-3">
@@ -270,6 +278,10 @@ function SidebarLayout({
 
 const OWNER_NAV: NavItem[] = [
   { href: "/owner", key: "nav.overview", icon: LayoutDashboard },
+  { href: "/modules", key: "nav.modules", icon: LayoutGrid },
+  { href: "/modules/canteen", key: "nav.canteen", icon: UtensilsCrossed },
+  { href: "/modules/print", key: "nav.print", icon: Printer },
+  { href: "/modules/management", key: "nav.management", icon: Building2 },
   { href: "/owner/hostels", key: "nav.hostels", icon: Building2 },
   { href: "/owner/students", key: "nav.students", icon: Users },
   { href: "/owner/wardens", key: "nav.wardens", icon: ShieldCheck },
@@ -312,10 +324,14 @@ export function WardenAdvancedShell({ children }: { children: ReactNode }) {
   );
 }
 
-// ── Monitor (semi-admin) read-only shell ────────────────────────────────────
+// ── Monitor (semi-admin) shell ──────────────────────────────────────────────
 
 const MONITOR_NAV: NavItem[] = [
   { href: "/monitor", key: "nav.overview", icon: LayoutDashboard },
+  { href: "/modules", key: "nav.modules", icon: LayoutGrid },
+  { href: "/modules/canteen", key: "nav.canteen", icon: UtensilsCrossed },
+  { href: "/modules/print", key: "nav.print", icon: Printer },
+  { href: "/modules/management", key: "nav.management", icon: Building2 },
 ];
 
 export function MonitorShell({ children }: { children: ReactNode }) {
@@ -329,6 +345,86 @@ export function MonitorShell({ children }: { children: ReactNode }) {
     >
       {children}
     </SidebarLayout>
+  );
+}
+
+// ── Campus modules shell for warden / student members ───────────────────────
+
+const MEMBER_MODULE_TABS: { href: string; key: string; icon: LucideIcon; testId: string }[] = [
+  { href: "/modules", key: "nav.modules", icon: LayoutGrid, testId: "modules-tab-hub" },
+  { href: "/modules/canteen", key: "nav.canteen", icon: UtensilsCrossed, testId: "modules-tab-canteen" },
+  { href: "/modules/print", key: "nav.print", icon: Printer, testId: "modules-tab-print" },
+];
+
+export function ModulesMemberShell({ children }: { children: ReactNode }) {
+  const { t, profile } = useApp();
+  const pathname = usePathname();
+  const home = homeForRole(profile?.role);
+  return (
+    <div className="min-h-dvh bg-background">
+      <SkipLink />
+      <header className="hos-topbar no-print sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 w-full max-w-4xl items-center justify-between gap-2 px-3 sm:px-5">
+          <Link
+            href={home}
+            className="focus-ring hidden shrink-0 items-center rounded-xl sm:inline-flex"
+            aria-label="HOSTELOS"
+          >
+            <span className="inline-flex">
+              <Logo />
+            </span>
+          </Link>
+          <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
+            <span className="hidden sm:inline-flex">
+              <SyncIndicator />
+            </span>
+            <DemoPill />
+            <ThemeToggle />
+            <LanguagePill />
+            <span className="hidden sm:inline-flex">
+              <PreferencesDialogButton />
+            </span>
+            <UserMenu compact />
+          </div>
+        </div>
+      </header>
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-4xl px-3 pb-10 pt-4 sm:px-5 sm:pt-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href={home}
+            data-testid="modules-back-home"
+            className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-base font-semibold text-brand hover:bg-brand-50"
+          >
+            <span aria-hidden="true">←</span> {t("modules.backHome")}
+          </Link>
+        </div>
+        <nav
+          aria-label={t("nav.modules")}
+          className="mb-5 flex flex-wrap gap-1.5 rounded-2xl border border-border bg-surface p-1.5 shadow-card"
+        >
+          {MEMBER_MODULE_TABS.map((tab) => {
+            const active = pathname === tab.href;
+            const Icon = tab.icon;
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                data-testid={tab.testId}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "focus-ring inline-flex min-h-11 min-w-0 flex-1 basis-28 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold transition-colors sm:px-3",
+                  active ? "bg-brand text-white shadow-sm" : "text-foreground/80 hover:bg-surface-2 hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 truncate">{t(tab.key as Parameters<typeof t>[0])}</span>
+              </Link>
+            );
+          })}
+        </nav>
+        {children}
+      </main>
+    </div>
   );
 }
 
@@ -352,6 +448,7 @@ export function WardenEasyShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-1.5 sm:gap-2">
             <SyncIndicator />
             <DemoPill />
+            <ThemeToggle />
             <LanguagePill />
             <span className="hidden sm:inline-flex">
               <PreferencesDialogButton />
@@ -400,6 +497,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-1.5">
               <SyncIndicator />
               <DemoPill />
+              <ThemeToggle />
               <PreferencesDialogButton />
             </div>
           </div>

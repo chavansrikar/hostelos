@@ -99,6 +99,7 @@ export async function POST(request: Request) {
       userAgent,
       JSON.stringify(input.diagnostics ?? {}),
       input.kind,
+      input.correction,
     ];
 
     const token = await readSessionToken();
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
       try {
         issue = await withSessionContext(token, async (client) => {
           const { rows } = await client.query<{ data: IssueReport }>(
-            "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb, $8) as data",
+            "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9) as data",
             args,
           );
           return rows[0]?.data ?? null;
@@ -120,7 +121,7 @@ export async function POST(request: Request) {
     if (!issue) {
       issue = await withServiceDb(async (client) => {
         const { rows } = await client.query<{ data: IssueReport }>(
-          "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb, $8) as data",
+          "select public.submit_issue_report($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9) as data",
           args,
         );
         return rows[0]?.data ?? null;

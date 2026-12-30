@@ -1,6 +1,17 @@
 # HOSTELOS — Design System
 
-**Direction: HOSTELOS // NEXUS.** A cinematic deep-space layer for public and brand
+> **2026-12-30 update — ACE Engineering College campus theme (D-029):** the default
+> light theme now uses the real ACE palette (white/cream surfaces, ACE blue
+> `#0a47a9`, orange `#f06135`, charcoal bars/footer, gold strip `#e09900`) with
+> real campus details (Ankushapur, Ghatkesar Mandal, Medchal District, Telangana
+> – 501301; `admissions@aceec.ac.in`; `+91 8712225044`; Mon–Sat 09:30–16:30).
+> A persisted night option (`html[data-theme="dark"]`, `localStorage`
+> `hostelos.theme.v1`) is available via the theme toggle. The NEXUS structure
+> (rail, command deck, gradient CTAs, Space Grotesk/JetBrains Mono, high-contrast
+> resets) is retained; the light token table below is superseded by the ACE
+> values in `src/app/globals.css` `:root`.
+
+**Direction: HOSTELOS // NEXUS + ACE campus theme.** A cinematic deep-space layer for public and brand
 surfaces paired with a porcelain-glass operational app: obsidian navigation rail,
 glass top bars, indigo→violet gradient actions, luminous bento/command panels and
 JetBrains Mono technical labels. Calm institutional clarity underneath: owner

@@ -5,7 +5,7 @@ export function LogoMark({ className, iconClassName }: { className?: string; ico
   return (
     <span
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#4f46e5_0%,#4338ca_38%,#7c3aed_72%,#0891b2_125%)] text-white shadow-[0_8px_22px_-8px_rgba(79,70,229,0.75),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-white/20",
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#0a47a9_0%,#0b3f94_58%,#f06135_140%)] text-white shadow-[0_8px_22px_-8px_rgba(10,71,169,0.7),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-white/20",
         className ?? "size-10",
       )}
       aria-hidden="true"

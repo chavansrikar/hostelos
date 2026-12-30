@@ -232,13 +232,13 @@ Neon-only endpoints (`NEXT_PUBLIC_DATA_BACKEND !== "neon"` or DB unconfigured).
 - `POST /api/auth/login` `{ email, password }` → sets `hostelos_session` cookie; body includes `role`, `backend`.
 - `POST /api/auth/logout` → clears session.
 - `GET /api/state` → role-scoped snapshot for the signed-in user (Neon) or demo state.
-- `POST /api/command` → authenticated command dispatch through SECURITY DEFINER RPCs (`withUserContext`).
+- `POST /api/command` → authenticated command dispatch through SECURITY DEFINER RPCs (`withUserContext`). Commands added for the ACE campus portal are listed in §8.6. `GET /api/state` snapshot includes `staff`, `canteenMenu`, `canteenOrders`, and `printJobs` (migrations 0014/0015).
 
 ### 8.3 Issues, suggestions & feedback (`/api/issues`)
 Backed by `public.issue_reports` (migration 0010) and kind extension (0011).
 - `POST /api/issues` — **anyone** (anonymous or signed in; invalid/expired session falls back to anonymous). Body:
-  `{ kind?: "issue"|"suggestion"|"feedback" (default "issue"), title 3..140, description 5..4000, category, severity? "low"|"medium"|"high"|"critical" (default "medium"), pageUrl? <=500, userAgent? <=500, diagnostics? small JSON object }`.
-  Category must match kind: issue `bug|error|data|access|performance|other`; suggestion `feature|improvement|content|accessibility|other`; feedback `experience|praise|complaint|other`. Rate-limited per client IP. → `201 { ok: true, issue }` (`reference` = `HOS-<first 8 hex of id>`). Server side calls 8-arg `submit_issue_report`.
+  `{ kind?: "issue"|"suggestion"|"feedback" (default "issue"), title 3..140, description 5..4000, category, severity? "low"|"medium"|"high"|"critical" (default "medium"), pageUrl? <=500, userAgent? <=500, diagnostics? small JSON object, correction? <=2000 }`. `correction` is the optional clear-correction/clarification field stored in `issue_reports.correction` (migration 0013) and returned on the issue JSON (`correction: string | null`).
+  Category must match kind: issue `bug|error|data|access|performance|other`; suggestion `feature|improvement|content|accessibility|other`; feedback `experience|praise|complaint|other`. Rate-limited per client IP. → `201 { ok: true, issue }` (`reference` = `HOS-<first 8 hex of id>`). Server side calls 9-arg `submit_issue_report` (migration 0013; old 8-arg dropped, `p_correction` defaulted).
 - `GET /api/issues?status=&kind=` — **owner (super_admin) only**. Calls 2-arg `owner_list_issue_reports(p_status, p_kind)`, newest first. → `{ ok: true, issues: IssueReport[] }`.
 - `PATCH /api/issues` — **owner only**. Body `{ id: uuid, status: "open"|"triaged"|"resolved"|"closed", note? <=1000 }` (`note: ""` clears). Calls `owner_update_issue_report` (audited `issue_report.update`). → `{ ok: true, issue }`.
 
@@ -257,6 +257,34 @@ In demo mode (`NEXT_PUBLIC_DATA_BACKEND` unset), the UI does not call
 `localStorage` key `hostelos.issues.v1` and updates in `hostelos.updates.v1`
 (loaded/published via `src/lib/issues/demo-store.ts`), always labelled
 `DEMO DATA`.
+
+### 8.6 ACE campus portal commands (`POST /api/command` / demo `applyCommand`)
+
+All commands are validated with zod in `src/lib/domain/validation.ts` and
+enforced by domain policies (`src/lib/domain/policies.ts`) plus SECURITY DEFINER
+RPCs (`db/migrations/0014_assistant_monitor.sql`, `0015_modules.sql`).
+
+**Owner-only (monitor management):**
+- `admin.createMonitor` `{ input: { fullName, email, phone? } }` → `admin_create_monitor`; duplicate email `VALIDATION`.
+- `admin.setMonitorStatus` `{ profileId, status: "active"|"inactive" }` → `admin_set_monitor_status`.
+
+**Manager (owner + assistant monitor):**
+- `admin.createHostel` `{ input: { name, code, type: "boys"|"girls"|"pg"|"staff", capacity, campusId, address? } }` → `manager_create_hostel` (code upper-cased; duplicate code `VALIDATION`); `admin.updateHostel`; `admin.archiveHostel`.
+- `admin.generateWardens` `{ hostelId }` → `manager_generate_warden` (one warden per call; unique placeholder email `warden.<lowercode>.<n>@hostelos.demo`, employee ID `W-…`).
+- `admin.setWardenHostels` `{ wardenId, hostelIds }` → `manager_set_warden_hostels`; `admin.createWarden` / `admin.updateWarden` / `admin.resetWardenAccess` via `manager_*`.
+- `admin.createStaff` `{ input: { hostelId, fullName, role, employeeId?, phone? } }` → `manager_create_staff` (auto employee ID `S-…` when omitted); `admin.generateStaff` `{ hostelId, role }` → `manager_generate_staff`; `admin.updateStaff` `{ staffId, patch }` → `manager_update_staff`; `admin.assignStaff` `{ staffId, hostelId }` → `manager_assign_staff` (moves staff between hostels).
+- Staff roles: `assistant_warden|caretaker|cook|security|housekeeping|maintenance|office`.
+
+**Canteen / Print (any active user can order/print; managers advance/cancel):**
+- `canteen.placeOrder` `{ input: { items: [{ menuItemId, quantity }], note? } }` → `canteen_place_order` (server computes line prices/total; unavailable/unknown items `VALIDATION`; `hostelId` derived from student actor; code `CQ-…`).
+- `canteen.updateOrderStatus` `{ orderId, status: "preparing"|"ready"|"completed"|"cancelled" }` → `canteen_update_order_status` (manager advances/cancels; owning actor may cancel non-terminal; invalid transition `INVALID_TRANSITION`).
+- `canteen.saveMenuItem` `{ input: { menuItemId?, name, category, price, vegetarian?, available? } }` → `canteen_create_menu_item`/`canteen_update_menu_item` (manager); `canteen.setMenuItemAvailability` `{ menuItemId, available }` → `canteen_set_menu_item_availability` (manager).
+- `print.submitJob` `{ input: { fileName, pages, copies, colorMode: "bw"|"color", sides: "single"|"double", notes? } }` → `print_submit_job` (server price: ₹2/page bw, ₹10/page colour, double-sided halves sheet count, copies multiplier; total = unitPrice × pages × copies; code `PR-…`).
+- `print.updateJobStatus` `{ jobId, status: "printing"|"ready"|"collected"|"cancelled" }` → `print_update_job_status` (same actor/manager rules).
+
+All new commands write audit log entries and emit no new notification types.
+Errors follow the standard envelope (`VALIDATION`, `FORBIDDEN`, `NOT_FOUND`,
+`INVALID_TRANSITION`, etc.).
 
 ## 9. Integration API (`/api/v1/integration/*`, v1)
 

@@ -29,7 +29,32 @@ import { playChime, speak, stopSpeaking } from "@/lib/voice/speech";
 
 const ANON_LANG_KEY = "hostelos.lang.v1";
 const ANON_LANG_EVENT = "hostelos:lang";
+const THEME_KEY = "hostelos.theme.v1";
+const THEME_EVENT = "hostelos:theme";
 const FALLBACK_PREFS: UserPreferences = defaultPreferences("en");
+
+export type Theme = "light" | "dark";
+
+function subscribeTheme(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(THEME_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(THEME_EVENT, onChange);
+  };
+}
+
+function getThemeSnapshot(): Theme {
+  try {
+    return window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
+function getThemeServerSnapshot(): Theme {
+  return "light";
+}
 
 function subscribeAnonLang(onChange: () => void): () => void {
   window.addEventListener("storage", onChange);
@@ -80,11 +105,14 @@ export interface AppContextValue {
   profile: Profile | null;
   prefs: UserPreferences;
   lang: Language;
+  theme: Theme;
   t: TFunction;
   easyMode: boolean;
   toasts: ToastItem[];
   live: { polite: string; assertive: string };
   setLanguage: (lang: Language) => void;
+  setTheme: (theme: Theme) => void;
+  toggleTheme: () => void;
   updatePrefs: (patch: Partial<UserPreferences>) => void;
   toast: (message: string, tone?: ToastTone) => void;
   dismissToast: (id: number) => void;
@@ -121,6 +149,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const profile = useMemo(() => activeProfile(state), [state]);
   const prefs = (profile && db?.preferences[profile.id]) || FALLBACK_PREFS;
   const anonLang = useSyncExternalStore(subscribeAnonLang, getAnonLangSnapshot, getAnonLangServerSnapshot);
+  const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getThemeServerSnapshot);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [live, setLive] = useState({ polite: "", assertive: "" });
 
@@ -173,6 +202,22 @@ export function Providers({ children }: { children: ReactNode }) {
     },
     [profile, store],
   );
+
+  const setTheme = useCallback((next: Theme) => {
+    try {
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // storage unavailable — theme applies for this page view only
+    }
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.theme = next;
+    }
+    window.dispatchEvent(new Event(THEME_EVENT));
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  }, [setTheme, theme]);
 
   const updatePrefs = useCallback(
     (patch: Partial<UserPreferences>) => {
@@ -302,7 +347,8 @@ export function Providers({ children }: { children: ReactNode }) {
     root.dataset.highContrast = prefs.highContrast ? "true" : "false";
     root.dataset.reducedMotion = prefs.reducedMotion ? "true" : "false";
     root.dataset.easyMode = easyMode ? "true" : "false";
-  }, [lang, prefs.largeText, prefs.highContrast, prefs.reducedMotion, easyMode]);
+    root.dataset.theme = theme;
+  }, [lang, prefs.largeText, prefs.highContrast, prefs.reducedMotion, easyMode, theme]);
 
   // Lazily flag requests that became overdue while the tab stays open
   // (demo + Neon; the read-only monitor never mutates data).
@@ -345,11 +391,14 @@ export function Providers({ children }: { children: ReactNode }) {
       profile,
       prefs,
       lang,
+      theme,
       t,
       easyMode,
       toasts,
       live,
       setLanguage,
+      setTheme,
+      toggleTheme,
       updatePrefs,
       toast,
       dismissToast,
@@ -367,11 +416,14 @@ export function Providers({ children }: { children: ReactNode }) {
       profile,
       prefs,
       lang,
+      theme,
       t,
       easyMode,
       toasts,
       live,
       setLanguage,
+      setTheme,
+      toggleTheme,
       updatePrefs,
       toast,
       dismissToast,

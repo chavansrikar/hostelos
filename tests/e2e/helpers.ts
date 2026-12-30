@@ -24,6 +24,7 @@ export interface StoredIssue {
   kind: "issue" | "suggestion" | "feedback";
   title: string;
   description: string;
+  correction: string | null;
   category: string;
   severity: string;
   status: string;
@@ -63,6 +64,7 @@ export async function submitReport(
     description: string;
     category?: string;
     severity?: string;
+    correction?: string;
   },
 ) {
   await page.getByTestId(`kind-${options.kind ?? "issue"}`).click();
@@ -70,6 +72,7 @@ export async function submitReport(
   await page.getByTestId("report-description").fill(options.description);
   if (options.category) await page.getByTestId("report-category").selectOption(options.category);
   if (options.severity) await page.getByTestId("report-severity").selectOption(options.severity);
+  if (options.correction) await page.getByTestId("report-correction").fill(options.correction);
   await page.getByTestId("report-submit").click();
   const success = page.getByTestId("report-success");
   await expect(success).toBeVisible();

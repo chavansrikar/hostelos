@@ -19,12 +19,17 @@ test.describe("Public feedback & suggestions", () => {
     expect(options.length).toBeGreaterThan(0);
     await expect(page.getByTestId("report-category")).toHaveValue("feature");
 
+    // The optional correction field is clearly marked optional and starts empty.
+    await expect(page.getByTestId("report-correction")).toHaveValue("");
+    await expect(page.locator('label[for="report-correction"]')).toContainText(/optional/i);
+
     const reference = await submitReport(page, {
       kind: "suggestion",
       title: "Add dark mode to the warden console",
       description: "Wardens work night shifts; a dark theme would reduce eye strain.",
       category: "feature",
       severity: "low",
+      correction: "This is for the warden console at night, not the student app.",
     });
     expect(reference).toMatch(/^HOS-[0-9A-F]{8}$/);
     await expect(page.getByTestId("report-updates-link")).toBeVisible();
@@ -38,8 +43,22 @@ test.describe("Public feedback & suggestions", () => {
       category: "feature",
       severity: "low",
       status: "open",
+      correction: "This is for the warden console at night, not the student app.",
       reference,
     });
+
+    // Submitting another report resets the correction field and allows leaving it blank.
+    await page.getByTestId("report-another").click();
+    await expect(page.getByTestId("report-correction")).toHaveValue("");
+    const reference2 = await submitReport(page, {
+      kind: "issue",
+      title: "No correction report",
+      description: "Submitting without a correction should store null.",
+      category: "bug",
+    });
+    const stored2 = await readStoredIssues(page);
+    const second = stored2.find((i) => i.reference === reference2)!;
+    expect(second.correction).toBeNull();
   });
 
   test("feedback page starts on suggestions, switches to feedback kind and stores it", async ({ page }) => {

@@ -1,5 +1,30 @@
 # HOSTELOS — Release Notes
 
+## 0.2.0-ace — 2026-12-30 (ACE campus portal: theme, patterns/watchtower, assistant monitor, unified modules)
+
+**Focus:** make HOSTELOS feel like ACE Engineering College's own portal and add the three requested capabilities — privacy-preserving productive-time/watchtower intelligence, an assistant monitor (semi-admin) who can set up hostels/wardens/staff, and one unified Canteen / Print-Xerox / Management experience for every role — plus an optional clear-correction field on reporting.
+
+### Added
+- **Optional clear-correction field** on `/report` and `/feedback` (≤2000 chars): shown in the owner inbox `/owner/issues`, stored in `issue_reports.correction` (migration `0013_correction_field.sql`, 9-arg `submit_issue_report`), demo + Neon + en/te/hi.
+- **ACE campus theme & real details:** ACE blue `#0a47a9`, orange `#f06135`, white/cream surfaces, charcoal bars, gold strip `#e09900`; default **light** with persisted night mode (`data-theme`, `hostelos.theme.v1`, `hostelos:theme` event, inline head bootstrap). Real campus details: ACE Engineering College, Ankushapur, Ghatkesar Mandal, Medchal District, Telangana – 501301; `admissions@aceec.ac.in`; `+91 8712225044`; Mon–Sat 09:30–16:30; autonomous, founded 2007 by Prof. Y.V. Gopala Krishna Murthy; 10-acre campus; 5,130 students; official link `https://www.aceec.ac.in/`. New `AceCampusSection` + notice strip + `ThemeToggle`/`ThemeProvider`.
+- **Productive-time patterns + watchtower:** pure domain module `src/lib/domain/patterns.ts` (aggregate completed-trip minutes in academic hours 08:00–18:00 local; hourly/weekday/reason/peak-2h/trend aggregates; localized insights) and per-active-hostel watchtower digest (aggregate counts only, sorted critical → attention → steady, factual `watchtower.alert.*` messages). Shared `src/components/shared/operations-intel.tsx` rendered on `/owner`, `/monitor`, and `/modules/management`. No student names, rankings, surveillance, accusations or punitive scores.
+- **Assistant monitor (semi-admin):** `isManager`/`private.is_hostel_manager()` (owner + monitor) can create multiple named hostels, generate/assign wardens, and generate/add/update/assign staff; owner-only remains monitor create/toggle, student management, settings and correction review. New `staff_members` table + `manager_*`/`admin_create_monitor`/`admin_set_monitor_status` RPCs, RLS and audit (migration `0014_assistant_monitor.sql`); commands add `admin.createMonitor`, `admin.setMonitorStatus`, `admin.createStaff`, `admin.generateStaff`, `admin.updateStaff`, `admin.assignStaff`, `admin.generateWardens`.
+- **Unified modules:** `/modules` hub + `/modules/canteen` (menu, cart, pre-order, live/counter queue, menu editor), `/modules/print` (live price estimate, job submit, queue), `/modules/management` (watchtower/patterns, monitors owner-only, hostels with wardens/staff). Migrations `0015_modules.sql`: `canteen_menu_items` (12 default items), `canteen_orders` (`CQ-1001…`), `print_jobs` (`PR-1001…`), sequences, RLS and `canteen_*`/`print_*` RPCs; server-side pricing/totals; any active user orders/prints, managers advance/cancel, owner/manager cancel own; audited. New `ModulesMemberShell` tabs for student/warden plus `home-modules` and `warden-modules` shortcuts.
+- **i18n:** 290 new keys per language (1846 total in `en`/`te`/`hi`) for modules, management, canteen, print, watchtower, patterns, staff roles and audit actions; 360px mobile shell fix for module tabs.
+- **Tests:** `src/lib/domain/__tests__/{patterns,modules}.test.ts`, `src/lib/data/__tests__/modules-commands.test.ts`, SQL `12_correction_field.sql`/`13_assistant_monitor.sql`/`14_modules.sql`, Playwright `tests/e2e/{modules,theme}.spec.ts` (9 + theme tests).
+
+### Fixed
+- Module member shell header no longer overflows at 360px: logo and sync indicator are hidden below `sm`, control cluster is right-aligned (`ms-auto`); DemoPill, ThemeToggle, LanguagePill and UserMenu stay visible.
+- Staff activate/deactivate button accessible name includes visible label (`"<Activate|Deactivate> — <name>"`) fixing axe `label-content-name-mismatch`.
+- Canteen/print status handlers narrowed to advance/cancel status unions (type-safe RPC arguments).
+
+### Verification (local, 2026-12-30)
+- `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **185/185 PASS** (14 files) · `npm run test:sql` **30/30 PASS** · `npx playwright test` **38/38 PASS** (1.8 min) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` with DB env blanked **PASS**.
+- Live Neon migrations `0013`, `0014`, `0015` applied via `scripts/db-migrate.sh`; `schema_migrations` rows + 12 default menu items + all new RPCs verified.
+- Production deploy and live smoke: recorded in `docs/SESSION_HANDOFF.md` after deploy.
+
+---
+
 ## 0.2.0-i18n — 2026-12-29 (complete Telugu/Hindi localization & Indic typography)
 
 **Focus:** fix incomplete and misaligned Telugu/Hindi translations across all roles, reports, domain-generated copy and forms while preserving English defaults, routes, testids and high-contrast/accessibility behavior.

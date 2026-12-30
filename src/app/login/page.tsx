@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Bug,
   KeyRound,
+  MapPin,
   Megaphone,
   MessageSquareText,
   RotateCcw,
@@ -15,9 +16,11 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
+import { AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus";
 import { DemoBanner } from "@/components/shared/demo";
 import { LanguageButtons } from "@/components/shared/language";
 import { Logo } from "@/components/shared/logo";
+import { ThemeToggle } from "@/components/shared/theme";
 import { Alert } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/form";
@@ -47,7 +50,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
 ];
 
 export default function LoginPage() {
-  const { t, profile, ready, prefs, signInWithEmail, signInWithProfile, resetDemo, toast, db, state } = useApp();
+  const { t, profile, ready, signInWithEmail, signInWithProfile, resetDemo, toast, db, state } = useApp();
   const neon = state.backend === "neon";
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -136,13 +139,16 @@ export default function LoginPage() {
         <div className="hos-orb hos-orb-violet bottom-[-12rem] left-1/3 size-[24rem]" />
       </div>
 
-      <header className="relative z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+      <AceNoticeStrip />
+
+      <header className="relative z-40 border-b border-border/80 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex min-h-16 w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <Link href="/" className="focus-ring inline-flex items-center rounded-xl" aria-label="HOSTELOS">
             <Logo />
           </Link>
           <div className="flex items-center gap-2">
-            <LanguageButtons size="sm" testIdPrefix="login-lang" tone={prefs.highContrast ? "light" : "dark"} />
+            <ThemeToggle />
+            <LanguageButtons size="sm" testIdPrefix="login-lang" tone="light" />
             <Link
               href="/"
               className="focus-ring hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground sm:inline-flex"
@@ -168,6 +174,13 @@ export default function LoginPage() {
               <span className="hos-gradient-text">{t("login.title")}</span>
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">{t("login.sub")}</p>
+            <p
+              data-testid="login-ace-chip"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#0a47a9]/20 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600"
+            >
+              <MapPin className="size-3.5" aria-hidden="true" />
+              {t("ace.heroChip")}
+            </p>
 
             <form
               onSubmit={onSubmit}
@@ -328,6 +341,7 @@ export default function LoginPage() {
           </section>
         </div>
       </main>
+      <AceCampusFooter />
     </div>
   );
 }

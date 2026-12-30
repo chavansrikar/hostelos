@@ -10,6 +10,7 @@ test.describe("Owner triage inbox", () => {
       title: "Suggestion for faster check-in",
       description: "Please add a QR shortcut for regular going-out requests.",
       category: "improvement",
+      correction: "Correction: this is only needed for the main gate, not the hostel desk.",
     });
     await page.getByTestId("report-another").click();
     await expect(page.getByTestId("report-title")).toHaveValue("");
@@ -53,6 +54,9 @@ test.describe("Owner triage inbox", () => {
     const dialog = page.getByTestId("issue-dialog");
     await expect(dialog).toBeVisible();
     await expect(page.getByTestId("issue-kind-badge")).toContainText(/suggest/i);
+    await expect(page.getByTestId("issue-correction")).toContainText(
+      "Correction: this is only needed for the main gate, not the hostel desk.",
+    );
     await page.getByTestId("issue-status-select").selectOption("triaged");
     await page.getByTestId("issue-note").fill("Thanks — added to the roadmap for next sprint.");
     await page.getByTestId("issue-save").click();

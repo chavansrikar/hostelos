@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, DoorOpen, LogOut, ShieldAlert, TriangleAlert, Volume2 } from "lucide-react";
+import {
+  Clock,
+  DoorOpen,
+  LogOut,
+  Printer,
+  ShieldAlert,
+  TriangleAlert,
+  UtensilsCrossed,
+  Volume2,
+} from "lucide-react";
 import { useApp } from "@/components/providers";
 import { Redirect } from "@/components/shared/redirect";
 import { CountBadge } from "@/components/ui/badge";
@@ -167,6 +176,40 @@ export default function WardenEasyHome() {
           );
         })}
       </div>
+
+      <section className="mt-6" aria-labelledby="warden-modules-heading" data-testid="warden-modules">
+        <h2 id="warden-modules-heading" className="mb-2 text-base font-semibold text-muted-foreground">
+          {t("nav.modules")}
+        </h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Link
+            href="/modules/canteen"
+            data-testid="warden-module-canteen"
+            className="focus-ring flex min-h-20 items-center gap-3 rounded-3xl border-2 border-brand/25 bg-brand-50/70 p-4 text-brand-600 transition-colors hover:border-brand hover:bg-brand-50"
+          >
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-sm" aria-hidden="true">
+              <UtensilsCrossed className="size-6" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xl font-bold leading-snug text-foreground">{t("nav.canteen")}</span>
+              <span className="mt-0.5 block text-sm font-medium leading-snug text-muted-foreground">{t("modules.card.canteenDesc")}</span>
+            </span>
+          </Link>
+          <Link
+            href="/modules/print"
+            data-testid="warden-module-print"
+            className="focus-ring flex min-h-20 items-center gap-3 rounded-3xl border-2 border-info/25 bg-info-50/70 p-4 text-info transition-colors hover:border-info hover:bg-info-50"
+          >
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-info text-white shadow-sm" aria-hidden="true">
+              <Printer className="size-6" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xl font-bold leading-snug text-foreground">{t("nav.print")}</span>
+              <span className="mt-0.5 block text-sm font-medium leading-snug text-muted-foreground">{t("modules.card.printDesc")}</span>
+            </span>
+          </Link>
+        </div>
+      </section>
 
       <section className="mt-6" aria-labelledby="glance-heading">
         <h2 id="glance-heading" className="mb-2 text-base font-semibold text-muted-foreground">

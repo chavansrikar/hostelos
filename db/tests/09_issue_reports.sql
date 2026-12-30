@@ -19,11 +19,14 @@ select tests.assert_true(
 
 do $$
 begin
-  if not has_function_privilege('anon', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text)', 'EXECUTE') then
+  if not has_function_privilege('anon', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text, text)', 'EXECUTE') then
     raise exception 'ASSERT FAILED: anon cannot execute submit_issue_report';
   end if;
-  if not has_function_privilege('authenticated', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text)', 'EXECUTE') then
+  if not has_function_privilege('authenticated', 'public.submit_issue_report(text, text, text, text, text, text, jsonb, text, text)', 'EXECUTE') then
     raise exception 'ASSERT FAILED: authenticated cannot execute submit_issue_report';
+  end if;
+  if to_regprocedure('public.submit_issue_report(text,text,text,text,text,text,jsonb,text)') is not null then
+    raise exception 'ASSERT FAILED: legacy 8-arg submit_issue_report still exists';
   end if;
   if has_function_privilege('anon', 'public.owner_list_issue_reports(text, text)', 'EXECUTE') then
     raise exception 'ASSERT FAILED: anon can execute owner_list_issue_reports';

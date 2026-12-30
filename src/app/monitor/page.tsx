@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useNow } from "@/components/hooks";
+import { PatternsSection, WatchtowerSection } from "@/components/shared/operations-intel";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -86,6 +87,10 @@ export default function MonitorPage() {
           <StatCard label={t("monitor.emergencies")} value={opens} tone={opens ? "danger" : "neutral"} icon={ShieldAlert} testId="monitor-kpi-emergencies" />
         </div>
       </section>
+
+      <WatchtowerSection db={db} now={now} />
+
+      <PatternsSection db={db} now={now} />
 
       <section className="space-y-3" data-testid="monitor-hostels">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">

@@ -499,6 +499,22 @@ export default function OwnerIssuesPage() {
 
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("issues.correction")}
+              </h3>
+              {selected.correction ? (
+                <p
+                  data-testid="issue-correction"
+                  className="mt-1.5 whitespace-pre-wrap rounded-2xl border border-border bg-surface p-3.5 text-sm leading-relaxed text-foreground"
+                >
+                  {selected.correction}
+                </p>
+              ) : (
+                <p className="mt-1.5 text-sm text-muted-foreground">{t("issues.correctionEmpty")}</p>
+              )}
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {t("issues.diagnostics")}
               </h3>
               {selected.diagnostics && Object.keys(selected.diagnostics).length > 0 ? (

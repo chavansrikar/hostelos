@@ -102,6 +102,10 @@ const ID_TABLES: { table: string; pick: (db: DemoDb) => { id: string }[] }[] = [
   { table: "emergency_events", pick: (db) => db.emergencyEvents },
   { table: "institution_holidays", pick: (db) => db.holidays },
   { table: "hostel_announcements", pick: (db) => db.announcements },
+  { table: "staff_members", pick: (db) => db.staff },
+  { table: "canteen_menu_items", pick: (db) => db.canteenMenu },
+  { table: "canteen_orders", pick: (db) => db.canteenOrders },
+  { table: "print_jobs", pick: (db) => db.printJobs },
 ];
 
 /** Newly created client UUIDs per DB table, sent for apply_client_id reconciliation. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Accessibility, Languages } from "lucide-react";
+import { Accessibility, Languages, SunMoon } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * Changes persist immediately to user_preferences (demo localStorage / Supabase).
  */
 export function PreferencesPanel({ className }: { className?: string }) {
-  const { t, lang, setLanguage, prefs, updatePrefs, profile } = useApp();
+  const { t, lang, setLanguage, prefs, updatePrefs, profile, theme, setTheme } = useApp();
   const isWarden = profile?.role === "warden";
 
   return (
@@ -49,6 +49,37 @@ export function PreferencesPanel({ className }: { className?: string }) {
             );
           })}
         </div>
+      </section>
+
+
+      <section aria-labelledby="pref-theme-heading">
+        <h3 id="pref-theme-heading" className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <SunMoon className="size-4 text-brand" aria-hidden="true" />
+          {t("theme.label")}
+        </h3>
+        <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-labelledby="pref-theme-heading">
+          {(["light", "dark"] as const).map((mode) => {
+            const active = theme === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={active}
+                data-testid={`pref-theme-${mode}`}
+                onClick={() => setTheme(mode)}
+                className={cn(
+                  "focus-ring min-h-12 rounded-xl border-2 px-3 py-2 text-base font-semibold transition-colors",
+                  active
+                    ? "border-brand bg-brand-50 text-brand-600"
+                    : "border-border bg-surface text-foreground hover:border-border-strong hover:bg-surface-2",
+                )}
+              >
+                {mode === "light" ? t("theme.light") : t("theme.dark")}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t("theme.hint")}</p>
       </section>
 
       {isWarden ? (

@@ -123,6 +123,38 @@ describe("issue report types & schemas", () => {
     ).toBe(false);
   });
 
+  it("accepts, trims and limits the optional correction field", () => {
+    const parsed = issueSubmitSchema.parse({
+      title: "Exit button does nothing",
+      description: "Tapping the exit request button does not open the form.",
+      correction: "  The button now works after clearing the cache.  ",
+    });
+    expect(parsed.correction).toBe("The button now works after clearing the cache.");
+
+    const blank = issueSubmitSchema.parse({
+      title: "Exit button does nothing",
+      description: "Tapping the exit request button does not open the form.",
+      correction: "   ",
+    });
+    expect(blank.correction).toBeNull();
+
+    const missing = issueSubmitSchema.parse({
+      title: "Exit button does nothing",
+      description: "Tapping the exit request button does not open the form.",
+    });
+    expect(missing.correction).toBeNull();
+
+    const tooLong = issueSubmitSchema.safeParse({
+      title: "Valid title",
+      description: "long enough description",
+      correction: "x".repeat(2001),
+    });
+    expect(tooLong.success).toBe(false);
+    if (!tooLong.success) {
+      expect(firstIssueError(tooLong.error).field).toBe("correction");
+    }
+  });
+
   it("validates triage updates and site updates", () => {
     expect(
       issueUpdateSchema.parse({ id: "12345678-90ab-4def-8234-567890abcdef", status: "triaged", note: "Checked" }),
@@ -187,12 +219,14 @@ describe("demo issue & update storage", () => {
         description: "A dark theme would help at night.",
         category: "feature",
         severity: "low",
+        correction: "  The earlier note meant the warden console, not the owner dashboard.  ",
         reporterName: "Arjun Reddy",
         reporterRole: "student",
       },
       new Date("2026-12-29T08:00:00.000Z"),
     );
     expect(report.kind).toBe("suggestion");
+    expect(report.correction).toBe("The earlier note meant the warden console, not the owner dashboard.");
     expect(report.reference).toMatch(/^HOS-[0-9A-F]{8}$/);
     expect(report.status).toBe("open");
     expect(report.createdAt).toBe("2026-12-29T08:00:00.000Z");
@@ -239,6 +273,7 @@ describe("demo issue & update storage", () => {
       ]),
     );
     expect(loadDemoIssues()[0].kind).toBe("issue");
+    expect(loadDemoIssues()[0].correction).toBeNull();
   });
 
   it("saves, publishes, links and deletes demo website updates", () => {

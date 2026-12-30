@@ -398,3 +398,105 @@ date · status. Future models must read this before changing architecture.
   localization specs are now regression gates (vitest 145/145, Playwright
   25/25, visual audit 49 page/viewport checks with 0 horizontal overflow and 0
   console/page errors).
+
+### D-028 — Optional clear-correction field on issue/suggestion/feedback reporting
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Add an optional free-text `correction` field (≤2000 chars) to
+  the unified `/report` + `/feedback` form (`kind = issue|suggestion|feedback`),
+  persisted in `issue_reports.correction` (migration
+  `0013_correction_field.sql`), returned to the owner triage inbox
+  (`/owner/issues`) and exposed in `POST /api/issues`. `submit_issue_report`
+  is replaced by a 9-arg version (old 8-arg dropped, new arg defaulted) so
+  existing 7/8-arg named-arg calls remain compatible; `private.issue_report_json`
+  returns `correction` in the JSON payload. Demo mode stores it in
+  `hostelos.issues.v1`.
+- **Reason:** Reporters asked for a clear, optional way to supply the correction
+  or clarification they want, without turning the issue tracker into a comment
+  thread.
+- **Consequences:** Field is optional and absent/empty stays `NULL`; the owner
+  inbox and i18n (`issues.correction*`) show it when present. No new permissions
+  or notifications.
+
+### D-029 — ACE Engineering College campus theme (default light + persisted night mode)
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Adopt the real ACE Engineering College palette
+  (https://www.aceec.ac.in): white/cream surfaces, ACE blue `#0a47a9`, orange
+  `#f06135`, charcoal bars/footer, gold strip `#e09900`, with real campus
+  details (Ankushapur, Ghatkesar Mandal, Medchal District, Telangana – 501301;
+  `admissions@aceec.ac.in`; `+91 8712225044`; Mon–Sat 09:30–16:30; autonomous,
+  founded 2007 by Prof. Y.V. Gopala Krishna Murthy; 10-acre campus; 5,130
+  students; official link `https://www.aceec.ac.in/`). The default theme is
+  **light**; a persisted night-time dark option (`data-theme="dark"` on
+  `<html>`, `localStorage` key `hostelos.theme.v1`, custom event
+  `hostelos:theme`) is available from the theme toggle. This supersedes D-026's
+  dark default for standard surfaces while retaining NEXUS structure (rail,
+  command deck, typography, high-contrast resets).
+- **Reason:** The portal is for ACE Engineering College and should match its
+  public identity; users also asked for a comfortable night mode.
+- **Consequences:** All semantic tokens live in `src/app/globals.css` under
+  `:root` (ACE light), `html[data-theme="dark"]`, and
+  `html[data-high-contrast="true"]`. Theme bootstrap is inline in
+  `src/app/layout.tsx` to avoid flash; `ThemeToggle` and `ThemeProvider`
+  (in `src/components/shared/theme.tsx`) keep the DOM and storage in sync.
+  Existing accessibility/responsive gates remain authoritative.
+
+### D-030 — Aggregate-only productive-time patterns, factual watchtower, and assistant monitor (semi-admin)
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Add two privacy-preserving oversight surfaces backed by pure
+  domain logic in `src/lib/domain/patterns.ts`: (1) productive-time patterns
+  from aggregate completed-trip minutes inside academic hours (08:00–18:00
+  local; hourly/weekday/reason/peak-2h distributions, trend vs prior window,
+  localized insights); (2) per-active-hostel watchtower digest sorted
+  critical → attention → steady with factual counts only (`watchtower.alert.*`).
+  No student names, rankings, surveillance, accusations or punitive scores.
+  Extend the `monitor` role into an **assistant monitor (semi-admin)**:
+  `isManager` / `private.is_hostel_manager()` cover owner + monitor for hostel
+  creation, warden generation/assignment, staff management and Canteen/Print
+  operations. Owner-only (`OWNER_ACTIONS` / `require_super_admin()`): creating
+  and toggling monitors, student management, settings, correction review.
+  Monitor creation/status RPCs are `admin_create_monitor` /
+  `admin_set_monitor_status`; manager hostel/warden/staff RPCs are
+  `manager_*` with owner-only RPCs unchanged. `Role` values are unchanged;
+  `src/lib/ui-helpers.ts` `isManagerRole` mirrors `policies.isManager` for UI
+  visibility only.
+- **Reason:** Owner/monitor asked for factual, at-a-glance operational patterns
+  and watchtower alerts, plus a trustworthy delegate who can run hostel setup
+  and daily modules without receiving owner-only governance powers.
+- **Consequences:** Monitor console remains scoped to `/monitor` + `/modules`
+  (never links `/owner`, `/warden`, `/student`). Aggregate-only guarantee is
+  enforced by the domain API shape and asserted in tests/E2E. Staff get a
+  dedicated `staff_members` table + RPCs (`admin_create_staff`,
+  `admin_generate_staff`, `admin_update_staff`, `admin_assign_staff`, and
+  manager equivalents) with audited actions. Generated wardens are created one
+  per click with unique placeholder emails
+  `warden.<lowercode>.<n>@hostelos.demo` and employee IDs `W-…`/`S-…`.
+
+### D-031 — Unified Canteen, Print/Xerox and Management modules for web/app
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Deliver Canteen, Print/Xerox and Management as one route group
+  (`/modules`, `/modules/canteen`, `/modules/print`, `/modules/management`) with
+  role-aware shells: owner/monitor use the sidebar shells and member roles
+  (student/warden) use `ModulesMemberShell` with module tabs. Any active signed-in
+  user can place a canteen order or submit a print job; managers advance status
+  strictly along the state machine
+  (`placed → preparing → ready → completed`, `submitted → printing → ready →
+  collected`) and managers or the owning actor can cancel while non-terminal.
+  Prices and totals are computed server-side in RPCs (`canteen_place_order`,
+  `print_submit_job`); `hostelId` is derived from the student actor or null;
+  every mutation audits. Migrations `0015_modules.sql` add
+  `canteen_menu_items` (12 default items), `canteen_orders` (codes `CQ-1001…`)
+  and `print_jobs` (codes `PR-1001…`) with RLS (menu readable by active users,
+  orders/jobs own-or-manager) and security-definer RPCs. No new notification
+  types are introduced. On narrow screens `ModulesMemberShell` hides the logo
+  and sync indicator below `sm` and right-aligns the control cluster (`ms-auto`)
+  so DemoPill/ThemeToggle/LanguagePill/UserMenu fit at 360px; the staff
+  activate/deactivate button's accessible name includes its visible label
+  (`"<Activate|Deactivate> — <name>"`) for axe label-content-name-mismatch.
+- **Reason:** Users asked for one app that serves canteen pre-orders, print/
+  xerox queues and hostel management for all roles rather than separate apps.
+- **Consequences:** Demo seed bumps to `DEMO_DB_VERSION = 3`; existing routes
+  and testids are preserved and new module testids are additive. Print pricing
+  is deterministic (₹/page by colour mode, double-sided ×1 page count, copies
+  multiplier) exposed by `src/lib/domain/modules.ts`. Module routes are covered
+  by axe + te/hi + 360px E2E checks. Live Neon requires migrations 0014/0015
+  before deploying code whose snapshot reads the new tables.

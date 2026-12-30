@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Accessible hostel exit and return management for owners, wardens and students.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f6f7f9",
-    theme_color: "#2f54eb",
+    background_color: "#f8f5f1",
+    theme_color: "#0a47a9",
     icons: [{ src: "/favicon.ico", sizes: "any", type: "image/x-icon" }],
   };
 }

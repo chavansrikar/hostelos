@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Noto_Sans_Telugu, Noto_Sans_Devanagari, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono, Noto_Sans_Telugu, Noto_Sans_Devanagari, Poppins } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
@@ -9,9 +9,10 @@ const inter = Inter({
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
+const poppins = Poppins({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-poppins",
   display: "swap",
 });
 
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
     template: "%s · HOSTELOS",
   },
   description:
-    "HOSTELOS helps colleges manage hostel exits, returns, approvals, student safety and audit trails with an accessibility-first warden mode in English, Telugu and Hindi.",
+    "HOSTELOS powers hostel operations for ACE Engineering College, Ankushapur, Ghatkesar — hostel exits, returns, approvals, student safety and audit trails with an accessibility-first warden mode in English, Telugu and Hindi.",
   applicationName: "HOSTELOS",
   icons: { icon: "/favicon.ico" },
   openGraph: {
@@ -63,14 +64,21 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#050711",
+  themeColor: "#0a47a9",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=window.localStorage.getItem("hostelos.theme.v1");document.documentElement.dataset.theme=t==="dark"?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();`,
+          }}
+        />
+      </head>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${notoTelugu.variable} ${notoHindi.variable} font-sans antialiased`}
+        className={`${inter.variable} ${poppins.variable} ${jetbrainsMono.variable} ${notoTelugu.variable} ${notoHindi.variable} font-sans antialiased`}
       >
         <Providers>{children}</Providers>
       </body>

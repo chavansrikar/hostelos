@@ -106,6 +106,46 @@ export function reasonLabel(category: string, t: TFunction): string {
   return hasTranslationKey(key) ? t(key) : category;
 }
 
+function codedLabel(prefix: string, code: string, t: TFunction): string {
+  const key = `${prefix}.${code}`;
+  return hasTranslationKey(key) ? t(key) : code;
+}
+
+/** Localized staff role label; raw role if unknown. */
+export function staffRoleLabel(role: string, t: TFunction): string {
+  return codedLabel("staff.role", role, t);
+}
+
+/** Localized canteen menu category label; raw category if unknown. */
+export function canteenCategoryLabel(category: string, t: TFunction): string {
+  return codedLabel("canteen.category", category, t);
+}
+
+/** Localized canteen order status label; raw status if unknown. */
+export function canteenStatusLabel(status: string, t: TFunction): string {
+  return codedLabel("canteen.status", status, t);
+}
+
+/** Localized print job status label; raw status if unknown. */
+export function printStatusLabel(status: string, t: TFunction): string {
+  return codedLabel("print.status", status, t);
+}
+
+/** Localized print colour mode label; raw mode if unknown. */
+export function printColorLabel(mode: string, t: TFunction): string {
+  return codedLabel("print.color", mode, t);
+}
+
+/** Localized print sides label; raw code if unknown. */
+export function printSidesLabel(sides: string, t: TFunction): string {
+  return codedLabel("print.sides", sides, t);
+}
+
+/** Localized watchtower level label; raw level if unknown. */
+export function watchtowerLevelLabel(level: string, t: TFunction): string {
+  return codedLabel("watchtower.level", level, t);
+}
+
 /** Localized hostel type label; raw type if unknown. */
 export function hostelTypeLabel(type: string, t: TFunction): string {
   const key = `owner.hostels.type${type.charAt(0).toUpperCase()}${type.slice(1)}`;

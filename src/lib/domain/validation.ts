@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { DomainError } from "./errors";
-import { ACADEMIC_SUBCATEGORIES, EMERGENCY_TYPES, REASON_CATEGORIES } from "./types";
+import {
+  ACADEMIC_SUBCATEGORIES,
+  CANTEEN_CATEGORIES,
+  EMERGENCY_TYPES,
+  REASON_CATEGORIES,
+  STAFF_ROLES,
+} from "./types";
 
 const trimmedString = (min: number, max: number, label: string) =>
   z
@@ -106,6 +112,92 @@ export const hostelCreateSchema = z.object({
   capacity: z.coerce.number().int().min(1, "Capacity must be at least 1").max(5000),
   campusId: z.string().min(1),
   address: z.string().trim().max(200).default(""),
+});
+
+// ───────────────────────────── assistant monitor + staff ─────────────────────────────
+
+export const createMonitorSchema = z.object({
+  fullName: trimmedString(2, 100, "Name"),
+  email: z.email("Enter a valid email").max(200),
+  phone: z.string().trim().max(30).default(""),
+});
+
+export const monitorStatusSchema = z.object({
+  profileId: z.string().min(1),
+  status: z.enum(["active", "inactive"]),
+});
+
+export const staffRoleSchema = z.enum(STAFF_ROLES as [string, ...string[]]);
+
+export const staffCreateSchema = z.object({
+  hostelId: z.string().min(1, "Choose a hostel"),
+  fullName: trimmedString(2, 100, "Name"),
+  role: staffRoleSchema,
+  employeeId: z.string().trim().max(40).optional(),
+  phone: z.string().trim().max(30).default(""),
+});
+
+export const staffPatchSchema = z.object({
+  fullName: trimmedString(2, 100, "Name").optional(),
+  role: staffRoleSchema.optional(),
+  employeeId: z.string().trim().min(1).max(40).optional(),
+  phone: z.string().trim().max(30).optional(),
+  status: z.enum(["active", "inactive"]).optional(),
+  hostelId: z.string().min(1).optional(),
+});
+
+// ───────────────────────────── canteen + print modules ─────────────────────────────
+
+export const canteenCategorySchema = z.enum(CANTEEN_CATEGORIES as [string, ...string[]]);
+
+export const canteenPlaceOrderSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        menuItemId: z.string().min(1),
+        quantity: z.coerce.number().int().min(1, "Quantity must be at least 1").max(20, "Quantity must be at most 20"),
+      }),
+    )
+    .min(1, "Add at least one item to your order")
+    .max(20, "An order can have at most 20 lines"),
+  note: z.string().trim().max(300, "Note must be at most 300 characters").default(""),
+});
+
+export const canteenOrderStatusSchema = z.enum(["placed", "preparing", "ready", "completed", "cancelled"]);
+
+export const canteenOrderStatusUpdateSchema = z.object({
+  orderId: z.string().min(1),
+  status: z.enum(["preparing", "ready", "completed", "cancelled"]),
+});
+
+export const canteenMenuItemSchema = z.object({
+  menuItemId: z.string().min(1).optional(),
+  name: trimmedString(2, 80, "Item name"),
+  category: canteenCategorySchema,
+  price: z.coerce.number().int("Price must be a whole number of rupees").min(1, "Price must be at least ₹1").max(5000, "Price must be at most ₹5000"),
+  vegetarian: z.boolean().default(true),
+});
+
+export const canteenMenuAvailabilitySchema = z.object({
+  menuItemId: z.string().min(1),
+  available: z.boolean(),
+});
+
+export const printColorModeSchema = z.enum(["bw", "color"]);
+export const printSidesSchema = z.enum(["single", "double"]);
+
+export const printSubmitSchema = z.object({
+  fileName: trimmedString(3, 160, "File name"),
+  pages: z.coerce.number().int().min(1, "Pages must be at least 1").max(500, "Pages must be at most 500"),
+  copies: z.coerce.number().int().min(1, "Copies must be at least 1").max(50, "Copies must be at most 50"),
+  colorMode: printColorModeSchema,
+  sides: printSidesSchema,
+  notes: z.string().trim().max(300, "Notes must be at most 300 characters").default(""),
+});
+
+export const printStatusUpdateSchema = z.object({
+  jobId: z.string().min(1),
+  status: z.enum(["printing", "ready", "collected", "cancelled"]),
 });
 
 export const hostelPatchSchema = z

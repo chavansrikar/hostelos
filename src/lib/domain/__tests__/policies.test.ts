@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generateDemoDb } from "@/lib/data/seed";
 import { DomainError } from "../errors";
-import { assertCan, buildActor, can } from "../policies";
+import { assertCan, buildActor, can, isManager } from "../policies";
 
 const NOW = new Date("2026-12-28T10:00:00.000Z");
 const db = generateDemoDb(NOW);
@@ -110,5 +110,58 @@ describe("authorization policies (AU-01..AU-10)", () => {
     expect(wardenKaveri.wardenStatus).toBe("active");
     expect(inactiveWarden.wardenStatus).toBe("inactive");
     expect(buildActor(db, "p-missing")).toBeNull();
+  });
+});
+
+describe("assistant monitor (semi-admin) policies (AU-11)", () => {
+  const monitor = buildActor(db, "p-monitor")!;
+  const deactivatedMonitor = { ...monitor, status: "inactive" as const };
+
+  it("monitor is a manager: hostel, warden, staff, canteen and print management", () => {
+    expect(isManager(owner)).toBe(true);
+    expect(isManager(monitor)).toBe(true);
+    expect(isManager(wardenKaveri)).toBe(false);
+    expect(isManager(student)).toBe(false);
+    expect(isManager(deactivatedMonitor)).toBe(false);
+    for (const action of ["hostel.manage", "warden.manage", "staff.manage", "canteen.manage", "print.manage"] as const) {
+      expect(can(monitor, action)).toBe(true);
+      expect(can(owner, action)).toBe(true);
+      expect(can(wardenKaveri, action)).toBe(false);
+      expect(can(student, action)).toBe(false);
+      expect(can(deactivatedMonitor, action)).toBe(false);
+    }
+  });
+
+  it("monitor keeps oversight read (audit, requests, students, reports) across hostels", () => {
+    expect(can(monitor, "audit.read")).toBe(true);
+    expect(can(monitor, "request.read", { requestHostelId: "h-kaveri", requestStudentId: "stu-001" })).toBe(true);
+    expect(can(monitor, "report.read", { hostelId: "h-kaveri" })).toBe(true);
+    expect(can(monitor, "student.read", { studentId: "stu-001", studentHostelId: "h-kaveri" })).toBe(true);
+    expect(can(monitor, "emergency.read", { emergencyHostelId: "h-godavari" })).toBe(true);
+    // Oversight does not grant warden-only field actions.
+    expect(can(monitor, "request.decide", { requestHostelId: "h-kaveri", requestState: "PENDING" })).toBe(false);
+    expect(can(monitor, "movement.verify_exit", { requestHostelId: "h-kaveri", requestState: "APPROVED" })).toBe(false);
+    expect(can(monitor, "movement.verify_return", { requestHostelId: "h-kaveri", requestState: "RETURN_PENDING" })).toBe(false);
+  });
+
+  it("owner-only actions stay closed to the monitor", () => {
+    for (const action of ["student.manage", "monitor.manage", "settings.manage", "correction.review"] as const) {
+      expect(can(owner, action)).toBe(true);
+      expect(can(monitor, action)).toBe(false);
+      expect(can(wardenKaveri, action)).toBe(false);
+      expect(can(student, action)).toBe(false);
+    }
+  });
+
+  it("any active signed-in user can order canteen and submit print jobs; inactive cannot", () => {
+    for (const actor of [student, otherStudent, wardenKaveri, monitor, owner]) {
+      expect(can(actor, "canteen.order")).toBe(true);
+      expect(can(actor, "print.submit")).toBe(true);
+    }
+    expect(can(deactivatedMonitor, "canteen.order")).toBe(false);
+    expect(can(deactivatedMonitor, "print.submit")).toBe(false);
+    expect(can(inactiveWarden, "canteen.order")).toBe(false);
+    expect(can(null, "print.submit")).toBe(false);
+    expect(can({ ...student, status: "inactive" }, "canteen.order")).toBe(false);
   });
 });

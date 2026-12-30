@@ -33,6 +33,12 @@ export type PolicyAction =
   | "hostel.manage"
   | "student.manage"
   | "warden.manage"
+  | "staff.manage"
+  | "monitor.manage"
+  | "canteen.manage"
+  | "print.manage"
+  | "canteen.order"
+  | "print.submit"
   | "settings.manage"
   | "announcement.create"
   | "emergency.report"
@@ -73,22 +79,36 @@ export function isOwnerStudent(actor: Actor | null | undefined, studentId?: stri
   );
 }
 
-const ADMIN_ACTIONS: PolicyAction[] = [
-  "hostel.manage",
+/** Owner-only actions. */
+const OWNER_ACTIONS: PolicyAction[] = [
   "student.manage",
-  "warden.manage",
+  "monitor.manage",
   "settings.manage",
   "correction.review",
 ];
 
-/** Read-only cross-hostel oversight: monitor sees every hostel, writes nothing. */
+/** Actions shared by the institution owner and the assistant monitor (semi-admin). */
+const MANAGER_ACTIONS: PolicyAction[] = [
+  "hostel.manage",
+  "warden.manage",
+  "staff.manage",
+  "canteen.manage",
+  "print.manage",
+];
+
+/** Assistant monitor (semi-admin): full cross-hostel oversight plus hostel/warden/staff/module operations. */
+export function isManager(actor: Actor | null | undefined): boolean {
+  return isActive(actor) && (actor.role === "super_admin" || actor.role === "monitor");
+}
+
+/** Owner + assistant monitor can read every hostel. */
 function isOversightReader(actor: Actor): boolean {
   return actor.role === "super_admin" || actor.role === "monitor";
 }
 
 /**
  * Single authorization truth for the demo backend and UI affordances.
- * Mirrors RLS + RPC checks in supabase/migrations (see docs/AUTHORIZATION_MATRIX.md).
+ * Mirrors RLS + RPC checks in db/migrations (see docs/AUTHORIZATION_MATRIX.md).
  */
 export function can(
   actor: Actor | null | undefined,
@@ -97,11 +117,19 @@ export function can(
 ): boolean {
   if (!isActive(actor)) return false;
 
-  if (ADMIN_ACTIONS.includes(action)) {
+  if (OWNER_ACTIONS.includes(action)) {
     return actor.role === "super_admin";
   }
 
+  if (MANAGER_ACTIONS.includes(action)) {
+    return isManager(actor);
+  }
+
   switch (action) {
+    case "canteen.order":
+    case "print.submit":
+      return true; // any active signed-in user
+
     case "request.create":
       return actor.role === "student" && !!actor.studentId;
 

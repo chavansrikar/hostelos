@@ -246,3 +246,26 @@ added for `service_role`.
 
 Tests: `db/tests/11_integration_api.sql` (privilege checks, `anon`/
 `authenticated` denial, filters, pagination, validation, summary counts).
+
+## 9. Campus portal migrations `0013`–`0015` (2026-12-30)
+
+### 0013_correction_field.sql
+- Adds `issue_reports.correction text NULL` with a check constraint (`char_length(correction) <= 2000`, non-empty when present).
+- Replaces `private.issue_report_json(issue_reports, text, text, text)` to include `correction`.
+- Replaces `public.submit_issue_report(p_title, p_description, p_category, p_severity, p_page_url, p_user_agent, p_diagnostics, p_kind, p_correction default null)`; old 8-arg signature is dropped, new arg defaults so existing callers remain compatible. Granted to `anon`, `authenticated`.
+
+### 0014_assistant_monitor.sql
+- Helpers: `private.is_hostel_manager()` (true when `private.app_role() in ('super_admin','monitor')`), `private.require_hostel_manager()` (raises `FORBIDDEN` unless owner/monitor active).
+- Table `public.staff_members`: `id uuid pk`, `hostel_id uuid references hostels on delete cascade`, `full_name`, `role` (`assistant_warden|caretaker|cook|security|housekeeping|maintenance|office`), `employee_id` unique, `phone`, `status` (`active|inactive`), timestamps; RLS select only for active hostel managers; `set_updated_at` + `apply_client_id` triggers; no direct writes (RPC only).
+- Owner-only RPCs (`private.require_super_admin()`): `admin_create_monitor(p_full_name, p_email, p_phone, p_profile_id)`, `admin_set_monitor_status(p_profile_id, p_status)`; audited `monitor.create` / `monitor.update`.
+- Manager RPCs (`private.require_hostel_manager()`): `manager_create_hostel`, `manager_update_hostel`, `manager_archive_hostel`, `manager_create_warden`, `manager_update_warden`, `manager_set_warden_hostels`, `manager_reset_warden_access`, `manager_generate_warden`, `manager_create_staff`, `manager_generate_staff`, `manager_update_staff`, `manager_assign_staff`; audited (`hostel.*`, `warden.*`, `staff.*`).
+- Owner-only governance RPCs remain unchanged (`admin_create_student`, settings, correction review, etc.).
+
+### 0015_modules.sql
+- Sequences: `canteen_order_code_seq`, `print_job_code_seq` (start 1001; not directly executable by `public`/`anon`/`authenticated`).
+- Table `public.canteen_menu_items`: `id uuid pk`, `name` (2–80), `category` (`breakfast|meals|snacks|beverages`), `price` integer 1–5000, `vegetarian bool`, `available bool`, timestamps. RLS select for any active user; writes via RPC only. Migration inserts 12 default menu items when the table is empty (`c1000000-…-0001..0012`; idli ₹30, masala dosa ₹45, poori ₹40, veg meals ₹70, egg fried rice ₹85, chicken biryani ₹140, samosa ₹15, veg puff ₹20, masala chai ₹12, cold coffee ₹35, lemon soda ₹20, chocolate brownie ₹45 unavailable).
+- Table `public.canteen_orders`: `id uuid pk`, `code text unique` (`CQ-1001…`), `ordered_by uuid references profiles`, `hostel_id uuid null references hostels`, `lines jsonb` (1–20 priced lines), `total integer ≥0`, `status` (`placed|preparing|ready|completed|cancelled`), `note` ≤300, `status_updated_by`, timestamps. RLS select own (`ordered_by = auth.uid()`) or manager; writes via RPC only. Indexes on `(ordered_by, created_at desc)` and `(status, created_at desc)`.
+- Table `public.print_jobs`: `id uuid pk`, `code text unique` (`PR-1001…`), `submitted_by uuid references profiles`, `hostel_id uuid null`, `file_name` (3–160), `pages` 1–500, `copies` 1–50, `color_mode` (`bw|color`), `sides` (`single|double`), `notes` ≤300, `unit_price >0`, `total >0`, `status` (`submitted|printing|ready|collected|cancelled`), `status_updated_by`, timestamps. RLS select own or manager; writes via RPC only. Indexes on `(submitted_by, created_at desc)` and `(status, created_at desc)`.
+- RPCs (all `SECURITY DEFINER set search_path = ''`, granted to `authenticated`): `canteen_place_order(p_items, p_note, p_order_id)` (validates menu availability, computes prices/total server-side, derives `hostel_id` from the student actor, code `CQ-…`), `canteen_update_order_status(p_order_id, p_status)` (strict next status or cancel while non-terminal; manager or owning actor for cancel; audited), `canteen_create_menu_item`, `canteen_update_menu_item`, `canteen_set_menu_item_availability` (manager only), `print_submit_job(p_file_name, p_pages, p_copies, p_color_mode, p_sides, p_notes, p_job_id)` (server price: ₹2/page bw, ₹10/page colour, double-sided halves sheet count, copies multiplier; code `PR-…`), `print_update_job_status(p_job_id, p_status)` (strict next status or cancel; audited).
+- Triggers: `set_updated_at` + `apply_client_id` on all three tables. Client-generated UUIDs for orders/jobs/menu items are reconciled via `private.apply_client_id()` (`CLIENT_ID_TABLES` in `src/lib/db/commands-server.ts`).
+- Tests: `db/tests/12_correction_field.sql`, `13_assistant_monitor.sql`, `14_modules.sql` (RLS isolation, privileges, server pricing/totals, state transitions, cancel rules, owner-only monitor RPCs, staff/warden hostels, duplicate/validation guards).

@@ -46,7 +46,11 @@ export function loadDemoIssues(): IssueReport[] {
           typeof (item as IssueReport).title === "string" &&
           typeof (item as IssueReport).status === "string",
       )
-      .map((item) => ({ ...item, kind: item.kind ?? "issue" }));
+      .map((item) => ({
+        ...item,
+        kind: item.kind ?? "issue",
+        correction: typeof item.correction === "string" && item.correction.trim() ? item.correction : null,
+      }));
   } catch {
     return [];
   }
@@ -68,6 +72,7 @@ export interface DemoIssueInput {
   category: IssueCategory;
   severity: IssueReport["severity"];
   pageUrl?: string | null;
+  correction?: string | null;
   userAgent?: string | null;
   diagnostics?: Record<string, unknown>;
   reporterProfileId?: string | null;
@@ -93,6 +98,7 @@ export function addDemoIssue(input: DemoIssueInput, now: Date = new Date()): Iss
     reporterEmail: input.reporterEmail ?? null,
     reporterRole: input.reporterRole ?? null,
     pageUrl: input.pageUrl ?? null,
+    correction: input.correction?.trim() ? input.correction.trim() : null,
     userAgent: input.userAgent ?? null,
     diagnostics: input.diagnostics ?? {},
     resolutionNote: null,

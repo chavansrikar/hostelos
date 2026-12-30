@@ -5,11 +5,18 @@ import type { Command } from "@/lib/data/commands";
 import type { CorrectionPatch } from "@/lib/domain/types";
 import {
   avatarUrlSchema,
+  canteenMenuItemSchema,
+  canteenPlaceOrderSchema,
+  createMonitorSchema,
   draftInputSchema,
   exitRequestInputSchema,
   hostelCreateSchema,
   hostelPatchSchema,
+  monitorStatusSchema,
   parseOrThrow,
+  printSubmitSchema,
+  staffCreateSchema,
+  staffRoleSchema,
   studentCreateSchema,
   wardenCreateSchema,
 } from "@/lib/domain/validation";
@@ -25,6 +32,10 @@ export const CLIENT_ID_TABLES = [
   "emergency_events",
   "institution_holidays",
   "hostel_announcements",
+  "staff_members",
+  "canteen_menu_items",
+  "canteen_orders",
+  "print_jobs",
 ] as const;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -122,6 +133,15 @@ const announceSchema = z.object({
   body: z.string().trim().min(5).max(2000),
   hostelId: idSchema.nullable().optional(),
   pinned: z.boolean().optional(),
+});
+
+const staffPatchRuntimeSchema = z.object({
+  fullName: z.string().trim().min(2).max(100).optional(),
+  role: staffRoleSchema.optional(),
+  employeeId: z.string().trim().min(1).max(40).optional(),
+  phone: z.string().trim().max(30).optional(),
+  status: z.enum(["active", "inactive"]).optional(),
+  hostelId: idSchema.optional(),
 });
 
 const locationSchema = z.object({
@@ -224,6 +244,39 @@ export const COMMAND_SCHEMA = z.discriminatedUnion("type", [
     hostelId: idSchema.nullable().optional(),
     pinned: z.boolean().optional(),
   }),
+  z.object({ type: z.literal("admin.createMonitor"), input: createMonitorSchema }),
+  z.object({
+    type: z.literal("admin.setMonitorStatus"),
+    profileId: idSchema,
+    status: monitorStatusSchema.shape.status,
+  }),
+  z.object({ type: z.literal("admin.createStaff"), input: staffCreateSchema }),
+  z.object({
+    type: z.literal("admin.generateStaff"),
+    hostelId: idSchema,
+    role: staffRoleSchema,
+  }),
+  z.object({ type: z.literal("admin.updateStaff"), staffId: idSchema, patch: staffPatchRuntimeSchema }),
+  z.object({ type: z.literal("admin.assignStaff"), staffId: idSchema, hostelId: idSchema }),
+  z.object({ type: z.literal("admin.generateWardens"), hostelId: idSchema }),
+  z.object({ type: z.literal("canteen.placeOrder"), input: canteenPlaceOrderSchema }),
+  z.object({
+    type: z.literal("canteen.updateOrderStatus"),
+    orderId: idSchema,
+    status: z.enum(["preparing", "ready", "completed", "cancelled"]),
+  }),
+  z.object({ type: z.literal("canteen.saveMenuItem"), input: canteenMenuItemSchema }),
+  z.object({
+    type: z.literal("canteen.setMenuItemAvailability"),
+    menuItemId: idSchema,
+    available: z.boolean(),
+  }),
+  z.object({ type: z.literal("print.submitJob"), input: printSubmitSchema }),
+  z.object({
+    type: z.literal("print.updateJobStatus"),
+    jobId: idSchema,
+    status: z.enum(["printing", "ready", "collected", "cancelled"]),
+  }),
   z.object({ type: z.literal("notification.markRead"), notificationId: idSchema }),
   z.object({ type: z.literal("notification.markAllRead") }),
   z.object({
@@ -284,7 +337,7 @@ function snakeCorrectionPatch(patch: Partial<CorrectionPatch>): Record<string, s
 }
 
 export type ProvisionAction =
-  | { kind: "create"; role: "warden" | "student"; profileId: string }
+  | { kind: "create"; role: "warden" | "student" | "monitor"; profileId: string }
   | { kind: "reset"; profileId: string };
 
 export interface CommandOutcome {
@@ -504,7 +557,7 @@ export async function executeCommand(
       const input = parseOrThrow(hostelCreateSchema, command.input);
       await one(
         client,
-        `select (public.admin_create_hostel($1::uuid, $2::text, $3::text, $4::text, $5::integer, $6::text, $7::text)).id as id`,
+        `select (public.manager_create_hostel($1::uuid, $2::text, $3::text, $4::text, $5::integer, $6::text, $7::text)).id as id`,
         [input.campusId, input.name, input.code, input.type, input.capacity, input.address ?? "", input.type],
       );
       break;
@@ -515,7 +568,7 @@ export async function executeCommand(
       const clearGeofence = patch.latitude === null && patch.longitude === null;
       await one(
         client,
-        `select (public.admin_update_hostel($1::uuid, $2::text, $3::text, $4::text, $5::integer, $6::text,
+        `select (public.manager_update_hostel($1::uuid, $2::text, $3::text, $4::text, $5::integer, $6::text,
            $7::text, $8::text, $9::double precision, $10::double precision, $11::integer, $12::integer,
            $13::integer, $14::text, $15::boolean)).id as id`,
         [
@@ -540,7 +593,7 @@ export async function executeCommand(
     }
 
     case "admin.archiveHostel": {
-      await one(client, "select (public.admin_archive_hostel($1::uuid, $2::boolean)).id as id", [
+      await one(client, "select (public.manager_archive_hostel($1::uuid, $2::boolean)).id as id", [
         command.hostelId,
         command.archived,
       ]);
@@ -552,7 +605,7 @@ export async function executeCommand(
       const profileId = uuidOrNull(ids.profiles);
       const row = await one(
         client,
-        `select (public.admin_create_warden($1::text, $2::text, $3::text, $4::uuid[], $5::uuid)).profile_id as profile_id`,
+        `select (public.manager_create_warden($1::text, $2::text, $3::text, $4::uuid[], $5::uuid)).profile_id as profile_id`,
         [input.fullName, input.email, input.employeeId?.trim() || null, input.hostelIds ?? [], profileId],
       );
       const createdProfileId = String(row.profile_id ?? profileId ?? "");
@@ -578,7 +631,7 @@ export async function executeCommand(
       }
       await one(
         client,
-        `select (public.admin_update_warden($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::uuid[],
+        `select (public.manager_update_warden($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::uuid[],
            $7::text, $8::boolean, $9::jsonb)).id as id`,
         [
           command.wardenId,
@@ -596,7 +649,7 @@ export async function executeCommand(
     }
 
     case "admin.setWardenHostels": {
-      await one(client, "select (public.admin_set_warden_hostels($1::uuid, $2::uuid[])).id as id", [
+      await one(client, "select (public.manager_set_warden_hostels($1::uuid, $2::uuid[])).id as id", [
         command.wardenId,
         Array.from(new Set(command.hostelIds)),
       ]);
@@ -608,7 +661,7 @@ export async function executeCommand(
         "select profile_id from public.wardens where id = $1::uuid",
         [command.wardenId],
       );
-      await one(client, "select public.admin_reset_warden_access($1::uuid) as ok", [command.wardenId]);
+      await one(client, "select public.manager_reset_warden_access($1::uuid) as ok", [command.wardenId]);
       const target = rows[0]?.profile_id;
       if (target) provision.push({ kind: "reset", profileId: target });
       break;
@@ -735,6 +788,166 @@ export async function executeCommand(
         input.body,
         input.hostelId ?? null,
         input.pinned ?? false,
+      ]);
+      break;
+    }
+
+    case "admin.createMonitor": {
+      const input = parseOrThrow(createMonitorSchema, command.input);
+      const profileId = uuidOrNull(ids.profiles);
+      const row = await one(
+        client,
+        "select (public.admin_create_monitor($1::text, $2::text, $3::text, $4::uuid)).id as id",
+        [input.fullName, input.email, input.phone, profileId],
+      );
+      const createdProfileId = String(row.id ?? profileId ?? "");
+      if (createdProfileId) provision.push({ kind: "create", role: "monitor", profileId: createdProfileId });
+      break;
+    }
+
+    case "admin.setMonitorStatus": {
+      const input = parseOrThrow(monitorStatusSchema, {
+        profileId: command.profileId,
+        status: command.status,
+      });
+      await one(client, "select (public.admin_set_monitor_status($1::uuid, $2::text)).id as id", [
+        input.profileId,
+        input.status,
+      ]);
+      break;
+    }
+
+    case "admin.createStaff": {
+      const input = parseOrThrow(staffCreateSchema, command.input);
+      const staffId = uuidOrNull(ids.staff_members);
+      await one(
+        client,
+        `select (public.manager_create_staff($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::uuid)).id as id`,
+        [input.hostelId, input.fullName, input.role, input.employeeId ?? null, input.phone, staffId],
+      );
+      break;
+    }
+
+    case "admin.generateStaff": {
+      const role = parseOrThrow(staffRoleSchema, command.role);
+      const staffId = uuidOrNull(ids.staff_members);
+      await one(client, "select (public.manager_generate_staff($1::uuid, $2::text, $3::uuid)).id as id", [
+        command.hostelId,
+        role,
+        staffId,
+      ]);
+      break;
+    }
+
+    case "admin.updateStaff": {
+      const patch = parseOrThrow(staffPatchRuntimeSchema, command.patch);
+      await one(
+        client,
+        `select (public.manager_update_staff($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::text, $7::uuid)).id as id`,
+        [
+          command.staffId,
+          patch.fullName ?? null,
+          patch.role ?? null,
+          patch.employeeId ?? null,
+          patch.phone ?? null,
+          patch.status ?? null,
+          patch.hostelId ?? null,
+        ],
+      );
+      break;
+    }
+
+    case "admin.assignStaff": {
+      await one(client, "select (public.manager_assign_staff($1::uuid, $2::uuid)).id as id", [
+        command.staffId,
+        command.hostelId,
+      ]);
+      break;
+    }
+
+    case "admin.generateWardens": {
+      const profileId = uuidOrNull(ids.profiles);
+      const wardenId = uuidOrNull(ids.wardens);
+      const row = await one(
+        client,
+        "select (public.manager_generate_warden($1::uuid, $2::uuid, $3::uuid)).profile_id as profile_id",
+        [command.hostelId, profileId, wardenId],
+      );
+      const createdProfileId = String(row.profile_id ?? profileId ?? "");
+      if (createdProfileId) provision.push({ kind: "create", role: "warden", profileId: createdProfileId });
+      break;
+    }
+
+    case "canteen.placeOrder": {
+      const input = parseOrThrow(canteenPlaceOrderSchema, command.input);
+      const orderId = uuidOrNull(ids.canteen_orders);
+      await one(
+        client,
+        "select (public.canteen_place_order($1::jsonb, $2::text, $3::uuid)).id as id",
+        [JSON.stringify(input.items), input.note, orderId],
+      );
+      break;
+    }
+
+    case "canteen.updateOrderStatus": {
+      await one(client, "select (public.canteen_update_order_status($1::uuid, $2::text)).id as id", [
+        command.orderId,
+        command.status,
+      ]);
+      break;
+    }
+
+    case "canteen.saveMenuItem": {
+      const input = parseOrThrow(canteenMenuItemSchema, command.input);
+      if (input.menuItemId) {
+        await one(
+          client,
+          `select (public.canteen_update_menu_item($1::uuid, $2::text, $3::text, $4::integer, $5::boolean)).id as id`,
+          [input.menuItemId, input.name, input.category, input.price, input.vegetarian],
+        );
+      } else {
+        const menuItemId = uuidOrNull(ids.canteen_menu_items);
+        await one(
+          client,
+          `select (public.canteen_create_menu_item($1::text, $2::text, $3::integer, $4::boolean, $5::uuid)).id as id`,
+          [input.name, input.category, input.price, input.vegetarian, menuItemId],
+        );
+      }
+      break;
+    }
+
+    case "canteen.setMenuItemAvailability": {
+      await one(
+        client,
+        "select (public.canteen_set_menu_item_availability($1::uuid, $2::boolean)).id as id",
+        [command.menuItemId, command.available],
+      );
+      break;
+    }
+
+    case "print.submitJob": {
+      const input = parseOrThrow(printSubmitSchema, command.input);
+      const jobId = uuidOrNull(ids.print_jobs);
+      await one(
+        client,
+        `select (public.print_submit_job($1::text, $2::integer, $3::integer, $4::text, $5::text, $6::text, $7::uuid)).id as id`,
+        [
+          input.fileName,
+          input.pages,
+          input.copies,
+          input.colorMode,
+          input.sides,
+          input.notes,
+          jobId,
+        ],
+      );
+      break;
+    }
+
+    case "print.updateJobStatus": {
+      await one(client, "select (public.print_update_job_status($1::uuid, $2::text)).id as id", [
+        command.jobId,
+        command.status,
       ]);
       break;
     }

@@ -181,6 +181,8 @@ await step("owner sign-in lands on /owner", async () => {
   await signInDemo(page, "owner");
   if (!new URL(page.url()).pathname.startsWith("/owner")) throw new Error(`landed on ${page.url()}`);
   await expectVisible(page, "owner-overview-page");
+  await expectVisible(page, "watchtower-section");
+  await expectVisible(page, "patterns-section");
 });
 
 const OWNER_PAGES = [
@@ -200,6 +202,23 @@ const OWNER_PAGES = [
 for (const [path, testId] of OWNER_PAGES) {
   await step(`owner page ${path}`, () => visit(page, path, testId));
 }
+
+for (const [path, testId] of [
+  ["/modules", "modules-page"],
+  ["/modules/canteen", "canteen-page"],
+  ["/modules/print", "print-page"],
+  ["/modules/management", "management-page"],
+]) {
+  await step(`owner module page ${path}`, () => visit(page, path, testId));
+}
+
+await step("owner management shows watchtower + productive-time patterns", async () => {
+  await visit(page, "/modules/management", "management-page");
+  await expectVisible(page, "watchtower-section");
+  await expectVisible(page, "patterns-section");
+  await expectVisible(page, "management-monitors");
+  await expectVisible(page, "management-hostels");
+});
 
 await step("owner hostel detail opens", async () => {
   await visit(page, "/owner/hostels", "owner-hostels-page");
@@ -221,8 +240,8 @@ await step("owner movement ?filter=overdue shows overdue tab", async () => {
   }
 });
 
-// ── 1b. Read-only monitor (semi-admin) ─────────────────────────────────────
-await step("monitor signs in and sees read-only cross-hostel overview", async () => {
+// ── 1b. Assistant monitor (semi-admin) ─────────────────────────────────────
+await step("monitor sees watchtower, patterns and module manager panels", async () => {
   await signOut(page);
   await signInDemo(page, "monitor");
   if (!new URL(page.url()).pathname.startsWith("/monitor")) throw new Error(`landed on ${page.url()}`);
@@ -230,13 +249,26 @@ await step("monitor signs in and sees read-only cross-hostel overview", async ()
   await expectVisible(page, "monitor-readonly-notice");
   await expectVisible(page, "monitor-hostels");
   await expectVisible(page, "monitor-audit");
+  await expectVisible(page, "watchtower-section");
+  await expectVisible(page, "patterns-section");
   const body = await page.locator("body").innerText();
   for (const hostel of ["Kaveri Boys Hostel", "Godavari Boys Hostel", "Krishna Girls Hostel"]) {
     if (!body.includes(hostel)) throw new Error(`monitor overview missing ${hostel}`);
   }
-  // No write controls: monitor nav should not expose management routes.
+  // Monitor shell never links owner/warden/student consoles; module routes are allowed.
   const writeLinks = await page.locator('a[href^="/owner"], a[href^="/warden"], a[href^="/student"]').count();
   if (writeLinks > 0) throw new Error(`monitor shell exposes ${writeLinks} write-role links`);
+
+  await visit(page, "/modules", "modules-page");
+  await visit(page, "/modules/canteen", "canteen-page");
+  await expectVisible(page, "canteen-manager");
+  await expectVisible(page, "canteen-menu-editor");
+  await visit(page, "/modules/print", "print-page");
+  await expectVisible(page, "print-manager-queue");
+  await visit(page, "/modules/management", "management-page");
+  await expectVisible(page, "management-owner-only");
+  await expectVisible(page, "watchtower-section");
+  await expectVisible(page, "management-hostels");
 });
 
 // ── 2. Student lifecycle half 1: submit ────────────────────────────────────
@@ -364,6 +396,14 @@ await step("student secondary pages render", async () => {
   await visit(page, "/student/notifications", "student-alerts-page");
   await visit(page, "/student/profile", "student-profile-page");
   await visit(page, "/student/help", "student-help-page");
+  await visit(page, "/modules", "modules-page");
+  await expectVisible(page, "module-card-canteen");
+  const locked = page.getByTestId("module-card-management");
+  if ((await locked.getAttribute("data-locked")) !== "true") throw new Error("management module card should be locked for students");
+  await visit(page, "/modules/canteen", "canteen-page");
+  await visit(page, "/modules/print", "print-page");
+  await visit(page, "/modules/management", "management-page");
+  await expectVisible(page, "management-forbidden");
 });
 
 await step("student request history shows RETURNED", async () => {

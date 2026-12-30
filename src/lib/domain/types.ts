@@ -458,6 +458,107 @@ export interface VisitorRecord {
   checkOutAt: string | null;
 }
 
+/** Hostel support staff managed by the owner / assistant monitor. */
+export type StaffRole =
+  | "assistant_warden"
+  | "caretaker"
+  | "cook"
+  | "security"
+  | "housekeeping"
+  | "maintenance"
+  | "office";
+
+export const STAFF_ROLES: StaffRole[] = [
+  "assistant_warden",
+  "caretaker",
+  "cook",
+  "security",
+  "housekeeping",
+  "maintenance",
+  "office",
+];
+
+export interface StaffMember {
+  id: string;
+  hostelId: string;
+  fullName: string;
+  role: StaffRole;
+  employeeId: string;
+  phone: string;
+  status: EntityStatus;
+  createdAt: string;
+}
+
+/** Unified campus services module: canteen pre-order / counter queue. */
+export type CanteenCategory = "breakfast" | "meals" | "snacks" | "beverages";
+
+export const CANTEEN_CATEGORIES: CanteenCategory[] = ["breakfast", "meals", "snacks", "beverages"];
+
+export interface CanteenMenuItem {
+  id: string;
+  name: string;
+  category: CanteenCategory;
+  /** Integer rupees. */
+  price: number;
+  vegetarian: boolean;
+  available: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CanteenOrderStatus = "placed" | "preparing" | "ready" | "completed" | "cancelled";
+
+export interface CanteenOrderLine {
+  menuItemId: string;
+  name: string;
+  /** Unit price captured at order time (integer rupees). */
+  price: number;
+  quantity: number;
+}
+
+export interface CanteenOrder {
+  id: string;
+  /** Human reference: CQ-1234. */
+  code: string;
+  orderedBy: string;
+  hostelId: string | null;
+  lines: CanteenOrderLine[];
+  total: number;
+  status: CanteenOrderStatus;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+  statusUpdatedBy: string | null;
+}
+
+/** Print / Xerox module: queue job paid at the counter (integer rupees). */
+export type PrintColorMode = "bw" | "color";
+export type PrintSides = "single" | "double";
+export type PrintJobStatus = "submitted" | "printing" | "ready" | "collected" | "cancelled";
+
+export const PRINT_PRICE_BW_PER_PAGE = 2;
+export const PRINT_PRICE_COLOR_PER_PAGE = 10;
+
+export interface PrintJob {
+  id: string;
+  /** Human reference: PR-1234. */
+  code: string;
+  submittedBy: string;
+  hostelId: string | null;
+  fileName: string;
+  pages: number;
+  copies: number;
+  colorMode: PrintColorMode;
+  sides: PrintSides;
+  notes: string;
+  unitPrice: number;
+  total: number;
+  status: PrintJobStatus;
+  createdAt: string;
+  updatedAt: string;
+  statusUpdatedBy: string | null;
+}
+
 /** Full data snapshot used by the UI. Mirrors the Supabase tables (camelCased). */
 export interface DemoDb {
   version: number;
@@ -485,6 +586,10 @@ export interface DemoDb {
   complaints: Complaint[];
   maintenance: MaintenanceRequest[];
   visitors: VisitorRecord[];
+  staff: StaffMember[];
+  canteenMenu: CanteenMenuItem[];
+  canteenOrders: CanteenOrder[];
+  printJobs: PrintJob[];
   auditSeq: number;
 }
 

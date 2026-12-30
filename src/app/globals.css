@@ -8,37 +8,77 @@
    ────────────────────────────────────────────────────────────── */
 :root {
   color-scheme: light;
-  --background: #f3f5fb;
+  /* ACE Engineering College campus palette (https://www.aceec.ac.in) */
+  --background: #f8f5f1;
   --surface: #ffffff;
-  --surface-2: #eef2fa;
-  --foreground: #0b1020;
-  --muted-foreground: #52607a;
-  --border: #dfe5f1;
-  --border-strong: #c3cde2;
-  --brand: #4338ca;
-  --brand-600: #3730a3;
-  --brand-50: #eef1ff;
-  --success: #047857;
-  --success-600: #047857;
-  --success-700: #065f46;
-  --success-50: #ecfdf5;
-  --warning: #b45309;
-  --warning-50: #fff7e6;
-  --danger: #be123c;
-  --danger-700: #9f1239;
-  --danger-50: #fff1f2;
-  --info: #0e7490;
-  --info-50: #ecfeff;
-  --violet: #7c3aed;
-  --violet-50: #f5f3ff;
-  --ring: #4f46e5;
-  --overlay: rgb(2 6 23 / 0.55);
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 18px 40px -26px rgb(30 41 99 / 0.35),
+  --surface-2: #f2ece4;
+  --foreground: #141414;
+  --muted-foreground: #57514a;
+  --border: #e4dacd;
+  --border-strong: #c9b9a4;
+  --brand: #0a47a9;
+  --brand-600: #073a8a;
+  --brand-50: #e9f1fc;
+  --success: #0b6b43;
+  --success-600: #0b6b43;
+  --success-700: #075233;
+  --success-50: #e8f6ee;
+  --warning: #8a5200;
+  --warning-50: #fff5df;
+  --danger: #b3261e;
+  --danger-700: #8c1d18;
+  --danger-50: #fdecea;
+  --info: #0a5c78;
+  --info-50: #e6f5fa;
+  --violet: #5b3a9c;
+  --violet-50: #f1ecfa;
+  --ring: #0a47a9;
+  --overlay: rgb(20 18 16 / 0.55);
+  --ace-orange: #f06135;
+  --ace-orange-strong: #b8421a;
+  --ace-gold: #e09900;
+  --ace-charcoal: #151515;
+  --ace-cream: #f8f5f1;
+  --shadow-card: 0 1px 2px rgb(20 18 16 / 0.04), 0 18px 40px -26px rgb(23 43 77 / 0.28),
     inset 0 1px 0 rgb(255 255 255 / 0.75);
-  --shadow-pop: 0 28px 70px -24px rgb(15 23 42 / 0.35), 0 4px 14px rgb(15 23 42 / 0.08);
+  --shadow-pop: 0 28px 70px -24px rgb(20 18 16 / 0.32), 0 4px 14px rgb(20 18 16 / 0.08);
+}
+
+/* Persisted night-time dark option (default stays the light ACE campus theme). */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0c1119;
+  --surface: #141c28;
+  --surface-2: #1c2635;
+  --foreground: #f6f3ee;
+  --muted-foreground: #b7c0cd;
+  --border: #2a3648;
+  --border-strong: #41516a;
+  --brand: #8dbcff;
+  --brand-600: #b3d2ff;
+  --brand-50: #182740;
+  --success: #7fe0b4;
+  --success-600: #0e7a52;
+  --success-700: #b9f5d8;
+  --success-50: #10281f;
+  --warning: #ffd27a;
+  --warning-50: #2c2210;
+  --danger: #ffaaa2;
+  --danger-700: #ffc9c4;
+  --danger-50: #331715;
+  --info: #7ad4f0;
+  --info-50: #102a34;
+  --violet: #c5adff;
+  --violet-50: #241d3c;
+  --ring: #8dbcff;
+  --overlay: rgb(2 6 14 / 0.72);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 22px 48px -28px rgb(0 0 0 / 0.8),
+    inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --shadow-pop: 0 30px 80px -28px rgb(0 0 0 / 0.9), 0 4px 14px rgb(0 0 0 / 0.4);
 }
 
 html[data-high-contrast="true"] {
+  color-scheme: light;
   --background: #ffffff;
   --surface: #ffffff;
   --surface-2: #f3f4f6;
@@ -46,9 +86,9 @@ html[data-high-contrast="true"] {
   --muted-foreground: #1f2937;
   --border: #0f172a;
   --border-strong: #000000;
-  --brand: #1d3fd6;
-  --brand-600: #142fa8;
-  --brand-50: #e6ebff;
+  --brand: #0a47a9;
+  --brand-600: #07357d;
+  --brand-50: #e6efff;
   --success: #065f46;
   --success-600: #065f46;
   --success-700: #064e3b;
@@ -62,7 +102,7 @@ html[data-high-contrast="true"] {
   --info-50: #e0f7fb;
   --violet: #5b21b6;
   --violet-50: #ede9fe;
-  --ring: #1d3fd6;
+  --ring: #0a47a9;
   --shadow-card: none;
 }
 
@@ -93,7 +133,7 @@ html[data-high-contrast="true"] {
 
   --font-sans: var(--font-inter), var(--font-noto-telugu), var(--font-noto-hindi), ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), var(--font-noto-telugu), var(--font-noto-hindi),
+  --font-display: var(--font-poppins), var(--font-inter), var(--font-noto-telugu), var(--font-noto-hindi),
     ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), var(--font-noto-telugu), var(--font-noto-hindi), ui-monospace,
     SFMono-Regular, Menlo, Consolas, monospace;
@@ -122,8 +162,8 @@ html[data-easy-mode="true"][data-large-text="true"] {
 body {
   background-color: var(--background);
   background-image:
-    radial-gradient(1000px 540px at 6% -10%, rgb(99 102 241 / 0.1), transparent 62%),
-    radial-gradient(900px 520px at 100% 0%, rgb(14 165 233 / 0.09), transparent 58%);
+    radial-gradient(1000px 540px at 6% -10%, rgb(10 71 169 / 0.08), transparent 62%),
+    radial-gradient(900px 520px at 100% 0%, rgb(240 97 53 / 0.07), transparent 58%);
   background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-inter), var(--font-noto-telugu), var(--font-noto-hindi), ui-sans-serif, system-ui,
@@ -131,6 +171,12 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   min-height: 100dvh;
+}
+
+html[data-theme="dark"] body {
+  background-image:
+    radial-gradient(1000px 540px at 6% -10%, rgb(72 126 255 / 0.16), transparent 62%),
+    radial-gradient(900px 520px at 100% 0%, rgb(240 97 53 / 0.1), transparent 58%);
 }
 
 html[data-high-contrast="true"] body {
@@ -229,13 +275,13 @@ textarea {
 
 @keyframes hos-pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 rgb(79 70 229 / 0.45);
+    box-shadow: 0 0 0 0 rgb(10 71 169 / 0.45);
   }
   70% {
-    box-shadow: 0 0 0 14px rgb(79 70 229 / 0);
+    box-shadow: 0 0 0 14px rgb(10 71 169 / 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgb(79 70 229 / 0);
+    box-shadow: 0 0 0 0 rgb(10 71 169 / 0);
   }
 }
 
@@ -337,65 +383,47 @@ html[data-reduced-motion="true"] *::after {
 
 /* ── Brand primitives ───────────────────────────────────────────────────── */
 
-/* Wordmark accent: brand indigo on light, electric cyan on dark cosmos. */
+/* Wordmark accent: ACE blue on the light campus theme, brighter blue in night mode. */
 .hos-logo-accent {
   color: var(--brand);
 }
 
 .hos-btn-primary {
-  background-image: linear-gradient(115deg, #4338ca 0%, #3730a3 42%, #6d28d9 100%);
-  box-shadow: 0 12px 28px -12px rgb(67 56 202 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  background-image: linear-gradient(115deg, #0a47a9 0%, #0b3f94 46%, #083578 100%);
+  box-shadow: 0 12px 28px -12px rgb(10 71 169 / 0.72), inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
 .hos-btn-primary:hover {
-  filter: brightness(1.1);
+  filter: brightness(1.08);
   background-color: transparent;
 }
 
 .hos-fab {
-  background-image: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #0891b2 100%);
-  box-shadow: 0 14px 30px -8px rgb(79 70 229 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  background-image: linear-gradient(135deg, #f06135 0%, #d9481f 58%, #e09900 130%);
+  box-shadow: 0 14px 30px -8px rgb(240 97 53 / 0.62), inset 0 1px 0 rgb(255 255 255 / 0.25);
 }
 
-/* ── Deep-space public scope (.hos-cosmos) ──────────────────────────────── */
+/* ── ACE campus public scope (.hos-cosmos) ──────────────────────────────── */
 .hos-cosmos {
-  color-scheme: dark;
-  --background: #050711;
-  --surface: #0c1228;
-  --surface-2: #141c38;
-  --foreground: #f8fafc;
-  --muted-foreground: #aab7d8;
-  --border: rgb(148 163 255 / 0.18);
-  --border-strong: rgb(148 163 255 / 0.36);
-  --brand: #818cf8;
-  --brand-600: #a5b4fc;
-  --brand-50: rgb(99 102 241 / 0.22);
-  --success: #34d399;
-  --success-600: #10b981;
-  --success-700: #6ee7b7;
-  --success-50: rgb(16 185 129 / 0.14);
-  --warning: #fbbf24;
-  --warning-50: rgb(245 158 11 / 0.14);
-  --danger: #fda4af;
-  --danger-700: #fb7185;
-  --danger-50: rgb(244 63 94 / 0.16);
-  --info: #67e8f9;
-  --info-50: rgb(6 182 212 / 0.14);
-  --violet: #c4b5fd;
-  --violet-50: rgb(139 92 246 / 0.18);
-  --ring: #a5b4fc;
-  --overlay: rgb(2 6 23 / 0.72);
-  --shadow-card: 0 24px 60px -30px rgb(0 0 0 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --shadow-pop: 0 32px 80px -28px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(148 163 255 / 0.12);
+  color-scheme: light;
   background-color: var(--background);
   background-image:
-    linear-gradient(rgb(148 163 255 / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(148 163 255 / 0.05) 1px, transparent 1px),
-    radial-gradient(1000px 620px at 8% -6%, rgb(79 70 229 / 0.42), transparent 62%),
-    radial-gradient(820px 540px at 96% 4%, rgb(8 145 178 / 0.3), transparent 58%),
-    radial-gradient(760px 580px at 55% 108%, rgb(147 51 234 / 0.24), transparent 62%);
-  background-size: 56px 56px, 56px 56px, auto, auto, auto;
+    linear-gradient(rgb(10 71 169 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(10 71 169 / 0.035) 1px, transparent 1px),
+    radial-gradient(900px 480px at 100% -10%, rgb(10 71 169 / 0.09), transparent 62%),
+    radial-gradient(760px 440px at 0% 0%, rgb(240 97 53 / 0.08), transparent 58%);
+  background-size: 48px 48px, 48px 48px, auto, auto;
   background-attachment: fixed;
   color: var(--foreground);
+}
+
+html[data-theme="dark"] .hos-cosmos {
+  color-scheme: dark;
+  background-color: var(--background);
+  background-image:
+    linear-gradient(rgb(141 188 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(141 188 255 / 0.05) 1px, transparent 1px),
+    radial-gradient(900px 500px at 100% -10%, rgb(60 118 255 / 0.2), transparent 62%),
+    radial-gradient(760px 460px at 0% 0%, rgb(240 97 53 / 0.12), transparent 58%);
 }
 
 @media (max-width: 640px) {
@@ -405,48 +433,59 @@ html[data-reduced-motion="true"] *::after {
 }
 
 .hos-cosmos .hos-logo-accent {
-  color: #67e8f9;
+  color: var(--brand);
 }
 
 .hos-cosmos .hos-btn-primary {
   background-color: transparent;
-  background-image: linear-gradient(115deg, #4f46e5 0%, #4338ca 42%, #7c3aed 100%);
-  box-shadow: 0 14px 34px -12px rgb(99 102 241 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.24);
+  background-image: linear-gradient(115deg, #0a47a9 0%, #0b3f94 46%, #083578 100%);
+  box-shadow: 0 14px 34px -12px rgb(10 71 169 / 0.72), inset 0 1px 0 rgb(255 255 255 / 0.24);
 }
 .hos-cosmos .hos-btn-primary:hover {
-  filter: brightness(1.12);
+  filter: brightness(1.1);
 }
 
 .hos-cosmos input:not([type="checkbox"]):not([type="radio"]),
 .hos-cosmos textarea,
 .hos-cosmos select {
-  background-color: rgb(4 7 18 / 0.62);
+  background-color: var(--surface);
   color: var(--foreground);
 }
 .hos-cosmos input::placeholder,
 .hos-cosmos textarea::placeholder {
-  color: #93a4c8;
+  color: var(--muted-foreground);
   opacity: 1;
 }
 .hos-cosmos select option {
-  background-color: #0c1228;
-  color: #f8fafc;
+  background-color: var(--surface);
+  color: var(--foreground);
 }
 
 .hos-panel {
-  background: linear-gradient(155deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
-  border: 1px solid rgb(148 163 255 / 0.18);
-  box-shadow: 0 30px 70px -34px rgb(0 0 0 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.1);
-  backdrop-filter: blur(18px);
+  background: linear-gradient(155deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.88));
+  border: 1px solid var(--border);
+  box-shadow: 0 26px 64px -38px rgb(23 43 77 / 0.32), 0 1px 2px rgb(20 18 16 / 0.04),
+    inset 0 1px 0 rgb(255 255 255 / 0.8);
+  backdrop-filter: blur(14px);
+}
+
+html[data-theme="dark"] .hos-panel {
+  background: linear-gradient(155deg, rgb(30 41 60 / 0.94), rgb(20 28 40 / 0.9));
+  border-color: rgb(148 176 226 / 0.18);
+  box-shadow: 0 30px 70px -34px rgb(0 0 0 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.06);
 }
 
 .hos-panel-glow {
   transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
 }
 .hos-panel-glow:hover {
-  border-color: rgb(129 140 248 / 0.55);
-  box-shadow: 0 30px 70px -34px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(34 211 238 / 0.18),
-    0 0 46px -18px rgb(99 102 241 / 0.55);
+  border-color: rgb(10 71 169 / 0.42);
+  box-shadow: 0 28px 64px -36px rgb(10 71 169 / 0.38), 0 0 0 1px rgb(240 97 53 / 0.12);
+}
+html[data-theme="dark"] .hos-panel-glow:hover {
+  border-color: rgb(141 188 255 / 0.55);
+  box-shadow: 0 30px 70px -34px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(240 97 53 / 0.22),
+    0 0 46px -18px rgb(10 71 169 / 0.55);
 }
 
 .hos-chip {
@@ -454,16 +493,21 @@ html[data-reduced-motion="true"] *::after {
   align-items: center;
   gap: 0.5rem;
   border-radius: 999px;
-  border: 1px solid rgb(148 163 255 / 0.24);
-  background: rgb(15 23 52 / 0.62);
+  border: 1px solid rgb(10 71 169 / 0.22);
+  background: rgb(255 255 255 / 0.85);
   padding: 0.4rem 0.75rem;
   font-family: var(--font-jetbrains-mono), var(--font-noto-telugu), var(--font-noto-hindi), ui-monospace, monospace;
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #c7d2fe;
+  color: var(--brand-600);
   backdrop-filter: blur(10px);
+}
+html[data-theme="dark"] .hos-chip {
+  border-color: rgb(141 188 255 / 0.26);
+  background: rgb(22 31 47 / 0.78);
+  color: var(--brand-600);
 }
 
 .hos-eyebrow {
@@ -472,7 +516,10 @@ html[data-reduced-motion="true"] *::after {
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #7dd3fc;
+  color: var(--ace-orange-strong);
+}
+html[data-theme="dark"] .hos-eyebrow {
+  color: #ffad8c;
 }
 
 .hos-link {
@@ -483,49 +530,59 @@ html[data-reduced-motion="true"] *::after {
   text-underline-offset: 3px;
 }
 .hos-cosmos .hos-link {
-  color: #7dd3fc;
+  color: var(--brand);
 }
 .hos-cosmos .hos-link:hover {
-  color: #bae6fd;
+  color: var(--brand-600);
 }
 
 .hos-gradient-text {
-  background-image: linear-gradient(100deg, #ffffff 0%, #dbeafe 26%, #7dd3fc 54%, #a5b4fc 78%, #f0abfc 100%);
+  background-image: linear-gradient(100deg, #0a47a9 0%, #0a47a9 46%, #b8421a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
+}
+html[data-theme="dark"] .hos-gradient-text {
+  background-image: linear-gradient(100deg, #ffffff 0%, #cfe1ff 46%, #ffb08f 100%);
 }
 
 .hos-orb {
   position: absolute;
   border-radius: 999px;
   filter: blur(72px);
-  opacity: 0.55;
+  opacity: 0.32;
   pointer-events: none;
 }
+html[data-theme="dark"] .hos-orb {
+  opacity: 0.42;
+}
 .hos-orb-cyan {
-  background: radial-gradient(circle at 30% 30%, #22d3ee, transparent 66%);
+  background: radial-gradient(circle at 30% 30%, #f06135, transparent 66%);
 }
 .hos-orb-indigo {
-  background: radial-gradient(circle at 40% 40%, #6366f1, transparent 66%);
+  background: radial-gradient(circle at 40% 40%, #0a47a9, transparent 66%);
 }
 .hos-orb-violet {
-  background: radial-gradient(circle at 50% 50%, #a855f7, transparent 66%);
+  background: radial-gradient(circle at 50% 50%, #e09900, transparent 66%);
 }
 
 .hos-grid-fade {
-  background-image: linear-gradient(rgb(148 163 255 / 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(148 163 255 / 0.08) 1px, transparent 1px);
+  background-image: linear-gradient(rgb(10 71 169 / 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(10 71 169 / 0.08) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(ellipse 70% 65% at 50% 40%, #000 25%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 40%, #000 25%, transparent 100%);
+}
+html[data-theme="dark"] .hos-grid-fade {
+  background-image: linear-gradient(rgb(141 188 255 / 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(141 188 255 / 0.1) 1px, transparent 1px);
 }
 
 .hos-orbit-ring {
   position: absolute;
   border-radius: 999px;
-  border: 1px dashed rgb(148 163 255 / 0.24);
+  border: 1px dashed rgb(10 71 169 / 0.24);
   pointer-events: none;
 }
 .hos-orbit-ring::after {
@@ -536,8 +593,11 @@ html[data-reduced-motion="true"] *::after {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #67e8f9;
-  box-shadow: 0 0 16px 2px rgb(34 211 238 / 0.85);
+  background: #f06135;
+  box-shadow: 0 0 16px 2px rgb(240 97 53 / 0.7);
+}
+html[data-theme="dark"] .hos-orbit-ring {
+  border-color: rgb(141 188 255 / 0.26);
 }
 
 .hos-pulse-dot {
@@ -560,30 +620,30 @@ html[data-reduced-motion="true"] *::after {
 
 /* Public page hero icon tile */
 .hos-icon-tile {
-  background-image: linear-gradient(135deg, #4338ca 0%, #4f46e5 45%, #7c3aed 100%);
-  box-shadow: 0 14px 30px -12px rgb(79 70 229 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  background-image: linear-gradient(135deg, #0a47a9 0%, #0d5bc9 58%, #f06135 145%);
+  box-shadow: 0 14px 30px -12px rgb(10 71 169 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
 
 /* ── Operational app chrome ─────────────────────────────────────────────── */
 .hos-rail {
-  background-color: #070b1a;
-  background-image: radial-gradient(520px 300px at 0% 0%, rgb(79 70 229 / 0.34), transparent 70%),
-    radial-gradient(420px 280px at 100% 100%, rgb(8 145 178 / 0.2), transparent 70%);
-  border-right-color: rgb(148 163 255 / 0.14);
-  color: #e2e8f0;
+  background-color: #101113;
+  background-image: radial-gradient(520px 300px at 0% 0%, rgb(10 71 169 / 0.42), transparent 70%),
+    radial-gradient(420px 280px at 100% 100%, rgb(240 97 53 / 0.22), transparent 70%);
+  border-right-color: rgb(255 255 255 / 0.12);
+  color: #f1f3f7;
 }
 .hos-rail .hos-nav-item {
   position: relative;
-  color: #aab7d8;
+  color: #c6ccd8;
 }
 .hos-rail .hos-nav-item:hover {
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(255 255 255 / 0.07);
   color: #ffffff;
 }
 .hos-rail .hos-nav-item[data-active] {
-  background: linear-gradient(90deg, rgb(79 70 229 / 0.44), rgb(34 211 238 / 0.1) 72%, transparent);
+  background: linear-gradient(90deg, rgb(10 71 169 / 0.72), rgb(240 97 53 / 0.14) 78%, transparent);
   color: #ffffff;
-  box-shadow: inset 0 0 0 1px rgb(129 140 248 / 0.24);
+  box-shadow: inset 0 0 0 1px rgb(141 188 255 / 0.28);
 }
 .hos-rail .hos-nav-item[data-active]::before {
   content: "";
@@ -593,14 +653,14 @@ html[data-reduced-motion="true"] *::after {
   bottom: 0.6rem;
   width: 3px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #22d3ee, #a78bfa);
-  box-shadow: 0 0 12px rgb(34 211 238 / 0.8);
+  background: linear-gradient(180deg, #ffb38f, #e09900);
+  box-shadow: 0 0 12px rgb(240 97 53 / 0.75);
 }
 .hos-rail .hos-nav-item[data-active] svg {
-  color: #7dd3fc;
+  color: #ffd0b8;
 }
 .hos-rail :focus-visible {
-  outline-color: #a5b4fc;
+  outline-color: #ffd27a;
 }
 
 .hos-topbar::after {
@@ -610,7 +670,7 @@ html[data-reduced-motion="true"] *::after {
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(99 102 241 / 0.4), rgb(34 211 238 / 0.3), transparent);
+  background: linear-gradient(90deg, transparent, rgb(10 71 169 / 0.45), rgb(240 97 53 / 0.4), transparent);
   pointer-events: none;
 }
 
@@ -619,104 +679,104 @@ html[data-reduced-motion="true"] *::after {
   position: relative;
   overflow: hidden;
   border-radius: 1.75rem;
-  border: 1px solid rgb(148 163 255 / 0.2);
-  background-color: #070c1f;
+  border: 1px solid rgb(10 71 169 / 0.35);
+  background-color: #072b63;
   background-image:
-    linear-gradient(rgb(148 163 255 / 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(148 163 255 / 0.06) 1px, transparent 1px),
-    radial-gradient(700px 340px at 0% 0%, rgb(79 70 229 / 0.46), transparent 66%),
-    radial-gradient(640px 320px at 100% 0%, rgb(8 145 178 / 0.32), transparent 62%);
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    radial-gradient(700px 340px at 0% 0%, rgb(10 71 169 / 0.75), transparent 68%),
+    radial-gradient(640px 320px at 100% 100%, rgb(240 97 53 / 0.35), transparent 64%);
   background-size: 44px 44px, 44px 44px, auto, auto;
-  box-shadow: 0 36px 84px -38px rgb(15 23 42 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.08);
-  color: #f8fafc;
+  box-shadow: 0 36px 84px -38px rgb(6 24 58 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.1);
+  color: #ffffff;
 }
 .hos-cmd-fg {
-  color: #f8fafc;
+  color: #ffffff;
 }
 .hos-cmd-muted {
-  color: #c7d2e8;
+  color: #d3e0f7;
 }
 
 .hos-cmd-panel {
   border-radius: 1.25rem;
-  border: 1px solid rgb(148 163 255 / 0.14);
-  background: rgb(255 255 255 / 0.04);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 .hos-cmd-link {
-  border: 1px solid rgb(148 163 255 / 0.14);
-  background: rgb(255 255 255 / 0.045);
-  color: #f8fafc;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.07);
+  color: #ffffff;
   transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
 }
 .hos-cmd-link:hover {
-  border-color: rgb(129 140 248 / 0.5);
-  background: rgb(99 102 241 / 0.16);
+  border-color: rgb(255 190 160 / 0.62);
+  background: rgb(240 97 53 / 0.2);
   transform: translateY(-1px);
 }
 .hos-cmd-link svg {
-  color: #7dd3fc;
+  color: #ffd0b8;
 }
 .hos-cmd-alert {
-  border: 1px solid rgb(148 163 255 / 0.14);
-  background: rgb(255 255 255 / 0.045);
-  color: #f8fafc;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.07);
+  color: #ffffff;
   transition: border-color 180ms ease, background-color 180ms ease;
 }
 .hos-cmd-alert:hover {
-  border-color: rgb(129 140 248 / 0.48);
+  border-color: rgb(255 190 160 / 0.55);
 }
 .hos-cmd-alert[data-tone="danger"] {
-  border-color: rgb(251 113 133 / 0.34);
-  background: linear-gradient(100deg, rgb(244 63 94 / 0.16), rgb(255 255 255 / 0.03));
+  border-color: rgb(255 170 162 / 0.46);
+  background: linear-gradient(100deg, rgb(255 99 99 / 0.24), rgb(255 255 255 / 0.05));
 }
 .hos-cmd-alert[data-tone="warning"] {
-  border-color: rgb(251 191 36 / 0.32);
-  background: linear-gradient(100deg, rgb(245 158 11 / 0.14), rgb(255 255 255 / 0.03));
+  border-color: rgb(255 210 122 / 0.46);
+  background: linear-gradient(100deg, rgb(224 153 0 / 0.22), rgb(255 255 255 / 0.05));
 }
 .hos-cmd-alert[data-tone="info"] {
-  border-color: rgb(103 232 249 / 0.3);
-  background: linear-gradient(100deg, rgb(6 182 212 / 0.14), rgb(255 255 255 / 0.03));
+  border-color: rgb(154 214 255 / 0.42);
+  background: linear-gradient(100deg, rgb(72 150 230 / 0.22), rgb(255 255 255 / 0.05));
 }
 
 .hos-command-tile {
   position: relative;
   overflow: hidden;
   border-radius: 1.15rem;
-  border: 1px solid rgb(148 163 255 / 0.16);
-  background: linear-gradient(155deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.025));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: linear-gradient(155deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 .hos-command-tile::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--cmd-a, #818cf8), transparent);
+  background: linear-gradient(90deg, transparent, var(--cmd-a, #8dbcff), transparent);
 }
 .hos-command-tile[data-tone="success"] {
-  --cmd-a: #34d399;
+  --cmd-a: #7fe0b4;
 }
 .hos-command-tile[data-tone="info"] {
-  --cmd-a: #22d3ee;
+  --cmd-a: #9ad6ff;
 }
 .hos-command-tile[data-tone="warning"] {
-  --cmd-a: #fbbf24;
+  --cmd-a: #ffd27a;
 }
 .hos-command-tile[data-tone="danger"] {
-  --cmd-a: #fb7185;
+  --cmd-a: #ffaaa2;
 }
 .hos-command-tile[data-tone="violet"] {
-  --cmd-a: #c084fc;
+  --cmd-a: #d5c2ff;
 }
 .hos-command-tile[data-tone="brand"] {
-  --cmd-a: #818cf8;
+  --cmd-a: #8dbcff;
 }
 .hos-command-tile[data-tone="neutral"] {
-  --cmd-a: #94a3b8;
+  --cmd-a: #b7c0cd;
 }
 
-/* Porcelain stat cards */
+/* Stat cards */
 .hos-stat {
   position: relative;
   overflow: hidden;
@@ -727,8 +787,8 @@ html[data-reduced-motion="true"] *::after {
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--stat-a, #6366f1), transparent);
-  opacity: 0.6;
+  background: linear-gradient(90deg, transparent, var(--stat-a, #0a47a9), transparent);
+  opacity: 0.65;
 }
 .hos-stat::after {
   content: "";
@@ -738,28 +798,28 @@ html[data-reduced-motion="true"] *::after {
   right: -54px;
   top: -58px;
   border-radius: 999px;
-  background: radial-gradient(circle, var(--stat-glow, rgb(99 102 241 / 0.12)), transparent 70%);
+  background: radial-gradient(circle, var(--stat-glow, rgb(10 71 169 / 0.12)), transparent 70%);
   pointer-events: none;
 }
 .hos-stat[data-tone="success"] {
-  --stat-a: #10b981;
-  --stat-glow: rgb(16 185 129 / 0.16);
+  --stat-a: #0b8a58;
+  --stat-glow: rgb(11 138 88 / 0.16);
 }
 .hos-stat[data-tone="info"] {
-  --stat-a: #06b6d4;
-  --stat-glow: rgb(6 182 212 / 0.16);
+  --stat-a: #0a7fa5;
+  --stat-glow: rgb(10 127 165 / 0.16);
 }
 .hos-stat[data-tone="warning"] {
-  --stat-a: #f59e0b;
-  --stat-glow: rgb(245 158 11 / 0.18);
+  --stat-a: #e09900;
+  --stat-glow: rgb(224 153 0 / 0.18);
 }
 .hos-stat[data-tone="danger"] {
-  --stat-a: #f43f5e;
-  --stat-glow: rgb(244 63 94 / 0.16);
+  --stat-a: #d13a2e;
+  --stat-glow: rgb(209 58 46 / 0.16);
 }
 .hos-stat[data-tone="violet"] {
-  --stat-a: #a855f7;
-  --stat-glow: rgb(168 85 247 / 0.16);
+  --stat-a: #7a4fc4;
+  --stat-glow: rgb(122 79 196 / 0.16);
 }
 
 /* Warden Easy Mode tiles */
@@ -769,6 +829,9 @@ html[data-reduced-motion="true"] *::after {
   background-image: linear-gradient(150deg, rgb(255 255 255 / 0.9), transparent 58%);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
 }
+html[data-theme="dark"] .hos-easy-tile {
+  background-image: linear-gradient(150deg, rgb(255 255 255 / 0.06), transparent 58%);
+}
 .hos-easy-tile::after {
   content: "";
   position: absolute;
@@ -777,11 +840,11 @@ html[data-reduced-motion="true"] *::after {
   right: -64px;
   bottom: -86px;
   border-radius: 999px;
-  background: radial-gradient(circle, var(--tile-glow, rgb(79 70 229 / 0.2)), transparent 70%);
+  background: radial-gradient(circle, var(--tile-glow, rgb(10 71 169 / 0.2)), transparent 70%);
   pointer-events: none;
 }
 .hos-easy-tile[data-tone="brand"] {
-  --tile-glow: rgb(79 70 229 / 0.24);
+  --tile-glow: rgb(10 71 169 / 0.24);
 }
 .hos-easy-tile[data-tone="success"] {
   --tile-glow: rgb(5 150 105 / 0.24);
@@ -813,37 +876,56 @@ html[data-reduced-motion="true"] *::after {
   right: -56px;
   top: -78px;
   border-radius: 999px;
-  background: radial-gradient(circle, var(--status-glow, rgb(79 70 229 / 0.2)), transparent 70%);
+  background: radial-gradient(circle, var(--status-glow, rgb(10 71 169 / 0.2)), transparent 70%);
   pointer-events: none;
 }
 .hos-student-status[data-tone="success"] {
   --status-glow: rgb(16 185 129 / 0.24);
 }
 .hos-student-status[data-tone="warning"] {
-  --status-glow: rgb(245 158 11 / 0.26);
+  --status-glow: rgb(224 153 0 / 0.26);
 }
 .hos-student-status[data-tone="danger"] {
-  --status-glow: rgb(244 63 94 / 0.24);
+  --status-glow: rgb(240 97 53 / 0.24);
 }
 .hos-student-status[data-tone="info"] {
-  --status-glow: rgb(6 182 212 / 0.24);
+  --status-glow: rgb(10 127 165 / 0.24);
 }
 .hos-student-status[data-tone="violet"] {
-  --status-glow: rgb(139 92 246 / 0.24);
+  --status-glow: rgb(122 79 196 / 0.24);
 }
 .hos-student-status[data-tone="brand"] {
-  --status-glow: rgb(79 70 229 / 0.24);
+  --status-glow: rgb(10 71 169 / 0.24);
 }
 
 /* Student outer desktop stage */
 .hos-student-backdrop {
-  background-color: #050711;
+  background-color: #f3ece3;
   background-image:
-    linear-gradient(rgb(148 163 255 / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(148 163 255 / 0.05) 1px, transparent 1px),
-    radial-gradient(620px 440px at 12% 8%, rgb(79 70 229 / 0.52), transparent 62%),
-    radial-gradient(620px 480px at 88% 88%, rgb(8 145 178 / 0.36), transparent 62%);
+    linear-gradient(rgb(10 71 169 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(10 71 169 / 0.045) 1px, transparent 1px),
+    radial-gradient(620px 440px at 12% 8%, rgb(10 71 169 / 0.2), transparent 62%),
+    radial-gradient(620px 480px at 88% 88%, rgb(240 97 53 / 0.16), transparent 62%);
   background-size: 48px 48px, 48px 48px, auto, auto;
+}
+html[data-theme="dark"] .hos-student-backdrop {
+  background-color: #070b12;
+  background-image:
+    linear-gradient(rgb(141 188 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(141 188 255 / 0.05) 1px, transparent 1px),
+    radial-gradient(620px 440px at 12% 8%, rgb(10 71 169 / 0.42), transparent 62%),
+    radial-gradient(620px 480px at 88% 88%, rgb(240 97 53 / 0.24), transparent 62%);
+}
+
+/* Ensure white text utilities on light token fills remain legible in night mode. */
+html[data-theme="dark"] .bg-brand {
+  color: #07152e;
+}
+html[data-theme="dark"] .bg-danger {
+  color: #2d0b08;
+}
+html[data-theme="dark"] .bg-warning {
+  color: #2a1c00;
 }
 
 /* ── High-contrast overrides for custom decorative scopes ───────────────── */
@@ -856,9 +938,9 @@ html[data-high-contrast="true"] .hos-cosmos {
   --muted-foreground: #1f2937;
   --border: #0f172a;
   --border-strong: #000000;
-  --brand: #1d3fd6;
-  --brand-600: #142fa8;
-  --brand-50: #e6ebff;
+  --brand: #0a47a9;
+  --brand-600: #07357d;
+  --brand-50: #e6efff;
   --success: #065f46;
   --success-600: #065f46;
   --success-700: #064e3b;
@@ -872,7 +954,7 @@ html[data-high-contrast="true"] .hos-cosmos {
   --info-50: #e0f7fb;
   --violet: #5b21b6;
   --violet-50: #ede9fe;
-  --ring: #1d3fd6;
+  --ring: #0a47a9;
   --shadow-card: none;
   --shadow-pop: 0 10px 30px -14px rgb(0 0 0 / 0.35);
   background-image: none;
@@ -914,7 +996,7 @@ html[data-high-contrast="true"] .hos-chip {
 }
 html[data-high-contrast="true"] .hos-eyebrow,
 html[data-high-contrast="true"] .hos-cosmos .hos-link {
-  color: #1d3fd6;
+  color: #0a47a9;
 }
 html[data-high-contrast="true"] .hos-gradient-text {
   background-image: none;
@@ -958,7 +1040,7 @@ html[data-high-contrast="true"] .hos-cmd-alert {
   transform: none;
 }
 html[data-high-contrast="true"] .hos-cmd-link svg {
-  color: #1d3fd6;
+  color: #0a47a9;
 }
 html[data-high-contrast="true"] .hos-command-tile::before,
 html[data-high-contrast="true"] .hos-stat::before,
@@ -981,6 +1063,11 @@ html[data-high-contrast="true"] .hos-icon-tile {
 }
 html[data-high-contrast="true"] .hos-student-backdrop {
   background: #ffffff;
+}
+html[data-high-contrast="true"][data-theme="dark"] .bg-brand,
+html[data-high-contrast="true"][data-theme="dark"] .bg-danger,
+html[data-high-contrast="true"][data-theme="dark"] .bg-warning {
+  color: #ffffff;
 }
 
 /* ── Scroll regions ── */

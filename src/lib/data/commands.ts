@@ -7,25 +7,42 @@ import {
   isActive,
   isAssignedWarden,
   type Actor,
+  type PolicyAction,
 } from "@/lib/domain/policies";
 import {
   avatarUrlSchema,
+  canteenMenuItemSchema,
+  canteenPlaceOrderSchema,
   correctionPatchSchema,
   correctionRequestSchema,
+  createMonitorSchema,
   draftInputSchema,
   emergencyReportSchema,
   hostelCreateSchema,
   hostelPatchSchema,
   locationEvidenceInputSchema,
+  monitorStatusSchema,
   parseOrThrow,
   preferencesPatchSchema,
+  printSubmitSchema,
   settingsPatchSchema,
+  staffCreateSchema,
+  staffPatchSchema,
+  staffRoleSchema,
   studentCreateSchema,
   validateExitRequest,
   wardenCreateSchema,
   type DraftInput,
   type ExitRequestInput,
 } from "@/lib/domain/validation";
+import {
+  canCancelCanteenOrder,
+  canCancelPrintJob,
+  nextCanteenStatus,
+  nextPrintStatus,
+  printTotal,
+  printUnitPrice,
+} from "@/lib/domain/modules";
 import {
   evaluateReturnLocation,
   geofenceConfigOf,
@@ -39,6 +56,9 @@ import {
 import type {
   AppNotification,
   AuditLog,
+  CanteenCategory,
+  CanteenMenuItem,
+  CanteenOrder,
   CorrectionPatch,
   DemoDb,
   EmergencyEvent,
@@ -48,8 +68,11 @@ import type {
   LocationEvidenceInput,
   MovementEvent,
   NotificationType,
+  PrintJob,
   ReturnVerificationMethod,
   Settings,
+  StaffMember,
+  StaffRole,
   UserPreferences,
   WardenResponsibility,
 } from "@/lib/domain/types";
@@ -125,6 +148,27 @@ export type Command =
   | { type: "admin.addHoliday"; name: string; date: string }
   | { type: "admin.removeHoliday"; holidayId: string }
   | { type: "admin.announce"; title: string; body: string; hostelId?: string | null; pinned?: boolean }
+  | { type: "admin.createMonitor"; input: z.input<typeof createMonitorSchema> }
+  | { type: "admin.setMonitorStatus"; profileId: string; status: "active" | "inactive" }
+  | { type: "admin.createStaff"; input: z.input<typeof staffCreateSchema> }
+  | { type: "admin.generateStaff"; hostelId: string; role: StaffRole }
+  | { type: "admin.updateStaff"; staffId: string; patch: z.input<typeof staffPatchSchema> }
+  | { type: "admin.assignStaff"; staffId: string; hostelId: string }
+  | { type: "admin.generateWardens"; hostelId: string }
+  | { type: "canteen.placeOrder"; input: z.input<typeof canteenPlaceOrderSchema> }
+  | {
+      type: "canteen.updateOrderStatus";
+      orderId: string;
+      status: "preparing" | "ready" | "completed" | "cancelled";
+    }
+  | { type: "canteen.saveMenuItem"; input: z.input<typeof canteenMenuItemSchema> }
+  | { type: "canteen.setMenuItemAvailability"; menuItemId: string; available: boolean }
+  | { type: "print.submitJob"; input: z.input<typeof printSubmitSchema> }
+  | {
+      type: "print.updateJobStatus";
+      jobId: string;
+      status: "printing" | "ready" | "collected" | "cancelled";
+    }
   | { type: "notification.markRead"; notificationId: string }
   | { type: "notification.markAllRead" }
   | { type: "preferences.update"; patch: Partial<UserPreferences> }
@@ -223,6 +267,95 @@ function requireOwner(db: DemoDb, profileId: string | null): Actor {
     throw new DomainError("FORBIDDEN", "Only the institution owner can perform this action.");
   }
   return actor;
+}
+
+/** Owner or assistant monitor (semi-admin) for hostel/warden/staff/module operations. */
+function requireManager(db: DemoDb, profileId: string | null, action: PolicyAction): Actor {
+  const actor = requireActor(db, profileId);
+  if (!can(actor, action)) {
+    throw new DomainError("FORBIDDEN", "Only the institution owner or an assistant monitor can perform this action.");
+  }
+  return actor;
+}
+
+const GENERATED_STAFF_NAMES = [
+  "Ravi Kumar",
+  "Priya Nair",
+  "Suresh Babu",
+  "Anitha Reddy",
+  "Manoj Verma",
+  "Lakshmi Prasanna",
+  "Kiran Kumar",
+  "Deepa Menon",
+  "Rahul Shetty",
+  "Swathi Rao",
+  "Naveen Reddy",
+  "Pooja Sharma",
+  "Vijay Bhaskar",
+  "Sneha Patel",
+  "Arun Joshi",
+  "Bhavani Devi",
+  "Ganesh Naik",
+  "Divya Sree",
+  "Prasad Murthy",
+  "Rekha Singh",
+];
+
+const GENERATED_WARDEN_NAMES = [
+  "Meera Krishnan",
+  "Rajeshwari Rao",
+  "Harish Chandra",
+  "Sridevi Nair",
+  "Anil Kumar",
+  "Vasundhara Devi",
+  "Nagesh Rao",
+  "Kalyani Prasad",
+  "Bhaskar Reddy",
+  "Padmaja Sharma",
+  "Srinath Iyer",
+  "Lavanya Menon",
+  "Mahesh Babu",
+  "Jyothi Lakshmi",
+  "Raghavendra Rao",
+];
+
+function uniqueGeneratedName(pool: string[], existing: Set<string>, seed: number): string {
+  for (let i = 0; i < pool.length; i += 1) {
+    const candidate = pool[(seed + i) % pool.length];
+    if (!existing.has(candidate)) return candidate;
+  }
+  const base = pool[seed % pool.length];
+  let n = 2;
+  while (existing.has(`${base} ${n}`)) n += 1;
+  return `${base} ${n}`;
+}
+
+function nextStaffEmployeeId(db: DemoDb): string {
+  let n = 1000 + db.staff.length + 1;
+  while (db.staff.some((s) => s.employeeId === `S-${n}`)) n += 1;
+  return `S-${n}`;
+}
+
+function nextWardenEmployeeId(db: DemoDb): string {
+  let n = 1000 + db.wardens.length + 1;
+  while (db.wardens.some((w) => w.employeeId === `W-${n}`)) n += 1;
+  return `W-${n}`;
+}
+
+function nextOrderCode(prefix: "CQ" | "PR", existingCodes: string[]): string {
+  let max = 1000;
+  for (const code of existingCodes) {
+    const match = /^(?:CQ|PR)-(\d+)$/.exec(code);
+    if (!match) continue;
+    const n = Number(match[1]);
+    if (Number.isFinite(n) && n > max) max = n;
+  }
+  return `${prefix}-${String(max + 1).padStart(4, "0")}`;
+}
+
+function actorHostelId(db: DemoDb, actor: Actor): string | null {
+  if (actor.role !== "student" || !actor.studentId) return null;
+  return db.students.find((s) => s.id === actor.studentId)?.hostelId ?? null;
 }
 
 function getRequest(db: DemoDb, requestId: string): ExitRequest {
@@ -1353,7 +1486,7 @@ export function applyCommand(
     // ───────────────────────────── Admin ─────────────────────────────
 
     case "admin.createHostel": {
-      const actor = requireOwner(db, profileId);
+      const actor = requireManager(db, profileId, "hostel.manage");
       const input = parseOrThrow(hostelCreateSchema, command.input);
       if (!db.campuses.some((c) => c.id === input.campusId)) {
         throw new DomainError("VALIDATION", "Choose a valid campus.", "campusId");
@@ -1381,7 +1514,7 @@ export function applyCommand(
     }
 
     case "admin.updateHostel": {
-      const actor = requireOwner(db, profileId);
+      const actor = requireManager(db, profileId, "hostel.manage");
       const hostel = db.hostels.find((h) => h.id === command.hostelId);
       if (!hostel) throw new DomainError("NOT_FOUND", "Hostel not found.");
       const patch = parseOrThrow(hostelPatchSchema, command.patch);
@@ -1435,7 +1568,7 @@ export function applyCommand(
     }
 
     case "admin.archiveHostel": {
-      const actor = requireOwner(db, profileId);
+      const actor = requireManager(db, profileId, "hostel.manage");
       const hostel = db.hostels.find((h) => h.id === command.hostelId);
       if (!hostel) throw new DomainError("NOT_FOUND", "Hostel not found.");
       hostel.status = command.archived ? "archived" : "active";
@@ -1452,7 +1585,7 @@ export function applyCommand(
     }
 
     case "admin.createWarden": {
-      const actor = requireOwner(db, profileId);
+      const actor = requireManager(db, profileId, "warden.manage");
       const input = parseOrThrow(wardenCreateSchema, command.input);
       const email = input.email.toLowerCase();
       if (db.profiles.some((p) => p.email.toLowerCase() === email)) {
@@ -1500,7 +1633,7 @@ export function applyCommand(
     }
 
     case "admin.updateWarden": {
-      const actor = requireOwner(db, profileId);
+      const actor = requireManager(db, profileId, "warden.manage");
       const warden = db.wardens.find((w) => w.id === command.wardenId);
       if (!warden) throw new DomainError("NOT_FOUND", "Warden not found.");
       const patch = parseOrThrow(wardenPatchSchema, command.patch);
@@ -1552,7 +1685,7 @@ export function applyCommand(
     }
 
     case "admin.setWardenHostels": {
-      const actor = requireOwner(db, profileId);
+      const actor = requireManager(db, profileId, "warden.manage");
       const warden = db.wardens.find((w) => w.id === command.wardenId);
       if (!warden) throw new DomainError("NOT_FOUND", "Warden not found.");
       for (const hid of command.hostelIds) {
@@ -1572,7 +1705,7 @@ export function applyCommand(
     }
 
     case "admin.resetWardenAccess": {
-      const actor = requireOwner(db, profileId);
+      const actor = requireManager(db, profileId, "warden.manage");
       const warden = db.wardens.find((w) => w.id === command.wardenId);
       if (!warden) throw new DomainError("NOT_FOUND", "Warden not found.");
       writeAudit(db, actor, "warden.reset_access", "warden", warden.id, `Access reset for ${profileName(db, warden.profileId)} (sign-in credentials reset out-of-band)`, at);
@@ -1797,6 +1930,467 @@ export function applyCommand(
           hostelId,
         });
       }
+      return db;
+    }
+
+    // ───────────────────────── Assistant monitor + hostel staff ─────────────────────────
+
+    case "admin.createMonitor": {
+      const actor = requireOwner(db, profileId);
+      const input = parseOrThrow(createMonitorSchema, command.input);
+      const email = input.email.toLowerCase();
+      if (db.profiles.some((p) => p.email.toLowerCase() === email)) {
+        throw new DomainError("VALIDATION", "A user with this email already exists.", "email");
+      }
+      const newProfileId = newId("p");
+      db.profiles.push({
+        id: newProfileId,
+        role: "monitor",
+        fullName: input.fullName,
+        email,
+        phone: input.phone,
+        status: "active",
+        createdAt: at,
+      });
+      db.preferences[newProfileId] = defaultPreferences();
+      writeAudit(
+        db,
+        actor,
+        "monitor.create",
+        "profile",
+        newProfileId,
+        `Assistant monitor created: ${input.fullName} (${email})`,
+        at,
+        { email, profileId: newProfileId },
+      );
+      return db;
+    }
+
+    case "admin.setMonitorStatus": {
+      const actor = requireOwner(db, profileId);
+      const input = parseOrThrow(monitorStatusSchema, {
+        profileId: command.profileId,
+        status: command.status,
+      });
+      const profile = db.profiles.find((p) => p.id === input.profileId && p.role === "monitor");
+      if (!profile) throw new DomainError("NOT_FOUND", "Assistant monitor not found.");
+      profile.status = input.status;
+      writeAudit(
+        db,
+        actor,
+        "monitor.status",
+        "profile",
+        profile.id,
+        `Assistant monitor ${input.status === "active" ? "activated" : "deactivated"}: ${profile.fullName}`,
+        at,
+        { status: profile.status },
+      );
+      return db;
+    }
+
+    case "admin.createStaff": {
+      const actor = requireManager(db, profileId, "staff.manage");
+      const input = parseOrThrow(staffCreateSchema, command.input);
+      const hostel = db.hostels.find((h) => h.id === input.hostelId);
+      if (!hostel) throw new DomainError("VALIDATION", "Choose a valid hostel.", "hostelId");
+      let employeeId = input.employeeId?.trim() || "";
+      if (!employeeId) {
+        employeeId = nextStaffEmployeeId(db);
+      } else if (db.staff.some((s) => s.employeeId === employeeId)) {
+        throw new DomainError("VALIDATION", "This employee ID is already in use.", "employeeId");
+      }
+      const member: StaffMember = {
+        id: newId("staff"),
+        hostelId: hostel.id,
+        fullName: input.fullName,
+        role: input.role as StaffRole,
+        employeeId,
+        phone: input.phone,
+        status: "active",
+        createdAt: at,
+      };
+      db.staff.push(member);
+      writeAudit(
+        db,
+        actor,
+        "staff.create",
+        "staff",
+        member.id,
+        `Staff added: ${member.fullName} (${member.role}) at ${hostel.name}`,
+        at,
+        { hostelId: hostel.id, role: member.role, employeeId },
+      );
+      return db;
+    }
+
+    case "admin.generateStaff": {
+      const actor = requireManager(db, profileId, "staff.manage");
+      const hostel = db.hostels.find((h) => h.id === command.hostelId);
+      if (!hostel) throw new DomainError("VALIDATION", "Choose a valid hostel.", "hostelId");
+      const role = parseOrThrow(staffRoleSchema, command.role) as StaffRole;
+      const existingNames = new Set(db.staff.map((s) => s.fullName));
+      const fullName = uniqueGeneratedName(GENERATED_STAFF_NAMES, existingNames, db.staff.length);
+      const member: StaffMember = {
+        id: newId("staff"),
+        hostelId: hostel.id,
+        fullName,
+        role,
+        employeeId: nextStaffEmployeeId(db),
+        phone: `+91 00000 5${String(1000 + db.staff.length + 1).slice(-4)}`,
+        status: "active",
+        createdAt: at,
+      };
+      db.staff.push(member);
+      writeAudit(
+        db,
+        actor,
+        "staff.generate",
+        "staff",
+        member.id,
+        `Staff generated: ${member.fullName} (${role}) for ${hostel.name}`,
+        at,
+        { hostelId: hostel.id, role, employeeId: member.employeeId },
+      );
+      return db;
+    }
+
+    case "admin.updateStaff": {
+      const actor = requireManager(db, profileId, "staff.manage");
+      const member = db.staff.find((s) => s.id === command.staffId);
+      if (!member) throw new DomainError("NOT_FOUND", "Staff member not found.");
+      const patch = parseOrThrow(staffPatchSchema, command.patch);
+      if (patch.hostelId) {
+        if (!db.hostels.some((h) => h.id === patch.hostelId)) {
+          throw new DomainError("VALIDATION", "Choose a valid hostel.", "hostelId");
+        }
+        member.hostelId = patch.hostelId;
+      }
+      if (patch.employeeId && db.staff.some((s) => s.id !== member.id && s.employeeId === patch.employeeId)) {
+        throw new DomainError("VALIDATION", "This employee ID is already in use.", "employeeId");
+      }
+      if (patch.fullName !== undefined) member.fullName = patch.fullName;
+      if (patch.role !== undefined) member.role = patch.role as StaffRole;
+      if (patch.employeeId !== undefined) member.employeeId = patch.employeeId;
+      if (patch.phone !== undefined) member.phone = patch.phone;
+      if (patch.status !== undefined) member.status = patch.status;
+      writeAudit(
+        db,
+        actor,
+        "staff.update",
+        "staff",
+        member.id,
+        `Staff updated: ${member.fullName} (${member.employeeId})`,
+        at,
+        { fields: Object.keys(patch), hostelId: member.hostelId, status: member.status },
+      );
+      return db;
+    }
+
+    case "admin.assignStaff": {
+      const actor = requireManager(db, profileId, "staff.manage");
+      const member = db.staff.find((s) => s.id === command.staffId);
+      if (!member) throw new DomainError("NOT_FOUND", "Staff member not found.");
+      const hostel = db.hostels.find((h) => h.id === command.hostelId);
+      if (!hostel) throw new DomainError("VALIDATION", "Choose a valid hostel.", "hostelId");
+      member.hostelId = hostel.id;
+      writeAudit(
+        db,
+        actor,
+        "staff.assign",
+        "staff",
+        member.id,
+        `${member.fullName} assigned to ${hostel.name}`,
+        at,
+        { hostelId: hostel.id },
+      );
+      return db;
+    }
+
+    case "admin.generateWardens": {
+      const actor = requireManager(db, profileId, "warden.manage");
+      const hostel = db.hostels.find((h) => h.id === command.hostelId);
+      if (!hostel) throw new DomainError("VALIDATION", "Choose a valid hostel.", "hostelId");
+      const code = hostel.code.toLowerCase();
+      let n = 1;
+      while (
+        db.profiles.some((p) => p.email.toLowerCase() === `warden.${code}.${n}@hostelos.demo`)
+      ) {
+        n += 1;
+      }
+      const email = `warden.${code}.${n}@hostelos.demo`;
+      const existingWardenNames = new Set(
+        db.wardens
+          .map((w) => db.profiles.find((p) => p.id === w.profileId)?.fullName)
+          .filter((x): x is string => Boolean(x)),
+      );
+      const fullName = uniqueGeneratedName(GENERATED_WARDEN_NAMES, existingWardenNames, db.wardens.length);
+      const newProfileId = newId("p");
+      db.profiles.push({
+        id: newProfileId,
+        role: "warden",
+        fullName,
+        email,
+        phone: "",
+        status: "active",
+        createdAt: at,
+      });
+      db.preferences[newProfileId] = defaultPreferences();
+      const warden = {
+        id: newId("w"),
+        profileId: newProfileId,
+        employeeId: nextWardenEmployeeId(db),
+        status: "active" as const,
+        hostelIds: [hostel.id],
+        trainingCompleted: false,
+        createdAt: at,
+      };
+      db.wardens.push(warden);
+      writeAudit(
+        db,
+        actor,
+        "warden.generate",
+        "warden",
+        warden.id,
+        `Warden generated: ${fullName} (${warden.employeeId}) for ${hostel.name}`,
+        at,
+        { profileId: newProfileId, hostelIds: warden.hostelIds, email },
+      );
+      return db;
+    }
+
+    // ───────────────────────── Canteen module ─────────────────────────
+
+    case "canteen.placeOrder": {
+      const actor = requireActor(db, profileId);
+      if (!can(actor, "canteen.order")) {
+        throw new DomainError("FORBIDDEN", "You cannot place canteen orders.");
+      }
+      const input = parseOrThrow(canteenPlaceOrderSchema, command.input);
+      const seen = new Set<string>();
+      const lines: CanteenOrder["lines"] = [];
+      for (const line of input.items) {
+        if (seen.has(line.menuItemId)) {
+          throw new DomainError("VALIDATION", "Each menu item can appear only once per order.", "items");
+        }
+        seen.add(line.menuItemId);
+        const item = db.canteenMenu.find((m) => m.id === line.menuItemId);
+        if (!item) {
+          throw new DomainError("VALIDATION", "One of the selected items is no longer on the menu.", "items");
+        }
+        if (!item.available) {
+          throw new DomainError("VALIDATION", `${item.name} is currently unavailable.`, "items");
+        }
+        lines.push({ menuItemId: item.id, name: item.name, price: item.price, quantity: line.quantity });
+      }
+      const total = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+      const order: CanteenOrder = {
+        id: newId("ord"),
+        code: nextOrderCode("CQ", db.canteenOrders.map((o) => o.code)),
+        orderedBy: actor.profileId,
+        hostelId: actorHostelId(db, actor),
+        lines,
+        total,
+        status: "placed",
+        note: input.note,
+        createdAt: at,
+        updatedAt: at,
+        statusUpdatedBy: null,
+      };
+      db.canteenOrders.push(order);
+      writeAudit(
+        db,
+        actor,
+        "canteen.order.place",
+        "canteen_order",
+        order.id,
+        `Canteen order ${order.code} placed by ${actor.fullName} (₹${total})`,
+        at,
+        { code: order.code, total, lines: lines.length, hostelId: order.hostelId },
+      );
+      return db;
+    }
+
+    case "canteen.updateOrderStatus": {
+      const actor = requireActor(db, profileId);
+      const order = db.canteenOrders.find((o) => o.id === command.orderId);
+      if (!order) throw new DomainError("NOT_FOUND", "Canteen order not found.");
+      const from = order.status;
+      const target = command.status;
+      if (target === "cancelled") {
+        const isOrderOwner = order.orderedBy === actor.profileId;
+        if (!can(actor, "canteen.manage") && !isOrderOwner) {
+          throw new DomainError("FORBIDDEN", "You cannot cancel this order.");
+        }
+        if (!canCancelCanteenOrder(order.status)) {
+          throw new DomainError("INVALID_TRANSITION", `This order cannot be cancelled while it is ${order.status}.`);
+        }
+      } else {
+        if (!can(actor, "canteen.manage")) {
+          throw new DomainError("FORBIDDEN", "Only the owner or an assistant monitor can update canteen orders.");
+        }
+        if (nextCanteenStatus(order.status) !== target) {
+          throw new DomainError("INVALID_TRANSITION", `An order cannot move from ${order.status} to ${target}.`);
+        }
+      }
+      order.status = target;
+      order.updatedAt = at;
+      order.statusUpdatedBy = actor.profileId;
+      writeAudit(
+        db,
+        actor,
+        "canteen.order_status",
+        "canteen_order",
+        order.id,
+        `Canteen order ${order.code}: ${from} → ${target}`,
+        at,
+        { orderId: order.id, code: order.code, from, to: target },
+      );
+      return db;
+    }
+
+    case "canteen.saveMenuItem": {
+      const actor = requireManager(db, profileId, "canteen.manage");
+      const input = parseOrThrow(canteenMenuItemSchema, command.input);
+      if (input.menuItemId) {
+        const item = db.canteenMenu.find((m) => m.id === input.menuItemId);
+        if (!item) throw new DomainError("NOT_FOUND", "Menu item not found.");
+        item.name = input.name;
+        item.category = input.category as CanteenCategory;
+        item.price = input.price;
+        item.vegetarian = input.vegetarian;
+        item.updatedAt = at;
+        writeAudit(
+          db,
+          actor,
+          "canteen.menu.update",
+          "canteen_menu_item",
+          item.id,
+          `Menu item updated: ${item.name} (₹${item.price})`,
+          at,
+          { category: item.category, price: item.price, vegetarian: item.vegetarian },
+        );
+        return db;
+      }
+      const item: CanteenMenuItem = {
+        id: newId("menu"),
+        name: input.name,
+        category: input.category as CanteenCategory,
+        price: input.price,
+        vegetarian: input.vegetarian,
+        available: true,
+        createdAt: at,
+        updatedAt: at,
+      };
+      db.canteenMenu.push(item);
+      writeAudit(
+        db,
+        actor,
+        "canteen.menu.create",
+        "canteen_menu_item",
+        item.id,
+        `Menu item added: ${item.name} (₹${item.price})`,
+        at,
+        { category: item.category, price: item.price, vegetarian: item.vegetarian },
+      );
+      return db;
+    }
+
+    case "canteen.setMenuItemAvailability": {
+      const actor = requireManager(db, profileId, "canteen.manage");
+      const item = db.canteenMenu.find((m) => m.id === command.menuItemId);
+      if (!item) throw new DomainError("NOT_FOUND", "Menu item not found.");
+      item.available = command.available;
+      item.updatedAt = at;
+      writeAudit(
+        db,
+        actor,
+        "canteen.menu.availability",
+        "canteen_menu_item",
+        item.id,
+        `${item.name} marked ${item.available ? "available" : "unavailable"}`,
+        at,
+        { available: item.available },
+      );
+      return db;
+    }
+
+    // ───────────────────────── Print / Xerox module ─────────────────────────
+
+    case "print.submitJob": {
+      const actor = requireActor(db, profileId);
+      if (!can(actor, "print.submit")) {
+        throw new DomainError("FORBIDDEN", "You cannot submit print jobs.");
+      }
+      const input = parseOrThrow(printSubmitSchema, command.input);
+      const unitPrice = printUnitPrice(input.colorMode);
+      const total = printTotal(input.pages, input.copies, input.colorMode);
+      const job: PrintJob = {
+        id: newId("job"),
+        code: nextOrderCode("PR", db.printJobs.map((j) => j.code)),
+        submittedBy: actor.profileId,
+        hostelId: actorHostelId(db, actor),
+        fileName: input.fileName,
+        pages: input.pages,
+        copies: input.copies,
+        colorMode: input.colorMode,
+        sides: input.sides,
+        notes: input.notes,
+        unitPrice,
+        total,
+        status: "submitted",
+        createdAt: at,
+        updatedAt: at,
+        statusUpdatedBy: null,
+      };
+      db.printJobs.push(job);
+      writeAudit(
+        db,
+        actor,
+        "print.job.submit",
+        "print_job",
+        job.id,
+        `Print job ${job.code} submitted by ${actor.fullName} (${job.pages}p × ${job.copies}, ₹${total})`,
+        at,
+        { code: job.code, total, pages: job.pages, copies: job.copies, hostelId: job.hostelId },
+      );
+      return db;
+    }
+
+    case "print.updateJobStatus": {
+      const actor = requireActor(db, profileId);
+      const job = db.printJobs.find((j) => j.id === command.jobId);
+      if (!job) throw new DomainError("NOT_FOUND", "Print job not found.");
+      const from = job.status;
+      const target = command.status;
+      if (target === "cancelled") {
+        const isOwner = job.submittedBy === actor.profileId;
+        if (!can(actor, "print.manage") && !isOwner) {
+          throw new DomainError("FORBIDDEN", "You cannot cancel this print job.");
+        }
+        if (!canCancelPrintJob(job.status)) {
+          throw new DomainError("INVALID_TRANSITION", `This print job cannot be cancelled while it is ${job.status}.`);
+        }
+      } else {
+        if (!can(actor, "print.manage")) {
+          throw new DomainError("FORBIDDEN", "Only the owner or an assistant monitor can update print jobs.");
+        }
+        if (nextPrintStatus(job.status) !== target) {
+          throw new DomainError("INVALID_TRANSITION", `A print job cannot move from ${job.status} to ${target}.`);
+        }
+      }
+      job.status = target;
+      job.updatedAt = at;
+      job.statusUpdatedBy = actor.profileId;
+      writeAudit(
+        db,
+        actor,
+        "print.job.status",
+        "print_job",
+        job.id,
+        `Print job ${job.code}: ${from} → ${target}`,
+        at,
+        { jobId: job.id, code: job.code, from, to: target },
+      );
       return db;
     }
 

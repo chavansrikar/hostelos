@@ -4,6 +4,8 @@ import type {
   AuditLog,
   Building,
   Campus,
+  CanteenMenuItem,
+  CanteenOrder,
   Complaint,
   CorrectionRequest,
   DemoDb,
@@ -20,10 +22,12 @@ import type {
   MaintenanceRequest,
   MovementEvent,
   MovementEventType,
+  PrintJob,
   Profile,
   ReasonCategory,
   Room,
   Settings,
+  StaffMember,
   Student,
   UserPreferences,
   VisitorRecord,
@@ -36,7 +40,7 @@ import type {
  * show live-looking activity; the data is NEVER presented as real.
  * Bump DEMO_DB_VERSION whenever the shape changes (resets stale localStorage).
  */
-export const DEMO_DB_VERSION = 2;
+export const DEMO_DB_VERSION = 3;
 
 type Rng = () => number;
 
@@ -1141,6 +1145,182 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     { id: "vis-3", hostelId: "h-krishna", studentId: "stu-003", visitorName: "Lakshmi Sharma", relation: "Mother", purpose: "Parent visit", checkInAt: isoMinus(now, 60 * 48), checkOutAt: isoMinus(now, 60 * 48 - 40) },
   ];
 
+  // ───────────────────────── Hostel staff, canteen, print / xerox modules ─────────────────────────
+  const staffSeed: { hostelId: string; fullName: string; role: StaffMember["role"]; phone: string }[] = [
+    { hostelId: "h-kaveri", fullName: "Venkatesh Rao", role: "assistant_warden", phone: "+91 00000 51001" },
+    { hostelId: "h-kaveri", fullName: "Lakshmi Bai", role: "caretaker", phone: "+91 00000 51002" },
+    { hostelId: "h-kaveri", fullName: "Ramesh Kumar", role: "cook", phone: "+91 00000 51003" },
+    { hostelId: "h-godavari", fullName: "Suresh Yadav", role: "assistant_warden", phone: "+91 00000 51004" },
+    { hostelId: "h-godavari", fullName: "Meena Kumari", role: "housekeeping", phone: "+91 00000 51005" },
+    { hostelId: "h-godavari", fullName: "Anil Deshmukh", role: "security", phone: "+91 00000 51006" },
+    { hostelId: "h-krishna", fullName: "Kavitha Rao", role: "assistant_warden", phone: "+91 00000 51007" },
+    { hostelId: "h-krishna", fullName: "Sunita Sharma", role: "caretaker", phone: "+91 00000 51008" },
+    { hostelId: "h-krishna", fullName: "Prakash Naidu", role: "maintenance", phone: "+91 00000 51009" },
+    { hostelId: "h-narmada", fullName: "Mohan Das", role: "assistant_warden", phone: "+91 00000 51010" },
+    { hostelId: "h-narmada", fullName: "Shanti Devi", role: "office", phone: "+91 00000 51011" },
+  ];
+  const staff: StaffMember[] = staffSeed.map((s, index) => ({
+    id: `staff-${index + 1}`,
+    hostelId: s.hostelId,
+    fullName: s.fullName,
+    role: s.role,
+    employeeId: `S-${1001 + index}`,
+    phone: s.phone,
+    status: "active",
+    createdAt: isoMinus(now, 60 * 24 * 180),
+  }));
+
+  const canteenMenu: CanteenMenuItem[] = [
+    { id: "menu-1", name: "Idli (2 pcs) with Sambar", category: "breakfast", price: 30, vegetarian: true, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-2", name: "Masala Dosa", category: "breakfast", price: 45, vegetarian: true, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-3", name: "Poori Bhaji", category: "breakfast", price: 40, vegetarian: true, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-4", name: "Veg Meals (Rice, Dal, Curry)", category: "meals", price: 70, vegetarian: true, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-5", name: "Egg Fried Rice", category: "meals", price: 85, vegetarian: false, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-6", name: "Chicken Biryani", category: "meals", price: 140, vegetarian: false, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-7", name: "Samosa", category: "snacks", price: 15, vegetarian: true, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-8", name: "Veg Puff", category: "snacks", price: 20, vegetarian: true, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-9", name: "Masala Chai", category: "beverages", price: 12, vegetarian: true, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-10", name: "Cold Coffee", category: "beverages", price: 35, vegetarian: true, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-11", name: "Lemon Soda", category: "beverages", price: 20, vegetarian: true, available: true, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 10) },
+    { id: "menu-12", name: "Chocolate Brownie", category: "snacks", price: 45, vegetarian: true, available: false, createdAt: isoMinus(now, 60 * 24 * 60), updatedAt: isoMinus(now, 60 * 24 * 2) },
+  ];
+
+  const canteenOrders: CanteenOrder[] = [
+    {
+      id: "ord-1",
+      code: "CQ-1001",
+      orderedBy: "p-stu-001",
+      hostelId: "h-kaveri",
+      lines: [
+        { menuItemId: "menu-7", name: "Samosa", price: 15, quantity: 2 },
+        { menuItemId: "menu-9", name: "Masala Chai", price: 12, quantity: 1 },
+      ],
+      total: 42,
+      status: "placed",
+      note: "Less spicy chutney please",
+      createdAt: isoMinus(now, 12),
+      updatedAt: isoMinus(now, 12),
+      statusUpdatedBy: null,
+    },
+    {
+      id: "ord-2",
+      code: "CQ-1002",
+      orderedBy: "p-stu-002",
+      hostelId: "h-godavari",
+      lines: [
+        { menuItemId: "menu-4", name: "Veg Meals (Rice, Dal, Curry)", price: 70, quantity: 1 },
+        { menuItemId: "menu-10", name: "Cold Coffee", price: 35, quantity: 1 },
+      ],
+      total: 105,
+      status: "preparing",
+      note: "",
+      createdAt: isoMinus(now, 22),
+      updatedAt: isoMinus(now, 17),
+      statusUpdatedBy: "p-monitor",
+    },
+    {
+      id: "ord-3",
+      code: "CQ-1003",
+      orderedBy: "p-stu-003",
+      hostelId: "h-krishna",
+      lines: [{ menuItemId: "menu-6", name: "Chicken Biryani", price: 140, quantity: 1 }],
+      total: 140,
+      status: "ready",
+      note: "Pack for takeaway",
+      createdAt: isoMinus(now, 35),
+      updatedAt: isoMinus(now, 28),
+      statusUpdatedBy: "p-monitor",
+    },
+    {
+      id: "ord-4",
+      code: "CQ-1004",
+      orderedBy: "p-stu-001",
+      hostelId: "h-kaveri",
+      lines: [{ menuItemId: "menu-1", name: "Idli (2 pcs) with Sambar", price: 30, quantity: 2 }],
+      total: 60,
+      status: "completed",
+      note: "",
+      createdAt: isoMinus(now, 60 * 3),
+      updatedAt: isoMinus(now, 60 * 2.6),
+      statusUpdatedBy: "p-monitor",
+    },
+  ];
+
+  const printJobs: PrintJob[] = [
+    {
+      id: "job-1",
+      code: "PR-1001",
+      submittedBy: "p-stu-001",
+      hostelId: "h-kaveri",
+      fileName: "data-structures-notes.pdf",
+      pages: 24,
+      copies: 1,
+      colorMode: "bw",
+      sides: "double",
+      notes: "Print all pages",
+      unitPrice: 2,
+      total: 48,
+      status: "submitted",
+      createdAt: isoMinus(now, 8),
+      updatedAt: isoMinus(now, 8),
+      statusUpdatedBy: null,
+    },
+    {
+      id: "job-2",
+      code: "PR-1002",
+      submittedBy: "p-stu-002",
+      hostelId: "h-godavari",
+      fileName: "ece-lab-record.pdf",
+      pages: 32,
+      copies: 2,
+      colorMode: "bw",
+      sides: "single",
+      notes: "Spiral binding not needed",
+      unitPrice: 2,
+      total: 128,
+      status: "printing",
+      createdAt: isoMinus(now, 20),
+      updatedAt: isoMinus(now, 14),
+      statusUpdatedBy: "p-monitor",
+    },
+    {
+      id: "job-3",
+      code: "PR-1003",
+      submittedBy: "p-stu-003",
+      hostelId: "h-krishna",
+      fileName: "seminar-slides.pdf",
+      pages: 12,
+      copies: 1,
+      colorMode: "color",
+      sides: "double",
+      notes: "Colour print for seminar",
+      unitPrice: 10,
+      total: 120,
+      status: "ready",
+      createdAt: isoMinus(now, 45),
+      updatedAt: isoMinus(now, 30),
+      statusUpdatedBy: "p-monitor",
+    },
+    {
+      id: "job-4",
+      code: "PR-1004",
+      submittedBy: "p-stu-001",
+      hostelId: "h-kaveri",
+      fileName: "id-card-copy.pdf",
+      pages: 2,
+      copies: 2,
+      colorMode: "bw",
+      sides: "single",
+      notes: "",
+      unitPrice: 2,
+      total: 8,
+      status: "collected",
+      createdAt: isoMinus(now, 60 * 2),
+      updatedAt: isoMinus(now, 60 * 1.8),
+      statusUpdatedBy: "p-monitor",
+    },
+  ];
+
   // Admin seed audit entries (older than workflow events).
   const seedAuditBase = isoMinus(now, 60 * 24 * 300);
   addAudit("p-owner", "institution.configure", "institution", "inst-1", "Institution profile configured for ACE Engineering College", seedAuditBase);
@@ -1189,6 +1369,10 @@ export function generateDemoDb(nowInput: Date = new Date()): DemoDb {
     complaints,
     maintenance,
     visitors,
+    staff,
+    canteenMenu,
+    canteenOrders,
+    printJobs,
     auditSeq,
   };
 }

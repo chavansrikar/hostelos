@@ -5,6 +5,9 @@ import type {
   AuditLog,
   Building,
   Campus,
+  CanteenCategory,
+  CanteenMenuItem,
+  CanteenOrder,
   Complaint,
   CorrectionPatch,
   CorrectionRequest,
@@ -26,6 +29,9 @@ import type {
   MovementEventType,
   NotificationRules,
   NotificationType,
+  PrintColorMode,
+  PrintJob,
+  PrintSides,
   Profile,
   ReasonCategory,
   ReturnEvidence,
@@ -33,6 +39,8 @@ import type {
   Role,
   Room,
   Settings,
+  StaffMember,
+  StaffRole,
   Student,
   UserPreferences,
   VisitorRecord,
@@ -133,7 +141,11 @@ select jsonb_build_object(
   'visitors', coalesce((select jsonb_agg(to_jsonb(t) order by t.check_in_at, t.id) from public.visitor_records t), '[]'::jsonb),
   'complaints', coalesce((select jsonb_agg(to_jsonb(t) order by t.created_at, t.id) from public.complaints t), '[]'::jsonb),
   'maintenance', coalesce((select jsonb_agg(to_jsonb(t) order by t.created_at, t.id) from public.maintenance_requests t), '[]'::jsonb),
-  'emergencies', coalesce((select jsonb_agg(to_jsonb(t) order by t.created_at, t.id) from public.emergency_events t), '[]'::jsonb)
+  'emergencies', coalesce((select jsonb_agg(to_jsonb(t) order by t.created_at, t.id) from public.emergency_events t), '[]'::jsonb),
+  'staff', coalesce((select jsonb_agg(to_jsonb(t) order by t.created_at, t.id) from public.staff_members t), '[]'::jsonb),
+  'canteenMenu', coalesce((select jsonb_agg(to_jsonb(t) order by t.created_at, t.id) from public.canteen_menu_items t), '[]'::jsonb),
+  'canteenOrders', coalesce((select jsonb_agg(to_jsonb(t) order by t.created_at, t.id) from public.canteen_orders t), '[]'::jsonb),
+  'printJobs', coalesce((select jsonb_agg(to_jsonb(t) order by t.created_at, t.id) from public.print_jobs t), '[]'::jsonb)
 ) as data
 `;
 
@@ -553,6 +565,73 @@ export function mapSnapshot(data: Row): DemoDb | null {
     source: "student-app",
   }));
 
+  const staff: StaffMember[] = list(data.staff).map((r) => ({
+    id: str(r.id),
+    hostelId: str(r.hostel_id),
+    fullName: str(r.full_name),
+    role: (str(r.role) || "caretaker") as StaffRole,
+    employeeId: str(r.employee_id),
+    phone: str(r.phone),
+    status: str(r.status) === "inactive" ? "inactive" : "active",
+    createdAt: iso(r.created_at),
+  }));
+
+  const canteenMenu: CanteenMenuItem[] = list(data.canteenMenu).map((r) => ({
+    id: str(r.id),
+    name: str(r.name),
+    category: (str(r.category) || "snacks") as CanteenCategory,
+    price: num(r.price, 0),
+    vegetarian: bool(r.vegetarian, true),
+    available: bool(r.available, true),
+    createdAt: iso(r.created_at),
+    updatedAt: iso(r.updated_at),
+  }));
+
+  const canteenOrders: CanteenOrder[] = list(data.canteenOrders).map((r) => {
+    const rawLines = Array.isArray(r.lines) ? r.lines : [];
+    const lines = rawLines.map((entry) => {
+      const l = obj(entry);
+      return {
+        menuItemId: str(l.menuItemId ?? l.menu_item_id),
+        name: str(l.name),
+        price: num(l.price, 0),
+        quantity: num(l.quantity, 1),
+      };
+    });
+    return {
+      id: str(r.id),
+      code: str(r.code),
+      orderedBy: str(r.ordered_by),
+      hostelId: strOrNull(r.hostel_id),
+      lines,
+      total: num(r.total, 0),
+      status: (str(r.status) || "placed") as CanteenOrder["status"],
+      note: str(r.note),
+      createdAt: iso(r.created_at),
+      updatedAt: iso(r.updated_at),
+      statusUpdatedBy: strOrNull(r.status_updated_by),
+    };
+  });
+
+  const printJobs: PrintJob[] = list(data.printJobs).map((r) => ({
+    id: str(r.id),
+    code: str(r.code),
+    submittedBy: str(r.submitted_by),
+    hostelId: strOrNull(r.hostel_id),
+    fileName: str(r.file_name),
+    pages: num(r.pages, 1),
+    copies: num(r.copies, 1),
+    colorMode: (str(r.color_mode) || "bw") as PrintColorMode,
+    sides: (str(r.sides) || "single") as PrintSides,
+    notes: str(r.notes),
+    unitPrice: num(r.unit_price, 0),
+    total: num(r.total, 0),
+    status: (str(r.status) || "submitted") as PrintJob["status"],
+    createdAt: iso(r.created_at),
+    updatedAt: iso(r.updated_at),
+    statusUpdatedBy: strOrNull(r.status_updated_by),
+  }));
+
   return {
     version: DEMO_DB_VERSION,
     seededAt: iso(list(data.institutions)[0]?.created_at ?? new Date().toISOString()),
@@ -579,6 +658,10 @@ export function mapSnapshot(data: Row): DemoDb | null {
     complaints,
     maintenance,
     visitors,
+    staff,
+    canteenMenu,
+    canteenOrders,
+    printJobs,
     auditSeq,
   };
 }
