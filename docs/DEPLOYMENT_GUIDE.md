@@ -92,14 +92,14 @@ Rules:
    `NEXT_PUBLIC_DATA_BACKEND=neon` in Vercel, then check `/api/health`
    (`backend: "neon"`, `backendReady: true`) and `scripts/smoke.mjs`.
 
-## 5b. Current live deployment (2026-12-29)
+## 5b. Current live deployment (2026-12-30)
 
 - **Production URL:** https://hostelos-kappa.vercel.app
 - **Vercel project:** `chavansrikars-projects/hostelos`
   (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`, org `team_hUs9RAFo9j62iARCEDZUAr5V`),
   linked to GitHub `chavansrikar/hostelos`.
 - **Mode:** live Neon backend (`NEXT_PUBLIC_DATA_BACKEND=neon` in Production,
-  Preview and Development) with migrations `db/migrations/0001..0012` applied
+  Preview and Development) with migrations `db/migrations/0001..0015` applied
   to Neon. Demo mode remains the default when the variable is unset.
 - **Deploy command used:** snapshot copy excluding `node_modules`, `.next`,
   `.git`, `.env*` → `vercel --prod --yes`, after `npm run lint && npm run
@@ -107,9 +107,17 @@ Rules:
   `npm run test:e2e`.
 - **Verification:** `GET /api/health` → 200 `status: ok, backend: neon,
   backendReady: true, integrationApi: true`; `node scripts/smoke.mjs
-  https://hostelos-kappa.vercel.app` → 34/34 checks pass; authenticated
+  https://hostelos-kappa.vercel.app` → 39/39 checks pass; authenticated
   `/api/v1/integration/*` endpoints return 200 while unauthenticated calls
   return 401.
+- **Latest release deploy (2026-12-30, commit `f963af5`, ACE campus portal):**
+  deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`
+  (`hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to
+  https://hostelos-kappa.vercel.app; `/api/health` 200 `version:"0.2.0"
+  backend:"neon" backendReady:true integrationApi:true`; `scripts/smoke.mjs`
+  **39/39 PASS** (owner + monitor module routes/watchtower/patterns, full
+  student→warden request lifecycle, public report/feedback/updates); live Neon
+  migrations `0013`–`0015` applied before deploy.
 - **Latest hardening redeploy (2026-12-29, commit `2eb2aa8`):** deployment
   `hostelos-51y3eycha-...` ready; `scripts/smoke.mjs` 34/34 PASS; live UI
   overflow 8/8 (public 360px, owner 390px); integration API health/summary 200

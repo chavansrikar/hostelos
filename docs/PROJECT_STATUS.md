@@ -29,8 +29,8 @@ replacement.
 ## Live deployment
 
 - **Production URL:** https://hostelos-kappa.vercel.app
-- **Latest deploy:** commit `2138897` (2026-12-29) — complete Telugu/Hindi localization + Indic typography/overflow fixes; Vercel deployment `hostelos-ew6p57e46-...` (`dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u`), aliased to https://hostelos-kappa.vercel.app. **ACE campus portal release (2026-12-30) is committed locally and pending production deploy — see `SESSION_HANDOFF.md` for the exact deploy record once completed.**
-- **Previous deploy:** commit `741df79` (2026-12-29) — HOSTELOS // NEXUS visual redesign; deployment `hostelos-nvefa0da3-...` (`dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf`).
+- **Latest deploy:** commit `f963af5` (2026-12-30) — ACE campus portal release (correction field, ACE campus theme, productive-time patterns + watchtower, assistant monitor semi-admin + wardens/staff, unified Canteen/Print/Management modules); Vercel deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` (`hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to https://hostelos-kappa.vercel.app. Live smoke **39/39 PASS**; `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`.
+- **Previous deploy:** commit `2138897` (2026-12-29) — complete Telugu/Hindi localization + Indic typography/overflow fixes; deployment `hostelos-ew6p57e46-...` (`dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u`). Earlier: `741df79` (NEXUS redesign, `dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf`).
 - **Project:** `chavansrikars-projects/hostelos` (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`), connected to GitHub `chavansrikar/hostelos`.
 - **Backend on live:** `neon` (Neon Postgres via `NEXT_PUBLIC_DATA_BACKEND=neon`; Vercel env for production/preview/development). Demo mode remains the default when the variable is unset and is always labelled `DEMO DATA`.
 - **Health:** `GET /api/health` → `200` `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":true,...}`.
@@ -51,21 +51,21 @@ replacement.
 | Warden Easy Mode / Advanced Mode | Complete | 6 easy + 5 advanced routes + detail; module shortcuts (`warden-modules`) |
 | Student mobile app | Complete | 8 routes + lifecycle; module shortcuts (`home-modules`) |
 | Owner console | Complete | 11 routes + 2 detail routes incl. `/owner/issues`, `/owner/updates`, watchtower + patterns on `/owner` |
-| Assistant Monitor (semi-admin) | Implemented (tested) | `/monitor` with watchtower/patterns + `/modules/*` manager access; owner-only monitor management on `/modules/management`; no `/owner`, `/warden`, `/student` links |
-| Issue reporting (anon + signed in) + optional correction | Complete (live; correction deploy pending) | `issue_reports.correction` (`0013`), `POST /api/issues`, `/owner/issues`; SQL 12 PASS; vitest + Playwright |
+| Assistant Monitor (semi-admin) | **Live** | `/monitor` with watchtower/patterns + `/modules/*` manager access; owner-only monitor management on `/modules/management`; no `/owner`, `/warden`, `/student` links; migration `0014` applied |
+| Issue reporting (anon + signed in) + optional correction | **Live** | `issue_reports.correction` (`0013`), `POST /api/issues`, `/owner/issues`; SQL 12 PASS; vitest + Playwright |
 | Suggestions & feedback | Complete (live) | kind-aware form + `/feedback`; `issue_reports.kind`, categories per kind; owner kind filter |
 | Website updates changelog | Complete (live) | `site_updates` + `/owner/updates` + public `/updates`; audit `site_update.save|delete` |
-| ACE campus theme + real campus details | Tested (deploy pending) | `src/app/globals.css` tokens, `theme.tsx`, `ace-campus.tsx`, inline bootstrap in `layout.tsx`; day default + persisted night (`hostelos.theme.v1`); `tests/e2e/theme.spec.ts` PASS; axe + 360px overflow PASS |
-| Productive-time patterns + watchtower | Tested (deploy pending) | `src/lib/domain/patterns.ts`, `src/components/shared/operations-intel.tsx`; aggregate-only, no names/rankings; integrated on `/owner`, `/monitor`, `/modules/management`; vitest `patterns.test.ts` + Playwright `modules.spec.ts` PASS |
-| Unified modules: Canteen, Print/Xerox, Management | Tested (deploy pending) | `src/app/modules/*`; migrations `0015`; `manager_*`/`canteen_*`/`print_*` RPCs; RLS; Playwright `modules.spec.ts` 9/9 PASS; SQL 14 PASS; vitest PASS |
+| ACE campus theme + real campus details | **Live** | `src/app/globals.css` tokens, `theme.tsx`, `ace-campus.tsx`, inline bootstrap in `layout.tsx`; day default + persisted night (`hostelos.theme.v1`); `tests/e2e/theme.spec.ts` PASS; axe + 360px overflow PASS |
+| Productive-time patterns + watchtower | **Live** | `src/lib/domain/patterns.ts`, `src/components/shared/operations-intel.tsx`; aggregate-only, no names/rankings; integrated on `/owner`, `/monitor`, `/modules/management`; vitest `patterns.test.ts` + Playwright `modules.spec.ts` PASS |
+| Unified modules: Canteen, Print/Xerox, Management | **Live** | `src/app/modules/*`; migrations `0015`; `manager_*`/`canteen_*`/`print_*` RPCs; RLS; Playwright `modules.spec.ts` 9/9 PASS; SQL 14 PASS; vitest PASS |
 | Profile photos (all roles) + monitor role + repeat-exit intelligence | Complete | `0009_profile_avatar.sql`, `0008_monitor_role.sql`, `0007_correction_keys.sql` |
 | Integration API `/api/v1/integration/*` | **Live** | `src/lib/integration/*` + routes + `0012_integration_api.sql`; vitest 9/9; SQL 11 PASS; live 2026-12-29: health 200, students 200 (`total:130`), requests 200, summary 200, no auth 401, `limit=0` 422, wrong key 401 |
 | HOSTELOS // NEXUS structure + ACE theme | Complete (tested) | NEXUS rail/topbar/command deck/typography structure retained; ACE palette + real campus details default; `docs/DESIGN_SYSTEM.md`; D-026/D-029 |
-| Telugu/Hindi localization + Indic typography | 1846 keys each; new keys tested (deploy pending) | `en`/`te`/`hi` **1846 keys** each; coverage/placeholder guards; new modules/management/canteen/print/watchtower/patterns copy in te/hi; Playwright te/hi module pages + 360px PASS |
+| Telugu/Hindi localization + Indic typography | **Live**; 1846 keys each | `en`/`te`/`hi` **1846 keys** each; coverage/placeholder guards; new modules/management/canteen/print/watchtower/patterns copy in te/hi; Playwright te/hi module pages + 360px PASS |
 | Playwright E2E + axe + responsive + localization + modules | Complete | `npx playwright test` **38/38 PASS** (incl. `modules.spec.ts` 9/9, `theme.spec.ts`, axe, responsive, localization 4/4, public feedback 3/3, owner updates 2/2, owner issues 1/1, authz 4/4); demo-mode server `127.0.0.1:3101` |
 | Load test (`scripts/load-test.mjs`) | Complete | `npm run test:load` local PASS: `GET /api/health` (Neon server), concurrency 5, 2s, 33 requests, 0 errors, p50 296ms, p95 498ms |
-| CI workflow (`.github/workflows/ci.yml`) | **Complete (green on GitHub)** | Last recorded run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on commit `2eb2aa8`: quality PASS, sql PASS, e2e PASS; ACE release run pending push |
-| Vercel production deployment | **Live (Neon backend)** | https://hostelos-kappa.vercel.app (ACE campus portal release deploy pending at time of writing) |
+| CI workflow (`.github/workflows/ci.yml`) | **Complete (green on GitHub)** | Last recorded run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on commit `2eb2aa8`: quality PASS, sql PASS, e2e PASS; ACE release `f963af5` pushed 2026-12-30 (CI run queued) |
+| Vercel production deployment | **Live (Neon backend)** | https://hostelos-kappa.vercel.app — commit `f963af5` (2026-12-30), `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`; live smoke **39/39 PASS** |
 
 ## Checks run (2026-12-30, ACE campus portal session)
 
@@ -78,7 +78,9 @@ replacement.
 - Live Neon migrations applied via `scripts/db-migrate.sh`: `0013_correction_field.sql`, `0014_assistant_monitor.sql`, `0015_modules.sql`; verified `schema_migrations` rows, 12 default `canteen_menu_items`, and all `manager_*`/`canteen_*`/`print_*`/`admin_create_monitor`/`admin_set_monitor_status` functions.
 - 360px overflow audit during development: fixed `ModulesMemberShell` header by hiding logo + sync indicator below `sm` and right-aligning the cluster (`ms-auto`), 315px cluster fits 360px.
 - Axe WCAG 2.1 A/AA serious/critical gate: zero on `/modules`, `/modules/canteen`, `/modules/print`, `/modules/management` (owner + monitor).
-- Live post-deploy smoke/verification: to be recorded in `SESSION_HANDOFF.md` after the production deploy.
+- Post-deploy live verification (2026-12-30, commit `f963af5`, deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`):
+  - `GET https://hostelos-kappa.vercel.app/api/health` → 200 `status:"ok"`, `version:"0.2.0"`, `backend:"neon"`, `backendReady:true`, `integrationApi:true`.
+  - `SMOKE_BASE_URL=https://hostelos-kappa.vercel.app NODE_OPTIONS=--dns-result-order=ipv4first node scripts/smoke.mjs` → **39/39 checks passed** (health, landing demo pill, public report/feedback/updates, all owner pages incl. `/modules*` + watchtower/patterns, monitor watchtower/patterns/module manager panels, student request lifecycle, warden easy/advanced + return verification, student history, sign out, no console/page errors).
 
 ## Risks / watch items
 

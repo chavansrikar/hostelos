@@ -1,6 +1,6 @@
 # Development Session Handoff
 
-> Last updated: 2026-12-30 (ACE campus portal release: correction field, ACE theme, productive-time patterns + watchtower, assistant monitor semi-admin, unified Canteen/Print/Management modules; local gates green and live Neon migrations applied; production deploy pending at time of writing).
+> Last updated: 2026-12-30 (ACE campus portal release: correction field, ACE theme, productive-time patterns + watchtower, assistant monitor semi-admin, unified Canteen/Print/Management modules; local gates green, live Neon migrations applied, production deployed and live smoke 39/39 verified).
 
 ## Project State
 HOSTELOS is **live at https://hostelos-kappa.vercel.app with the Neon Postgres
@@ -33,15 +33,15 @@ remains pending (KI-002).
 Automated verification (local, 2026-12-30): vitest **185/185** (14 files), SQL
 **30/30**, Playwright E2E + axe + responsive + localization + modules
 **38/38**, Neon-mode build with DB env blanked PASS, load test CLI, live smoke
-(34/34 on the prior release; new smoke updated and pending post-deploy run),
-GitHub Actions workflow `.github/workflows/ci.yml`.
+**39/39 PASS** after production deploy of commit `f963af5`, GitHub Actions
+workflow `.github/workflows/ci.yml`.
 
 ## Current Branch
 `feature/production-intelligence` — prior commits `cae149d` (v1 Neon), `70c8a1b`
 (v2 feedback/updates), `b0ec5b8` (integration API), `2eb2aa8` (E2E/axe/CI/load
-test), `741df79` (NEXUS redesign), `2138897` (Telugu/Hindi localization), plus
-docs record commits. ACE campus portal release commit is on this branch
-(see `git log --oneline -5`; docs deployment record commit follows deploy).
+test), `741df79` (NEXUS redesign), `2138897` (Telugu/Hindi localization), `f963af5` (ACE campus portal release),
+plus docs record commits (latest docs deployment-record commit follows
+`f963af5`).
 
 ## Live Deployment
 - URL: https://hostelos-kappa.vercel.app
@@ -49,8 +49,8 @@ docs record commits. ACE campus portal release commit is on this branch
 - Env: `NEXT_PUBLIC_DATA_BACKEND=neon` (prod/preview/dev) + Neon `DATABASE_URL`/`PG*` vars; `INTEGRATION_API_KEYS` set for prod/preview/dev (secret labelled `ace=<key>`; local copy at `/tmp/opencode/integration-key.txt`, chmod 600 — never commit/print); `NEON_AUTH_*` placeholders unused (own auth).
 - Health: `GET /api/health` → 200 `backend: "neon"`, `backendReady: true`, `version: "0.2.0"`, `integrationApi: true`.
 - Public pages: `/`, `/login`, `/report`, `/feedback`, `/updates`; owner console includes `/owner/issues`, `/owner/updates`; modules `/modules`, `/modules/canteen`, `/modules/print`, `/modules/management`.
-- Latest deployment (prior release): `dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u` (`hostelos-ew6p57e46-...`), commit `2138897` (Telugu/Hindi localization), aliased to https://hostelos-kappa.vercel.app.
-- ACE campus portal production deployment: PENDING at time of writing — record deployment id/URL/commit + live smoke result here after `vercel --prod --yes` (see Next Exact Task).
+- **Latest deployment (ACE campus portal, 2026-12-30):** commit `f963af5`, deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` (`https://hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to https://hostelos-kappa.vercel.app.
+- **Previous deployment:** `dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u` (`hostelos-ew6p57e46-...`), commit `2138897` (Telugu/Hindi localization).
 - Deploy method: clean snapshot from `git archive HEAD` into `/tmp/opencode/hostelos-deploy` (no `node_modules`/`.next`/`.env*`) + copied `.vercel/project.json` → `NODE_OPTIONS=--dns-result-order=ipv4first vercel --prod --yes`.
 
 ## Database
@@ -75,15 +75,20 @@ docs record commits. ACE campus portal release commit is on this branch
 - `npm run lint` PASS (0 errors, 0 warnings) · `npx tsc --noEmit` PASS · `npx vitest run` **185/185 PASS** (14 files) · `npm run test:sql` **30/30 PASS** · `npx playwright test` **38/38 PASS** · Neon-mode build without DB env PASS.
 - Live Neon migrations applied and schema verified (see Database).
 
+## Deployment + live verification (2026-12-30)
+- Committed `f963af5` (`feat(ace): ACE campus portal — correction field, campus theme, watchtower, assistant monitor and unified modules`) and pushed to `origin/feature/production-intelligence`.
+- Deployed clean `git archive HEAD` snapshot (`/tmp/opencode/hostelos-deploy`, copied `.vercel/project.json`) via `NODE_OPTIONS=--dns-result-order=ipv4first vercel --prod --yes` → deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`, production alias https://hostelos-kappa.vercel.app (first attempt returned transient `Not authorized`; immediate retry built and aliased successfully).
+- `GET https://hostelos-kappa.vercel.app/api/health` → 200 `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":true}`.
+- `SMOKE_BASE_URL=https://hostelos-kappa.vercel.app NODE_OPTIONS=--dns-result-order=ipv4first node scripts/smoke.mjs` → **39/39 checks passed**: health + demo pill + public report/feedback/updates; owner console all pages incl. `/modules`, `/modules/canteen`, `/modules/print`, `/modules/management` (+ watchtower + patterns), hostel detail and overdue movement; monitor watchtower/patterns/module manager panels; student request → warden approve/exit → return confirm → warden return verify → RETURNED; student pages/history; sign out; 0 console/page errors.
+
 ## Pending (in order)
-1. Commit + push ACE campus portal release, deploy production snapshot, run live smoke (`SMOKE_BASE_URL=https://hostelos-kappa.vercel.app NODE_OPTIONS=--dns-result-order=ipv4first node scripts/smoke.mjs`), record deployment + smoke evidence in docs (`TASKS.md`, `PROJECT_STATUS.md`, `SESSION_HANDOFF.md`, `RELEASE_NOTES.md`, `FEATURE_REGISTRY.md`), commit docs record.
-2. Notification channel adapters (email/SMS/push seams exist, no credentials).
-3. Native review of te/hi translations (KI-002) — all 1846 keys incl. new owner/report/domain/modules/management/canteen/print/watchtower copy need institutional sign-off.
-4. Replace showcase seed/demo accounts with real institution onboarding tooling before production use; retire remaining stale Supabase wording in older design docs (KI-001).
-5. Optional: update GitHub Actions `actions/checkout@v4` / `actions/setup-node@v4` to current majors to clear the Node 20 deprecation annotation.
+1. Notification channel adapters (email/SMS/push seams exist, no credentials).
+2. Native review of te/hi translations (KI-002) — all 1846 keys incl. new owner/report/domain/modules/management/canteen/print/watchtower copy need institutional sign-off.
+3. Replace showcase seed/demo accounts with real institution onboarding tooling before production use; retire remaining stale Supabase wording in older design docs (KI-001).
+4. Optional: update GitHub Actions `actions/checkout@v4` / `actions/setup-node@v4` to current majors to clear the Node 20 deprecation annotation.
 
 ## Known Issues
 - Neon remote latency (~250–300ms warm `/api/health`; seconds cold); KI-002 translations pending native review; KI-013 integration key rotation requires redeploy; real notification credentials absent; showcase seed in Neon; live Neon staff/canteen-orders/print-jobs start empty (default menu seeded by 0015).
 
 ## Next Exact Task
-Push branch and deploy the ACE campus portal production snapshot (migrations `0013–0015` are already applied to Neon), run live smoke against https://hostelos-kappa.vercel.app, and update the deployment/live-verification record in this file and the docs.
+ACE campus portal release is live and verified. Next backlog item: implement notification channel adapters (email/SMS/push) behind the existing documented seam, with config-driven enablement and no-op fallback while real credentials are absent; then arrange native te/hi review (KI-002) and real institution onboarding/seed replacement.

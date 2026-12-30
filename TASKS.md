@@ -4,7 +4,14 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- [ ] ACE campus portal upgrade (2026-12-30): features 3–5 implemented, local gates green, live migrations `0013–0015` applied. Remaining: commit/push, deploy production, live smoke + docs deployment evidence.
+- None — ACE campus portal release shipped and live (commit `f963af5`, migration `0013–0015`). Next backlog item: notification channel adapters.
+
+## Done — ACE campus portal: committed, pushed, deployed, live-verified (2026-12-30)
+- [x] Committed code + docs as `f963af5` (`feat(ace): ACE campus portal — correction field, campus theme, watchtower, assistant monitor and unified modules`; 74 files) and pushed to `origin/feature/production-intelligence`.
+- [x] Deployed clean `git archive HEAD` snapshot (`/tmp/opencode/hostelos-deploy` + copied `.vercel/project.json`) via `NODE_OPTIONS=--dns-result-order=ipv4first vercel --prod --yes` → deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` (`hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased https://hostelos-kappa.vercel.app. (First deploy attempt returned transient `Not authorized`; debug retry built + aliased successfully.)
+- [x] Live health: `GET https://hostelos-kappa.vercel.app/api/health` → 200 `status:"ok" version:"0.2.0" backend:"neon" backendReady:true integrationApi:true`.
+- [x] Live smoke: `SMOKE_BASE_URL=https://hostelos-kappa.vercel.app NODE_OPTIONS=--dns-result-order=ipv4first node scripts/smoke.mjs` → **39/39 checks passed** (owner + monitor module routes/watchtower/patterns, student→warden full request lifecycle, public report/feedback/updates, 0 console/page errors).
+- [x] Deployment evidence recorded in `docs/{PROJECT_STATUS,SESSION_HANDOFF,RELEASE_NOTES,FEATURE_REGISTRY,KNOWN_ISSUES,DEPLOYMENT_GUIDE}.md`; F-091..F-095 marked `DEPLOYED`.
 
 ## Done — ACE campus portal: UI, E2E, gates, live migrations (2026-12-30)
 - [x] Shared intel UI: `src/components/shared/operations-intel.tsx` (`PatternsSection`, `WatchtowerSection`; watchtower card testids `watchtower-<lowercode>`, `data-level`, factual counts only, no student names). Integrated into `/owner` (between live and historical sections) and `/monitor` (after KPIs before `monitor-hostels`).
@@ -23,8 +30,6 @@
 - [x] Unit tests: `src/lib/domain/__tests__/patterns.test.ts` (clipping/timezone/multi-day, aggregates/insights/no-data, watchtower ordering & alerts, list helpers), `modules.test.ts` (pricing, flows, cancel), `src/lib/data/__tests__/modules-commands.test.ts` (monitor creation/permissions, hostel creation, warden generation, staff create/generate/assign/toggle, owner-only locks, canteen orders/status/cancel/menu, print submit/status/cancel), `policies.test.ts` AU-11 monitor policies. Evidence: `npx tsc --noEmit` clean; `npx vitest run` **185/185 PASS** (14 files).
 
 ## Next
-- [ ] Commit + push ACE campus portal work; deploy production; run live smoke and record deployment evidence in docs.
-- [ ] Docs sync (DECISIONS, FEATURE_REGISTRY, PROJECT_STATUS, SESSION_HANDOFF, RELEASE_NOTES, DATABASE_SCHEMA, AUTHORIZATION_MATRIX, API_DOCUMENTATION).
 - [ ] Notification channel adapters (email/SMS/push seams documented, no credentials).
 - [ ] Native review of te/hi translations (KI-002), all keys incl. owner/report/domain/modules copy.
 - [ ] Replace showcase seed/demo accounts with real institution onboarding tooling; retire stale Supabase wording in older docs (KI-001).

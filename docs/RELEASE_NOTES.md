@@ -21,7 +21,7 @@
 ### Verification (local, 2026-12-30)
 - `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **185/185 PASS** (14 files) · `npm run test:sql` **30/30 PASS** · `npx playwright test` **38/38 PASS** (1.8 min) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` with DB env blanked **PASS**.
 - Live Neon migrations `0013`, `0014`, `0015` applied via `scripts/db-migrate.sh`; `schema_migrations` rows + 12 default menu items + all new RPCs verified.
-- Production deploy and live smoke: recorded in `docs/SESSION_HANDOFF.md` after deploy.
+- **Deployed live 2026-12-30** (commit `f963af5`, deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` / `hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`, aliased to https://hostelos-kappa.vercel.app): `/api/health` 200 `version:"0.2.0" backend:"neon" backendReady:true integrationApi:true`; `scripts/smoke.mjs` **39/39 PASS** (owner/monitor module routes + watchtower/patterns + student/warden lifecycle); migrations `0013–0015` already applied to Neon.
 
 ---
 
