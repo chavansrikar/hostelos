@@ -500,3 +500,21 @@ date · status. Future models must read this before changing architecture.
   multiplier) exposed by `src/lib/domain/modules.ts`. Module routes are covered
   by axe + te/hi + 360px E2E checks. Live Neon requires migrations 0014/0015
   before deploying code whose snapshot reads the new tables.
+
+### D-032 — Canonical production URL `hostelos-os.vercel.app`; legacy `hostelos-kappa` redirects
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Decision:** Use `https://hostelos-os.vercel.app` as the single canonical
+  HOSTELOS production origin. Set Vercel env
+  `NEXT_PUBLIC_SITE_URL=https://hostelos-os.vercel.app` (production, preview,
+  development) so metadata resolves against the clean brand URL, and configure
+  the legacy `hostelos-kappa.vercel.app` domain as a Vercel `308` redirect to
+  `hostelos-os.vercel.app`. The bare `hostelos.vercel.app` cannot be claimed by
+  this project (`409 owned-on-other-team` — an unrelated Spanish-language
+  HostelOS PMS owns it).
+- **Reason:** Users asked for a clean HOSTELOS URL without the Vercel
+  auto-generated `-kappa` suffix.
+- **Consequences:** All docs, smoke commands and release evidence point to
+  `https://hostelos-os.vercel.app`; old links keep working via the `308`. A
+  truly bare `hostelos` hostname (e.g. `hostelos.in` / a custom institutional
+  domain) requires owning a custom domain and attaching it to the Vercel
+  project.

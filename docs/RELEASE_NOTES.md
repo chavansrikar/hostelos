@@ -21,7 +21,7 @@
 ### Verification (local, 2026-12-30)
 - `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **185/185 PASS** (14 files) · `npm run test:sql` **30/30 PASS** · `npx playwright test` **38/38 PASS** (1.8 min) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` with DB env blanked **PASS**.
 - Live Neon migrations `0013`, `0014`, `0015` applied via `scripts/db-migrate.sh`; `schema_migrations` rows + 12 default menu items + all new RPCs verified.
-- **Deployed live 2026-12-30** (commit `f963af5`, deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` / `hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`, aliased to https://hostelos-kappa.vercel.app): `/api/health` 200 `version:"0.2.0" backend:"neon" backendReady:true integrationApi:true`; `scripts/smoke.mjs` **39/39 PASS** (owner/monitor module routes + watchtower/patterns + student/warden lifecycle); migrations `0013–0015` already applied to Neon.
+- **Deployed live 2026-12-30** (commit `f963af5`, deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` / `hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`, aliased to https://hostelos-os.vercel.app): `/api/health` 200 `version:"0.2.0" backend:"neon" backendReady:true integrationApi:true`; `scripts/smoke.mjs` **39/39 PASS** (owner/monitor module routes + watchtower/patterns + student/warden lifecycle); migrations `0013–0015` already applied to Neon.
 
 ---
 
@@ -45,7 +45,7 @@
 ### Verification (local, 2026-12-29)
 - `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **145/145 PASS** (11 files) · `npm run test:sql` **24/24 PASS** · Neon-mode `npm run build` without DB env/`.env.local` **PASS** · `npx playwright test` **25/25 PASS** (incl. axe 6/6, responsive 5/5, localization 4/4).
 - Visual language audit `/tmp/opencode/lang-audit.mjs`: **49 page/viewport checks** (landing/login/owner/warden/student/monitor in te/hi incl. 390px) → **0 horizontal overflow, 0 page/console errors**; screenshots `/tmp/opencode/shots/`. Screens retained for native review (KI-002).
-- **Deployed live 2026-12-29** (commit `2138897`, deployment `dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u` / `hostelos-ew6p57e46-...`, aliased to https://hostelos-kappa.vercel.app): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; live JS bundle contains the new te/hi strings; `scripts/smoke.mjs` **34/34 PASS**; live Indic audit `/tmp/opencode/lang-audit-live.mjs` **20/20 checks, 0 horizontal overflow, 0 page/console errors** across landing te/hi (1280/820/390/360), login hi (1280/390), owner te overview/analytics/reports/audit (1280 + overview/analytics 390), owner hi (1280/390), warden te + warden2 hi (1280/390); screenshots `/tmp/opencode/shots-live-i18n/`.
+- **Deployed live 2026-12-29** (commit `2138897`, deployment `dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u` / `hostelos-ew6p57e46-...`, aliased to https://hostelos-os.vercel.app): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; live JS bundle contains the new te/hi strings; `scripts/smoke.mjs` **34/34 PASS**; live Indic audit `/tmp/opencode/lang-audit-live.mjs` **20/20 checks, 0 horizontal overflow, 0 page/console errors** across landing te/hi (1280/820/390/360), login hi (1280/390), owner te overview/analytics/reports/audit (1280 + overview/analytics 390), owner hi (1280/390), warden te + warden2 hi (1280/390); screenshots `/tmp/opencode/shots-live-i18n/`.
 
 ---
 
@@ -78,13 +78,13 @@
 ### Verification (local, 2026-12-29)
 - `npm run lint` clean · `npx tsc --noEmit` clean · `npx vitest run` **131/131** · `npx playwright test` **21/21** (axe WCAG 2.1 A/AA 6/6, responsive 360/390/820/1280 5/5) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` without DB env/`.env.local` **PASS** · `npm run test:sql` **24/24**.
 - Visual QA: 19 desktop/mobile/tablet screenshots (`/tmp/opencode/shots-after/`); landing overflow 0 at 1440/820/390; high-contrast pass (`/tmp/opencode/high-contrast-check.mjs`) `data-high-contrast="true"`, 0 overflow and 0 page errors on `/owner/issues`, `/owner`, `/updates`, `/report`, `/`, screenshots `/tmp/opencode/shots-hc/`.
-- **Deployed live 2026-12-29** (commit `741df79`, deployment `hostelos-nvefa0da3-...` / `dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf`, aliased to https://hostelos-kappa.vercel.app): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; smoke **34/34 PASS**; live UI check **13 pages overflow 0** with 0 page/console errors (public 360px; owner 1440/390 including command deck 1 + 11 compact KPIs, `/owner/issues`, `/owner/updates`; warden 820/360; student 360); integration API no auth 401, Bearer health 200 `keyLabel:"ace"`, summary 200 (130 students, 4 hostels, 82 requests, 8 overdue); live screenshots `/tmp/opencode/shots-live/`.
+- **Deployed live 2026-12-29** (commit `741df79`, deployment `hostelos-nvefa0da3-...` / `dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf`, aliased to https://hostelos-os.vercel.app): `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`; smoke **34/34 PASS**; live UI check **13 pages overflow 0** with 0 page/console errors (public 360px; owner 1440/390 including command deck 1 + 11 compact KPIs, `/owner/issues`, `/owner/updates`; warden 820/360; student 360); integration API no auth 401, Bearer health 200 `keyLabel:"ace"`, summary 200 (130 students, 4 hostels, 82 requests, 8 overdue); live screenshots `/tmp/opencode/shots-live/`.
 
 ---
 
 ## 0.2.0-hardening — 2026-12-29 (E2E/axe test suite, CI, load test, accessibility & responsive hardening)
 
-**Live:** https://hostelos-kappa.vercel.app (Vercel production; Neon backend; `INTEGRATION_API_KEYS` active).
+**Live:** https://hostelos-os.vercel.app (Vercel production; Neon backend; `INTEGRATION_API_KEYS` active).
 
 ### Added
 - **Playwright E2E suite (`tests/e2e/`, `playwright.config.ts`)** — 21 tests in demo mode on `127.0.0.1:3101` (no DB writes): public feedback/suggestions intake (3), owner website updates draft→publish→edit→delete with linked report (2), owner triage kind filters + dialog persistence (1), route guards for anonymous/student/monitor/owner (4), responsive overflow matrix at 360/390/820/1280px (5), axe WCAG 2.1 A/AA gate with zero serious/critical violations on public and owner pages (6). Config falls back to a cached Chromium executable; `E2E_BASE_URL` targets an existing server.
@@ -111,7 +111,7 @@
 
 ## 0.2.0 — 2026-12-29 (Neon live backend, issue reporting, feedback & website updates)
 
-**Live:** https://hostelos-kappa.vercel.app (Vercel production; `NEXT_PUBLIC_DATA_BACKEND=neon`).
+**Live:** https://hostelos-os.vercel.app (Vercel production; `NEXT_PUBLIC_DATA_BACKEND=neon`).
 
 ### Added
 - **Neon Postgres live backend** with own auth (scrypt password hashing, `hostelos_session` cookie, lockout) and pg Pool (`withServiceDb` / `withUserContext` / `withSessionContext`). Migrations `0001..0011` applied to Neon; RLS enabled and RPC-only access.
@@ -133,7 +133,7 @@
 
 ## 0.1.0 — 2026-12-28 (first live deployment, demo backend)
 
-**Live:** https://hostelos-kappa.vercel.app (Vercel production; `DEMO DATA` backend).
+**Live:** https://hostelos-os.vercel.app (Vercel production; `DEMO DATA` backend).
 
 ### Added
 - Phase 0 blueprint: full documentation set (`docs/`), `AGENTS.md`, `.env.example`, `.gitignore`.

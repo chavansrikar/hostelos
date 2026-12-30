@@ -3,7 +3,7 @@
 > Last updated: 2026-12-30 (ACE campus portal release: correction field, ACE theme, productive-time patterns + watchtower, assistant monitor semi-admin, unified Canteen/Print/Management modules; local gates green, live Neon migrations applied, production deployed and live smoke 39/39 verified).
 
 ## Project State
-HOSTELOS is **live at https://hostelos-kappa.vercel.app with the Neon Postgres
+HOSTELOS is **live at https://hostelos-os.vercel.app with the Neon Postgres
 backend** (`NEXT_PUBLIC_DATA_BACKEND=neon` set in Vercel for
 production/preview/development). All role experiences (Owner, Warden Easy +
 Advanced, Student, Assistant Monitor semi-admin) work against persisted Neon
@@ -44,12 +44,12 @@ plus docs record commits (latest docs deployment-record commit follows
 `f963af5`).
 
 ## Live Deployment
-- URL: https://hostelos-kappa.vercel.app
+- URL: https://hostelos-os.vercel.app
 - Vercel project: `chavansrikars-projects/hostelos` (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`), GitHub-connected to `chavansrikar/hostelos`.
 - Env: `NEXT_PUBLIC_DATA_BACKEND=neon` (prod/preview/dev) + Neon `DATABASE_URL`/`PG*` vars; `INTEGRATION_API_KEYS` set for prod/preview/dev (secret labelled `ace=<key>`; local copy at `/tmp/opencode/integration-key.txt`, chmod 600 — never commit/print); `NEON_AUTH_*` placeholders unused (own auth).
 - Health: `GET /api/health` → 200 `backend: "neon"`, `backendReady: true`, `version: "0.2.0"`, `integrationApi: true`.
 - Public pages: `/`, `/login`, `/report`, `/feedback`, `/updates`; owner console includes `/owner/issues`, `/owner/updates`; modules `/modules`, `/modules/canteen`, `/modules/print`, `/modules/management`.
-- **Latest deployment (ACE campus portal, 2026-12-30):** commit `f963af5`, deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` (`https://hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to https://hostelos-kappa.vercel.app.
+- **Latest deployment (ACE campus portal, 2026-12-30):** commit `f963af5`, deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` (`https://hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to https://hostelos-os.vercel.app.
 - **Previous deployment:** `dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u` (`hostelos-ew6p57e46-...`), commit `2138897` (Telugu/Hindi localization).
 - Deploy method: clean snapshot from `git archive HEAD` into `/tmp/opencode/hostelos-deploy` (no `node_modules`/`.next`/`.env*`) + copied `.vercel/project.json` → `NODE_OPTIONS=--dns-result-order=ipv4first vercel --prod --yes`.
 
@@ -77,9 +77,9 @@ plus docs record commits (latest docs deployment-record commit follows
 
 ## Deployment + live verification (2026-12-30)
 - Committed `f963af5` (`feat(ace): ACE campus portal — correction field, campus theme, watchtower, assistant monitor and unified modules`) and pushed to `origin/feature/production-intelligence`.
-- Deployed clean `git archive HEAD` snapshot (`/tmp/opencode/hostelos-deploy`, copied `.vercel/project.json`) via `NODE_OPTIONS=--dns-result-order=ipv4first vercel --prod --yes` → deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`, production alias https://hostelos-kappa.vercel.app (first attempt returned transient `Not authorized`; immediate retry built and aliased successfully).
-- `GET https://hostelos-kappa.vercel.app/api/health` → 200 `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":true}`.
-- `SMOKE_BASE_URL=https://hostelos-kappa.vercel.app NODE_OPTIONS=--dns-result-order=ipv4first node scripts/smoke.mjs` → **39/39 checks passed**: health + demo pill + public report/feedback/updates; owner console all pages incl. `/modules`, `/modules/canteen`, `/modules/print`, `/modules/management` (+ watchtower + patterns), hostel detail and overdue movement; monitor watchtower/patterns/module manager panels; student request → warden approve/exit → return confirm → warden return verify → RETURNED; student pages/history; sign out; 0 console/page errors.
+- Deployed clean `git archive HEAD` snapshot (`/tmp/opencode/hostelos-deploy`, copied `.vercel/project.json`) via `NODE_OPTIONS=--dns-result-order=ipv4first vercel --prod --yes` → deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`, production alias https://hostelos-os.vercel.app (first attempt returned transient `Not authorized`; immediate retry built and aliased successfully).
+- `GET https://hostelos-os.vercel.app/api/health` → 200 `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":true}`.
+- `SMOKE_BASE_URL=https://hostelos-os.vercel.app NODE_OPTIONS=--dns-result-order=ipv4first node scripts/smoke.mjs` → **39/39 checks passed**: health + demo pill + public report/feedback/updates; owner console all pages incl. `/modules`, `/modules/canteen`, `/modules/print`, `/modules/management` (+ watchtower + patterns), hostel detail and overdue movement; monitor watchtower/patterns/module manager panels; student request → warden approve/exit → return confirm → warden return verify → RETURNED; student pages/history; sign out; 0 console/page errors.
 
 ## Pending (in order)
 1. Notification channel adapters (email/SMS/push seams exist, no credentials).

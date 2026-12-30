@@ -4,7 +4,7 @@
 > labelled **DEMO** data backend (browser `localStorage`). Nothing shown in
 > demo mode is live institutional information.
 
-**Live deployment:** **https://hostelos-kappa.vercel.app** — running the
+**Live deployment:** **https://hostelos-os.vercel.app** — running the
 **Neon Postgres live backend** (`NEXT_PUBLIC_DATA_BACKEND=neon`, own auth,
 RLS + SECURITY DEFINER RPCs). Issue/suggestion/feedback reporting, owner
 triage, the website updates changelog, and the read-only integration API are
@@ -46,7 +46,7 @@ npm run test:load    # HTTP load test (set LOAD_PATH, LOAD_CONCURRENCY, ...)
 npm run test:sql     # Postgres 17 (Docker or TEST_DATABASE_URL) migrations + RLS/RPC tests
 npm run verify       # lint + typecheck + unit + build + sql
 node scripts/smoke.mjs http://localhost:3100                  # browser smoke, local
-node scripts/smoke.mjs https://hostelos-kappa.vercel.app     # browser smoke, live
+node scripts/smoke.mjs https://hostelos-os.vercel.app     # browser smoke, live
 ```
 
 ## Demo accounts

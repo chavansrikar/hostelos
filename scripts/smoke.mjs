@@ -2,7 +2,7 @@
 /**
  * Live smoke test — no test runner required.
  *
- *   node scripts/smoke.mjs https://hostelos.vercel.app
+ *   node scripts/smoke.mjs https://hostelos-os.vercel.app
  *   SMOKE_BASE_URL=http://localhost:3100 node scripts/smoke.mjs
  *
  * Signs in through the demo accounts on /login, walks every primary page for

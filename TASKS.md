@@ -4,7 +4,14 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- None — ACE campus portal release shipped and live (commit `f963af5`, migration `0013–0015`). Next backlog item: notification channel adapters.
+- Production resilience hardening + clean URL cutover (in progress): URL cutover done; DB hardening edits in `src/lib/db/{client,http}.ts` still uncommitted.
+
+## Done — Clean canonical URL cutover (2026-12-30)
+- [x] Verified `hostelos.vercel.app` is unavailable: Vercel API `POST /v10/projects/hostelos/domains` → `409 owned-on-other-team` (unrelated Spanish HostelOS PMS serves 200 there).
+- [x] Set Vercel env `NEXT_PUBLIC_SITE_URL=https://hostelos-os.vercel.app` (production, preview, development).
+- [x] Configured `hostelos-kappa.vercel.app` domain redirect → `https://hostelos-os.vercel.app` (Vercel API `PATCH /v9/projects/hostelos/domains/hostelos-kappa.vercel.app`, `redirectStatusCode: 308`).
+- [x] Verified live: `curl -I https://hostelos-kappa.vercel.app/` → `308 Location: https://hostelos-os.vercel.app/`; `GET https://hostelos-os.vercel.app/api/health` → 200 `backend:"neon" backendReady:true integrationApi:true`.
+- [x] Updated canonical URL references in `README.md`, `docs/{DEPLOYMENT_GUIDE,PROJECT_STATUS,SESSION_HANDOFF,RELEASE_NOTES,FEATURE_REGISTRY,DECISIONS}.md` (D-032) and `scripts/smoke.mjs` comment.
 
 ## Done — ACE campus portal: committed, pushed, deployed, live-verified (2026-12-30)
 - [x] Committed code + docs as `f963af5` (`feat(ace): ACE campus portal — correction field, campus theme, watchtower, assistant monitor and unified modules`; 74 files) and pushed to `origin/feature/production-intelligence`.

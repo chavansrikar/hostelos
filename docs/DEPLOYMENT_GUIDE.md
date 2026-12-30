@@ -94,7 +94,12 @@ Rules:
 
 ## 5b. Current live deployment (2026-12-30)
 
-- **Production URL:** https://hostelos-kappa.vercel.app
+- **Production URL:** https://hostelos-os.vercel.app (canonical;
+  `NEXT_PUBLIC_SITE_URL=https://hostelos-os.vercel.app` set for
+  production/preview/development). The legacy `https://hostelos-kappa.vercel.app`
+  domain answers with a Vercel `308` redirect to the canonical URL.
+  `hostelos.vercel.app` cannot be used — Vercel returns `409
+  owned-on-other-team` because an unrelated HostelOS product owns it.
 - **Vercel project:** `chavansrikars-projects/hostelos`
   (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`, org `team_hUs9RAFo9j62iARCEDZUAr5V`),
   linked to GitHub `chavansrikar/hostelos`.
@@ -107,13 +112,13 @@ Rules:
   `npm run test:e2e`.
 - **Verification:** `GET /api/health` → 200 `status: ok, backend: neon,
   backendReady: true, integrationApi: true`; `node scripts/smoke.mjs
-  https://hostelos-kappa.vercel.app` → 39/39 checks pass; authenticated
+  https://hostelos-os.vercel.app` → 39/39 checks pass; authenticated
   `/api/v1/integration/*` endpoints return 200 while unauthenticated calls
   return 401.
 - **Latest release deploy (2026-12-30, commit `f963af5`, ACE campus portal):**
   deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`
   (`hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to
-  https://hostelos-kappa.vercel.app; `/api/health` 200 `version:"0.2.0"
+  https://hostelos-os.vercel.app; `/api/health` 200 `version:"0.2.0"
   backend:"neon" backendReady:true integrationApi:true`; `scripts/smoke.mjs`
   **39/39 PASS** (owner + monitor module routes/watchtower/patterns, full
   student→warden request lifecycle, public report/feedback/updates); live Neon

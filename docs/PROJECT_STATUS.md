@@ -28,8 +28,8 @@ replacement.
 
 ## Live deployment
 
-- **Production URL:** https://hostelos-kappa.vercel.app
-- **Latest deploy:** commit `f963af5` (2026-12-30) — ACE campus portal release (correction field, ACE campus theme, productive-time patterns + watchtower, assistant monitor semi-admin + wardens/staff, unified Canteen/Print/Management modules); Vercel deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` (`hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to https://hostelos-kappa.vercel.app. Live smoke **39/39 PASS**; `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`.
+- **Production URL:** https://hostelos-os.vercel.app (canonical; `NEXT_PUBLIC_SITE_URL` set, legacy `https://hostelos-kappa.vercel.app` 308-redirects here; bare `hostelos.vercel.app` is owned by an unrelated HostelOS project — Vercel `409 owned-on-other-team`).
+- **Latest deploy:** commit `f963af5` (2026-12-30) — ACE campus portal release (correction field, ACE campus theme, productive-time patterns + watchtower, assistant monitor semi-admin + wardens/staff, unified Canteen/Print/Management modules); Vercel deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` (`hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to https://hostelos-os.vercel.app. Live smoke **39/39 PASS**; `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`.
 - **Previous deploy:** commit `2138897` (2026-12-29) — complete Telugu/Hindi localization + Indic typography/overflow fixes; deployment `hostelos-ew6p57e46-...` (`dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u`). Earlier: `741df79` (NEXUS redesign, `dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf`).
 - **Project:** `chavansrikars-projects/hostelos` (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`), connected to GitHub `chavansrikar/hostelos`.
 - **Backend on live:** `neon` (Neon Postgres via `NEXT_PUBLIC_DATA_BACKEND=neon`; Vercel env for production/preview/development). Demo mode remains the default when the variable is unset and is always labelled `DEMO DATA`.
@@ -65,7 +65,7 @@ replacement.
 | Playwright E2E + axe + responsive + localization + modules | Complete | `npx playwright test` **38/38 PASS** (incl. `modules.spec.ts` 9/9, `theme.spec.ts`, axe, responsive, localization 4/4, public feedback 3/3, owner updates 2/2, owner issues 1/1, authz 4/4); demo-mode server `127.0.0.1:3101` |
 | Load test (`scripts/load-test.mjs`) | Complete | `npm run test:load` local PASS: `GET /api/health` (Neon server), concurrency 5, 2s, 33 requests, 0 errors, p50 296ms, p95 498ms |
 | CI workflow (`.github/workflows/ci.yml`) | **Complete (green on GitHub)** | Last recorded run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on commit `2eb2aa8`: quality PASS, sql PASS, e2e PASS; ACE release `f963af5` pushed 2026-12-30 (CI run queued) |
-| Vercel production deployment | **Live (Neon backend)** | https://hostelos-kappa.vercel.app — commit `f963af5` (2026-12-30), `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`; live smoke **39/39 PASS** |
+| Vercel production deployment | **Live (Neon backend)** | https://hostelos-os.vercel.app — commit `f963af5` (2026-12-30), `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`; live smoke **39/39 PASS** |
 
 ## Checks run (2026-12-30, ACE campus portal session)
 
@@ -79,8 +79,8 @@ replacement.
 - 360px overflow audit during development: fixed `ModulesMemberShell` header by hiding logo + sync indicator below `sm` and right-aligning the cluster (`ms-auto`), 315px cluster fits 360px.
 - Axe WCAG 2.1 A/AA serious/critical gate: zero on `/modules`, `/modules/canteen`, `/modules/print`, `/modules/management` (owner + monitor).
 - Post-deploy live verification (2026-12-30, commit `f963af5`, deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`):
-  - `GET https://hostelos-kappa.vercel.app/api/health` → 200 `status:"ok"`, `version:"0.2.0"`, `backend:"neon"`, `backendReady:true`, `integrationApi:true`.
-  - `SMOKE_BASE_URL=https://hostelos-kappa.vercel.app NODE_OPTIONS=--dns-result-order=ipv4first node scripts/smoke.mjs` → **39/39 checks passed** (health, landing demo pill, public report/feedback/updates, all owner pages incl. `/modules*` + watchtower/patterns, monitor watchtower/patterns/module manager panels, student request lifecycle, warden easy/advanced + return verification, student history, sign out, no console/page errors).
+  - `GET https://hostelos-os.vercel.app/api/health` → 200 `status:"ok"`, `version:"0.2.0"`, `backend:"neon"`, `backendReady:true`, `integrationApi:true`.
+  - `SMOKE_BASE_URL=https://hostelos-os.vercel.app NODE_OPTIONS=--dns-result-order=ipv4first node scripts/smoke.mjs` → **39/39 checks passed** (health, landing demo pill, public report/feedback/updates, all owner pages incl. `/modules*` + watchtower/patterns, monitor watchtower/patterns/module manager panels, student request lifecycle, warden easy/advanced + return verification, student history, sign out, no console/page errors).
 
 ## Risks / watch items
 
