@@ -1390,7 +1390,6 @@ export const hi: Record<TranslationKey, string> = {
   "shell.navPrimary": "मुख्य नेविगेशन",
   "shell.studentNav": "छात्र नेविगेशन",
   "shell.wardenTitle": "HOSTELOS — वार्डन",
-  "landing.easyMode": "वार्डन ईज़ी मोड",
   "login.secureAccess": "वापसी पर स्वागत है",
   "login.authMethod": "ईमेल और पासवर्ड",
   "login.demoRoles": "7 डेमो भूमिकाएँ",

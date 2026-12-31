@@ -7,7 +7,6 @@ import {
   Bug,
   Building2,
   CalendarClock,
-  CheckCircle2,
   Clock,
   DoorOpen,
   ExternalLink,
@@ -91,22 +90,26 @@ export default function LandingPage() {
     {
       label: t("warden.home.tileGoingOut"),
       icon: DoorOpen,
-      iconClass: "bg-brand-50 text-brand",
+      card: "border-brand/25 bg-brand-50/70",
+      iconTone: "from-[#0a47a9] to-[#0d5bc9]",
     },
     {
       label: t("warden.home.tileComingBack"),
       icon: LogOut,
-      iconClass: "bg-success-50 text-success",
+      card: "border-success/25 bg-success-50/70",
+      iconTone: "from-[#0e7a55] to-[#0a5f43]",
     },
     {
       label: t("warden.home.tileOutside"),
       icon: Clock,
-      iconClass: "bg-info-50 text-info",
+      card: "border-info/25 bg-info-50/70",
+      iconTone: "from-[#0a5c78] to-[#07465c]",
     },
     {
       label: t("warden.home.tileAssistant"),
       icon: Volume2,
-      iconClass: "bg-violet-50 text-violet",
+      card: "border-violet/25 bg-violet-50/70",
+      iconTone: "from-[#f06135] to-[#c2471b]",
     },
   ];
 
@@ -214,42 +217,26 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Warden Easy Mode preview */}
+            {/* Compact warden preview boxes (previous tinted tile style, no outer card) */}
             <div className="mx-auto w-full max-w-[440px]">
-              <div className="rounded-3xl border border-border bg-surface p-4 shadow-card sm:p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Logo size="sm" />
-                    <span className="truncate text-sm font-semibold text-muted-foreground">
-                      {t("landing.easyMode")}
-                    </span>
-                  </div>
-                  <DemoPill className="hidden shrink-0 sm:inline-flex" />
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-3" aria-hidden="true">
-                  {previewTiles.map((tile) => (
-                    <div
-                      key={tile.label}
-                      className="flex min-h-24 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface-2/50 p-3.5"
+              <div
+                className="grid grid-cols-2 gap-3 sm:gap-4"
+                data-testid="landing-small-boxes"
+                aria-hidden="true"
+              >
+                {previewTiles.map((tile) => (
+                  <div
+                    key={tile.label}
+                    className={`flex min-h-28 flex-col justify-between gap-3 rounded-2xl border p-4 ${tile.card}`}
+                  >
+                    <span
+                      className={`flex size-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${tile.iconTone}`}
                     >
-                      <span
-                        className={`flex size-10 items-center justify-center rounded-xl ${tile.iconClass}`}
-                      >
-                        <tile.icon className="size-5" />
-                      </span>
-                      <span className="text-sm font-semibold leading-tight text-foreground">{tile.label}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div
-                  className="mt-3 flex items-center gap-2.5 rounded-2xl border border-border bg-surface-2/40 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground"
-                  aria-hidden="true"
-                >
-                  <CheckCircle2 className="size-4 shrink-0 text-success" />
-                  <span>{t("voice.confirmNote")}</span>
-                </div>
+                      <tile.icon className="size-5" />
+                    </span>
+                    <span className="text-sm font-semibold leading-tight text-foreground">{tile.label}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

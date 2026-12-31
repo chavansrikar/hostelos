@@ -1405,7 +1405,6 @@ export const en = {
   "shell.navPrimary": "Primary",
   "shell.studentNav": "Student navigation",
   "shell.wardenTitle": "HOSTELOS — Warden",
-  "landing.easyMode": "Warden Easy Mode",
   "login.secureAccess": "Welcome back",
   "login.authMethod": "Email and password",
   "login.demoRoles": "7 demo roles",

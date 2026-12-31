@@ -64,6 +64,17 @@ test.describe("ACE campus theme & persisted appearance", () => {
     await expect(page.getByTestId("pref-theme-light")).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("landing omits the Warden preview card, keeps ACE header branding and compact tinted small boxes", async ({ page }) => {
+    await gotoReady(page, "/");
+    await expect(page.getByTestId("ace-notice-strip")).toContainText("ACE Engineering College");
+    await expect(page.locator("header").getByRole("link", { name: "HOSTELOS" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Warden Easy Mode" })).toHaveCount(0);
+    await expect(page.getByText("Warden Easy Mode", { exact: true })).toHaveCount(0);
+    const smallBoxes = page.getByTestId("landing-small-boxes");
+    await expect(smallBoxes).toBeVisible();
+    await expect(smallBoxes.locator("> div")).toHaveCount(4);
+  });
+
   test("night mode public pages pass axe WCAG 2.1 A/AA (serious/critical)", async ({ page }) => {
     test.slow();
     await page.addInitScript(() => window.localStorage.setItem("hostelos.theme.v1", "dark"));

@@ -1390,7 +1390,6 @@ export const te: Record<TranslationKey, string> = {
   "shell.navPrimary": "ప్రధాన నావిగేషన్",
   "shell.studentNav": "విద్యార్థి నావిగేషన్",
   "shell.wardenTitle": "HOSTELOS — వార్డెన్",
-  "landing.easyMode": "వార్డెన్ సులభ మోడ్",
   "login.secureAccess": "తిరిగి స్వాగతం",
   "login.authMethod": "ఇమెయిల్ మరియు పాస్‌వర్డ్",
   "login.demoRoles": "7 డెమో పాత్రలు",
