@@ -2,8 +2,8 @@
 
 > Last updated: 2026-12-31 (plain ACE campus UI + mobile fit + sign-in scroll
 > fix, D-038; local gates green: tsc/lint clean, vitest 241/241, SQL 36/36,
-> Playwright 48/48, Neon build PASS, local prod smoke 41/41; live deploy/live
-> smoke evidence filled below after verification).
+> Playwright 48/48, Neon build PASS, local prod smoke 41/41; deployed commit
+> `01677af` as `dpl_CJbMyjpj23XVu916CQuX4huG1BCF`, live smoke **41/41 PASS**).
 
 ## Project State
 HOSTELOS is **live at https://hostelos-os.vercel.app with the Neon Postgres
@@ -64,12 +64,12 @@ only (F-101, D-037) — no code/tables/fields.
 (`en`/`te`/`hi`); native review remains pending (KI-002).
 
 ## Current Branch
-`feature/production-intelligence` — previous code commit `7fbc29b` (`feat:
-group exits, issue screenshot annotations/follow-ups, hardening and
-installable PWA`), pushed to `origin/feature/production-intelligence`. The
-plain UI pass is committed on this branch in the next commit (see
-`git log -1`); docs were updated with local gates before deploy and live
-evidence after deploy.
+`feature/production-intelligence` — `01677af` (`feat(ui): plain ACE campus
+redesign, mobile-safe shells and smoke self-heal`) is the deployed code commit
+and is pushed to `origin/feature/production-intelligence`; this live-evidence
+docs commit sits on top and is pushed with it. Its parent is `7fbc29b`
+(`feat: group exits, issue screenshot annotations/follow-ups, hardening and
+installable PWA`).
 
 ## Live Deployment
 - URL: https://hostelos-os.vercel.app (canonical); legacy
@@ -83,12 +83,18 @@ evidence after deploy.
   `DATABASE_URL` (+ server-only `DATABASE_URL_UNPOOLED` local for DDL),
   `INTEGRATION_API_KEYS`, `NEXT_PUBLIC_SITE_URL=https://hostelos-os.vercel.app`;
   own auth (`hostelos_session` cookie, scrypt).
-- **Latest deployment (plain ACE UI pass):** UI_DEPLOY_PENDING
+- **Latest deployment (plain ACE UI pass, commit `01677af`):** deployment
+  `dpl_CJbMyjpj23XVu916CQuX4huG1BCF`
+  (`hostelos-rnpmx9zad-chavansrikars-projects.vercel.app`), aliased to
+  https://hostelos-os.vercel.app — health/PWA/headers/API guards verified,
+  live smoke **41/41 PASS** (2026-12-31, `/tmp/opencode/smoke-live-ui.log`).
 - **Prior deployment (2026-12-30, commit `7fbc29b`):**
   `dpl_DVvZJJARyZU7Jqg8pVRDZW5hNEqd` (`hostelos-6fh58xng3-chavansrikars-projects.vercel.app`),
   aliased to https://hostelos-os.vercel.app; health/PWA/headers/API guards
-  verified, live smoke blocked by a stranded `EXIT_VERIFIED` request from an
-  interrupted earlier run.
+  verified, live smoke attempt on this build passed 35/41 checks (6 failures
+  from a stranded `EXIT_VERIFIED` request from an interrupted earlier run;
+  self-heal shipped in `01677af` and verified by the 2026-12-31 live smoke
+  **41/41**).
 - **Earlier:** `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` (`f963af5`, ACE campus portal,
   smoke 39/39).
 - Deploy method: clean snapshot from `git archive HEAD` into
@@ -108,12 +114,13 @@ evidence after deploy.
   `owner_delete_issue_screenshot`. No new migrations in the plain UI pass.
 - SQL test suite `db/tests/00..17` + migrations `0001..0018` → **36/36 PASS**
   via `npm run test:sql` (Docker Postgres 17).
-- Known live data item: stranded `EXIT_VERIFIED` request
+- Live data after smoke: stranded `EXIT_VERIFIED` request
   `776efbed-dbeb-4daa-beb1-2b1376501b67` for `student@hostelos.demo`
-  (roll `24CS042`, City Central Library, created 2026-12-30 18:14 UTC) from an
-  interrupted smoke run; the updated smoke self-heal should complete it via the
-  app flow on the next live run. Live DB also has historical smoke requests for
-  this student.
+  (roll `24CS042`, City Central Library, created 2026-12-30 18:14 UTC) was
+  completed by the self-heal to `RETURNED` at 2026-12-31 04:56:31 UTC; smoke
+  request `7da9db79-e08b-445e-91ae-336938758b8b` was submitted and `RETURNED`
+  at 04:57:36 UTC; no active request remains for that student. Historical
+  smoke requests remain in the live DB.
 
 ## Verification (local, 2026-12-31)
 - `npx tsc --noEmit` — PASS · `npm run lint` — PASS (0 warnings) ·
@@ -135,7 +142,37 @@ evidence after deploy.
   roles at 360px.
 
 ## Deployment + live verification (2026-12-31)
-- UI_DEPLOY_PENDING
+- Code commit `01677af` deployed from a clean `git archive HEAD` snapshot to
+  Vercel production as deployment `dpl_CJbMyjpj23XVu916CQuX4huG1BCF`
+  (`hostelos-rnpmx9zad-chavansrikars-projects.vercel.app`), aliased to
+  https://hostelos-os.vercel.app (`/tmp/opencode/vercel-ui-deploy2.log`).
+- **HTTP checks (`curl -4`):** `/api/health` → 200
+  `status:"ok" backend:"neon" backendReady:true integrationApi:true`;
+  legacy `https://hostelos-kappa.vercel.app/` → 308 to
+  `https://hostelos-os.vercel.app/`; `/`, `/login`, `/report`, `/feedback`,
+  `/report/status`, `/updates`, `/offline.html`, `/manifest.webmanifest`,
+  `/sw.js`, `/icons/{icon-192,icon-512,icon-maskable-512,apple-touch-icon}.png`
+  → 200. `/sw.js` sends `cache-control: no-cache, no-store, must-revalidate`
+  and `service-worker-allowed: /`; `/` sends CSP, HSTS, `nosniff`,
+  `X-Frame-Options: DENY`, COOP, Referrer-Policy and Permissions-Policy.
+  Hidden NEXUS strings (`GEOFENCE`, `AUDIT STREAM`, `GATE NODE`,
+  `ACE // 01`) are absent from live HTML while plain landing markers are
+  present. API guards: `/api/issues/status?ref=HOS-BAD` → 422;
+  unauthenticated `/api/exit-requests/mates` → 401.
+- **Live smoke:** `node scripts/smoke.mjs https://hostelos-os.vercel.app` →
+  **41/41 PASS** (`/tmp/opencode/smoke-live-ui.log`), covering owner,
+  monitor, warden Easy/Advanced, modules, management panels, student
+  request lifecycle, PWA/security headers and zero console/page errors.
+  This dev host required a temporary Chromium IPv4
+  `--host-resolver-rules=MAP hostelos-os.vercel.app 216.198.79.3` mapping
+  plus raised timeouts; the patch was reverted before commit and is not in
+  the repo.
+- **Self-heal on live data:** the stranded `EXIT_VERIFIED` request
+  `776efbed-dbeb-4daa-beb1-2b1376501b67` was completed to `RETURNED` at
+  2026-12-31 04:56:31 UTC via the student geofence confirm + warden verify
+  return flow; the new smoke request
+  `7da9db79-e08b-445e-91ae-336938758b8b` was submitted and `RETURNED` at
+  04:57:36 UTC; no active requests remain for `student@hostelos.demo`.
 
 ## Pending (in order)
 1. Notification channel adapters (email/SMS/push seams exist, no credentials);
@@ -163,9 +200,10 @@ evidence after deploy.
   showcase seed in live Neon; notification credentials absent.
 
 ## Next Exact Task
-Confirm the live deployment + smoke evidence recorded above against
-https://hostelos-os.vercel.app (or rerun `scripts/smoke.mjs` if needed; note
-this host needs temporary IPv4 host-resolver mapping for Chromium — do not
-commit host-specific hacks). Then move to the next backlog item: notification
-channel adapters behind the existing documented seam, followed by native
-te/hi review (KI-002) and real institution onboarding/seed replacement.
+Live deployment + smoke evidence for `01677af` are verified and recorded above.
+Move to the next backlog item: notification channel adapters (email/SMS/push)
+behind the existing documented seam, followed by native te/hi review (KI-002)
+and real institution onboarding/seed replacement. Note for future live smoke
+runs from this dev host: Chromium needs a temporary IPv4 host-resolver mapping
+(`--host-resolver-rules`) and raised timeouts; never commit host-specific
+hacks.
