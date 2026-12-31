@@ -7,13 +7,10 @@ import {
   Bug,
   Building2,
   CalendarClock,
-  Clock,
-  DoorOpen,
   ExternalLink,
   FlaskConical,
   GraduationCap,
   Languages,
-  LogOut,
   Mail,
   MapPin,
   Megaphone,
@@ -23,7 +20,6 @@ import {
   ShieldCheck,
   Smartphone,
   Users,
-  Volume2,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { ACE_OFFICIAL_SITE, AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus";
@@ -86,33 +82,6 @@ export default function LandingPage() {
     },
   ];
 
-  const previewTiles = [
-    {
-      label: t("warden.home.tileGoingOut"),
-      icon: DoorOpen,
-      card: "border-brand/25 bg-brand-50/70",
-      iconTone: "from-[#0a47a9] to-[#0d5bc9]",
-    },
-    {
-      label: t("warden.home.tileComingBack"),
-      icon: LogOut,
-      card: "border-success/25 bg-success-50/70",
-      iconTone: "from-[#0e7a55] to-[#0a5f43]",
-    },
-    {
-      label: t("warden.home.tileOutside"),
-      icon: Clock,
-      card: "border-info/25 bg-info-50/70",
-      iconTone: "from-[#0a5c78] to-[#07465c]",
-    },
-    {
-      label: t("warden.home.tileAssistant"),
-      icon: Volume2,
-      card: "border-violet/25 bg-violet-50/70",
-      iconTone: "from-[#f06135] to-[#c2471b]",
-    },
-  ];
-
   return (
     <div className="hos-cosmos relative min-h-dvh overflow-x-hidden">
       <a
@@ -126,16 +95,26 @@ export default function LandingPage() {
 
       <header className="sticky top-0 z-40 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
-          <Link href="/" className="focus-ring inline-flex shrink-0 items-center rounded-xl" aria-label="HOSTELOS">
-            <span className="sm:hidden">
-              <LogoMark />
-            </span>
-            <span className="hidden sm:inline-flex">
-              <Logo />
-            </span>
-          </Link>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <img
+              src="/ace-logo.svg"
+              alt={t("ace.campusTitle")}
+              width={1726}
+              height={479}
+              data-testid="ace-header-logo"
+              className="h-7! w-auto shrink-0 rounded-md border border-border bg-white p-0.5 sm:h-9! sm:p-1"
+            />
+            <Link href="/" className="focus-ring inline-flex shrink-0 items-center rounded-xl" aria-label="HOSTELOS">
+              <span className="sm:hidden">
+                <LogoMark />
+              </span>
+              <span className="hidden sm:inline-flex">
+                <Logo />
+              </span>
+            </Link>
+          </div>
 
-          <nav aria-label="HOSTELOS" className="hidden items-center gap-6 text-sm font-medium lg:flex">
+          <nav aria-label="HOSTELOS" className="hidden items-center gap-6 text-sm font-medium xl:flex">
             <a href="#how" className="focus-ring rounded-md text-muted-foreground hover:text-foreground">
               {t("landing.platformEyebrow")}
             </a>
@@ -169,8 +148,8 @@ export default function LandingPage() {
       <main id="main">
         {/* Hero */}
         <section className="relative">
-          <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:py-20">
-            <div className="min-w-0">
+          <div className="relative mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:py-20">
+            <div className="min-w-0 max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   data-testid="ace-campus-chip"
@@ -214,29 +193,6 @@ export default function LandingPage() {
                   {t("landing.languageHint")}
                 </p>
                 <LanguageButtons size="lg" testIdPrefix="lang" tone="light" className="flex-wrap" />
-              </div>
-            </div>
-
-            {/* Compact warden preview boxes (previous tinted tile style, no outer card) */}
-            <div className="mx-auto w-full max-w-[440px]">
-              <div
-                className="grid grid-cols-2 gap-3 sm:gap-4"
-                data-testid="landing-small-boxes"
-                aria-hidden="true"
-              >
-                {previewTiles.map((tile) => (
-                  <div
-                    key={tile.label}
-                    className={`flex min-h-28 flex-col justify-between gap-3 rounded-2xl border p-4 ${tile.card}`}
-                  >
-                    <span
-                      className={`flex size-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${tile.iconTone}`}
-                    >
-                      <tile.icon className="size-5" />
-                    </span>
-                    <span className="text-sm font-semibold leading-tight text-foreground">{tile.label}</span>
-                  </div>
-                ))}
               </div>
             </div>
           </div>
