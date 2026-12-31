@@ -8,10 +8,11 @@
  *  - /api/* (and any non-GET, cross-origin, range or RSC request): never intercepted,
  *    never cached. Live hostel data must always come from the backend.
  *
- * Bump CACHE_NAME when PRECACHE_URLS or the caching strategy changes.
+ * Bump CACHE_NAME when PRECACHE_URLS, the caching strategy or cached asset
+ * contents (offline.html, favicon, icons) change.
  */
 const CACHE_PREFIX = "hostelos-pwa-";
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE_URLS = [

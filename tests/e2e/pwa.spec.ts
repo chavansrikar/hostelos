@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gotoReady } from "./helpers";
 
-const CACHE_NAME = "hostelos-pwa-v1";
+const CACHE_NAME = "hostelos-pwa-v2";
 
 async function cacheKeys(page: Page): Promise<string[]> {
   return page.evaluate(async (cacheName) => {

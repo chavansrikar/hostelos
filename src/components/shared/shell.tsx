@@ -227,7 +227,7 @@ function SidebarLayout({
                 <Menu className="size-5" aria-hidden="true" />
               </button>
               <Link href={home} className="focus-ring rounded-xl lg:hidden" aria-label="HOSTELOS">
-                <LogoMark className="size-8 rounded-xl" iconClassName="size-4" />
+                <LogoMark className="size-8 rounded-xl" iconClassName="size-5" />
               </Link>
               <p className="hidden truncate text-sm font-semibold text-muted-foreground lg:block">{activeLabel}</p>
             </div>
@@ -442,7 +442,7 @@ export function WardenEasyShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex min-h-16 w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5">
           <Link href="/warden" className="focus-ring inline-flex items-center rounded-xl" aria-label={t("shell.wardenTitle")}>
             <span className="sm:hidden">
-              <LogoMark className="size-9" iconClassName="size-5" />
+              <LogoMark className="size-9" iconClassName="size-6" />
             </span>
             <span className="hidden sm:inline-flex">
               <Logo />

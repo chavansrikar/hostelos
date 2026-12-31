@@ -64,10 +64,14 @@ test.describe("ACE campus theme & persisted appearance", () => {
     await expect(page.getByTestId("pref-theme-light")).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("landing omits the Warden preview card and all preview tiles, keeps ACE header branding", async ({ page }) => {
+  test("landing omits the Warden preview card and all preview tiles, keeps ACE header branding and hostel building mark", async ({ page }) => {
     await gotoReady(page, "/");
     await expect(page.getByTestId("ace-notice-strip")).toContainText("ACE Engineering College");
-    await expect(page.locator("header").getByRole("link", { name: "HOSTELOS" })).toBeVisible();
+    const brand = page.locator("header").getByRole("link", { name: "HOSTELOS" });
+    await expect(brand).toBeVisible();
+    // Hostel building mark (dome + roof + balcony + double doors) replaced the old door glyph.
+    await expect(brand.locator("svg:visible").first()).toBeVisible();
+    await expect(brand.locator("path[d^='M13 10.4']").first()).toBeAttached();
     const aceLogo = page.locator("header").getByTestId("ace-header-logo");
     await expect(aceLogo).toBeVisible();
     await expect(aceLogo).toHaveAttribute("alt", "ACE Engineering College, Ankushapur");
@@ -82,6 +86,11 @@ test.describe("ACE campus theme & persisted appearance", () => {
     await expect(page.getByText("Students Coming Back", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Students Currently Outside", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Help / Voice Assistant", { exact: true })).toHaveCount(0);
+    // Refined landing: single demo pill on the compact notice card, three role cards, no duplicate CTA band.
+    await expect(page.getByTestId("demo-pill")).toBeVisible();
+    await expect(page.getByTestId("demo-banner")).toHaveCount(0);
+    await expect(page.locator("#roles article")).toHaveCount(3);
+    await expect(page.getByTestId("landing-cta-login")).toHaveCount(0);
   });
 
   test("night mode public pages pass axe WCAG 2.1 A/AA (serious/critical)", async ({ page }) => {
