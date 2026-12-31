@@ -1,11 +1,15 @@
 # HOSTELOS — Design System
 
-> **Current direction (2026-12-31, D-038): plain ACE campus UI.** HOSTELOS
-> should look like an ordinary, well-built college portal: quiet surfaces,
-> clear type, solid buttons, bordered cards, plain-English labels and no
-> decorative effects. The earlier NEXUS "cinematic/command-deck" styling was
-> removed from the product and its CSS/classes deleted. Historical decisions
-> live in `docs/DECISIONS.md` (D-026..D-030, D-038) and older release notes.
+> **Current direction (2026-12-31, D-038 + D-040): plain ACE campus UI.**
+> HOSTELOS should look like an ordinary, well-built college portal: quiet
+> surfaces, clear type, solid buttons, bordered cards, plain-English labels
+> and no decorative effects. The earlier NEXUS "cinematic/command-deck"
+> styling was removed from the product and its CSS/classes deleted. The
+> landing page is a clean single-column hero — no Warden preview card and no
+> preview tiles (D-039/D-040) — and its header carries the official ACE
+> college logo beside the HOSTELOS logo under the gold ACE notice strip.
+> Historical decisions live in `docs/DECISIONS.md` (D-026..D-030, D-038,
+> D-039, D-040) and older release notes.
 
 ## 1. Brand
 
@@ -22,8 +26,12 @@
 - **Campus identity:** real ACE Engineering College details in the footer and
   landing page (Ankushapur, Ghatkesar Mandal, Medchal District, Telangana –
   501301; `admissions@aceec.ac.in`; `+91 8712225044`; Mon–Sat 09:30–16:30) with
-  the official site link (`https://www.aceec.ac.in`). The landing page is clear
-  that HOSTELOS is an independent project from ACE students.
+  the official site link (`https://www.aceec.ac.in`). The landing header shows
+  the official ACE college logo (`public/ace-logo.svg`, self-hosted from the
+  college website, `data-testid="ace-header-logo"`) inside a plain white tile
+  beside the HOSTELOS logo so it stays legible in light and dark themes. The
+  landing page is clear that HOSTELOS is an independent project from ACE
+  students.
 
 ## 2. Colour tokens
 
@@ -152,15 +160,23 @@ Each status renders `icon + label + tone` (never colour alone):
   Bottom nav pads for `env(safe-area-inset-bottom)`.
 
 ### Auth / landing / public pages
-- **Landing `/`**: plain cream page — header with logo, language buttons,
-  theme toggle and sign-in; hero with `landing-title` headline, short copy,
+- **Landing `/`**: plain cream page — gold ACE notice strip (`ace-notice-strip`)
+  and sticky header with the official ACE college logo
+  (`ace-header-logo`, `/ace-logo.svg` in a white tile, `h-7! sm:h-9!`) followed
+  by the HOSTELOS logo (`LogoMark` on mobile, full `Logo` `sm+`), theme toggle,
+  `demo-pill` (`md+`) and sign-in; section nav links appear at `xl+` so the
+  header stays single-line with the added college logo. Hero is a single
+  left-aligned column (`max-w-3xl`): `landing-title` headline, short copy,
   solid primary buttons (`landing-cta-login`, `landing-cta-updates`,
-  `InstallAppButton` `pwa-install`) and the ACE campus chip
-  (`ace-campus-chip`); Warden Easy Mode preview card (`demo-pill` visible
-  `sm+`); five feature pillars (`ace-campus-section` / `landing-login-link`
-  etc.); three role cards; demo notice; footer with official ACE link
-  (`ace-official-link`) and public links (`/report`, `/feedback`, `/updates`).
-  All original landing testids preserved.
+  `InstallAppButton` `pwa-install`), the ACE campus chip (`ace-campus-chip`)
+  and language buttons. No Warden preview card, no preview tiles and no
+  `landing-small-boxes` grid (D-039/D-040). Then the demo notice, five
+  feature pillars (`ace-campus-section` / `landing-login-link` etc.), three
+  role cards, the ACE campus details section, CTA band and footer with
+  official ACE link (`ace-official-link`) and public links (`/report`,
+  `/feedback`, `/updates`). All original landing testids preserved. The
+  header logo is decorative-plus-identity (`alt` uses localized
+  `ace.campusTitle`) and loads from the self-hosted SVG (CSP `img-src 'self'`).
 - **Login `/login`**: split layout — left sign-in card (welcome back, email +
   password, public links, demo banner/reset), right list of 7 plain demo
   account cards (`demo-account-*`) in 2 columns.
@@ -245,7 +261,7 @@ overlay `var(--overlay)`, no blur; right drawer pads safe areas), `Sheet`
   (zero serious/critical) in light and dark themes.
 - Demo data is always labelled `DEMO DATA` (`DemoPill`/`DemoBanner`).
 - All user-facing labels/actions are localized through `t()` (`en`/`te`/`hi`,
-  1936 keys each); no hard-coded critical label in one language.
+  1935 keys each); no hard-coded critical label in one language.
 - Non-essential icons are `aria-hidden`; status always includes text.
 
 ## 10. Content & microcopy rules

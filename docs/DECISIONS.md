@@ -685,3 +685,63 @@ date · status. Future models must read this before changing architecture.
   dead keys; `BRAND_ALLOWLIST` is only `app.name`. All existing functionality,
   testids, roles, RLS/SQL rules and `DEMO DATA` honesty labels are unchanged.
   Historical NEXUS notes remain only in earlier release notes/decisions.
+
+### D-039 — Landing: standalone tinted small boxes, no Warden preview card
+- **Date:** 2026-12-31 · **Status:** Accepted
+- **Decision:** Remove the outer Warden Easy Mode preview card from the landing
+  hero (its white card wrapper, preview header with logo/`DemoPill`,
+  `landing.easyMode` label and voice-confirm footer) and restore the earlier
+  compact tinted tile style: a standalone 2×2 grid
+  (`data-testid="landing-small-boxes"`, `aria-hidden="true"`) of four rounded
+  tiles with `border-brand/25 bg-brand-50/70` (etc.) tints and gradient icon
+  squares. Keep the gold ACE notice strip and header branding unchanged
+  (`LogoMark` on mobile, full `Logo` `sm+`, `demo-pill` in the header `md+`).
+  Delete the now-unused `landing.easyMode` key from `en`/`te`/`hi`
+  (dictionaries **1935 keys** each); no functionality, routes,
+  authorization or other testids change.
+- **Reason:** User feedback that the preview card box should be removed
+  entirely while the earlier smaller tinted boxes looked nicer and the ACE
+  header logo should stay.
+- **Consequences:** Landing HTML no longer contains a "Warden Easy Mode"
+  preview card/heading; `landing-small-boxes` is covered by a new Playwright
+  regression test in `tests/e2e/theme.spec.ts` (49 E2E tests total). If the
+  four small boxes themselves are later unwanted, removing the grid +
+  `previewTiles` is a small follow-up. No official ACE logo asset exists in
+  the repo; header branding remains the flat ACE-blue door mark + wordmark.
+- **Superseded by D-040 (2026-12-31):** the four small boxes were removed and
+  the official ACE college logo was added to the landing header.
+
+### D-040 — Landing: remove all preview tiles; official ACE college logo in header
+- **Date:** 2026-12-31 · **Status:** Accepted (supersedes the small-box part
+  of D-039)
+- **Decision:** Remove the remaining `landing-small-boxes` 2×2 grid and its
+  `previewTiles` array/imports from the landing hero entirely; the hero is now
+  a single left-aligned column (`max-w-3xl`) with no preview card, no tiles
+  and no placeholder icons (D-039's Warden card removal stays). Add the
+  official ACE Engineering College logo to the landing header immediately
+  before the HOSTELOS logo link: download the college's vector logo
+  (`https://www.aceec.ac.in/wp-content/uploads/2025/07/ACE-Logo.svg`,
+  41,703 bytes, pure paths with no scripts/external references) to
+  `public/ace-logo.svg` and render it as
+  `<img data-testid="ace-header-logo" src="/ace-logo.svg" alt={t("ace.campusTitle")}
+  width={1726} height={479}>` inside a plain white bordered tile. Keep height
+  utilities important (`h-7! sm:h-9!`) because the global unlayered
+  `img { height: auto }` rule would otherwise override them, and use
+  `shrink-0` so the header cluster cannot collapse and overlap. Reuse the
+  existing localized `ace.campusTitle` alt string (no new i18n keys;
+  dictionaries stay **1935 keys** each). Move the landing section nav to
+  `xl:flex` so the added logo never overlaps nav links at 1024px. The gold
+  `AceNoticeStrip`, `LogoMark`/`Logo` lockup, `demo-pill` (`md+`), theme
+  toggle and sign-in stay.
+- **Reason:** User feedback asked to remove all four small preview boxes from
+  the landing hero (not only the outer card) and to keep the college logo at
+  the header beside the HOSTELOS logo.
+- **Consequences:** Landing HTML has zero `landing-small-boxes`, zero
+  "Warden Easy Mode" text and zero tile labels, and contains the self-hosted
+  official ACE logo (`ace-logo.svg`) with a localized alt. `tests/e2e/theme.spec.ts`
+  regression asserts the college logo loads (`complete && naturalWidth > 0`),
+  its alt/src, absence of all preview tiles/Warden card and ACE notice strip;
+  E2E total stays **49**. The logo sits on a white tile so it stays legible in
+  night mode; it is self-hosted (no hotlink) so CSP `img-src 'self'` holds.
+  Header at 320px in en/te/hi fits with no horizontal overflow; screenshots
+  recorded at 320/360/390/768/1024/1280 light and 1280/360 dark.

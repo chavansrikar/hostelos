@@ -41,7 +41,7 @@ same user.
 
 - **Languages:** `en` (English), `te` (Telugu), `hi` (Hindi). Default `en`;
   a warden demo account defaults to `te` to demonstrate the primary persona.
-- **Coverage:** all **1936 keys** exist in `en`, `te` and `hi` (`src/i18n/`).
+- **Coverage:** all **1935 keys** exist in `en`, `te` and `hi` (`src/i18n/`).
   The previous Tier 3 English exemption for owner console/report/correction
   copy was removed (D-027). Only brand/proper strings are identical across
   language (`app.name`). Dynamic domain copy
@@ -85,7 +85,9 @@ same user.
   distorted by Latin tracking utilities.
 - **Formatting:** dates/times via `Intl.DateTimeFormat` in the institution
   timezone; numbers via `Intl.NumberFormat`.
-- **No text in images**; icons paired with labels.
+- **No text in images** except the official ACE college logo in the landing
+  header (`public/ace-logo.svg`), which carries a localized `alt`
+  (`ace.campusTitle`); all icons are paired with labels.
 - **Guards:** `src/i18n/__tests__/i18n.test.ts` enforces full non-brand key
   coverage and placeholder parity; `src/lib/domain/__tests__/localization.test.ts`
   covers localized domain copy; `tests/e2e/localization.spec.ts` covers Indic
@@ -146,5 +148,5 @@ same user.
 - Web Speech API voice quality/language availability varies by device/OS.
 - Three charts (owner console) rely on Recharts SVG; each has an accessible
   text summary and a "View as table" alternative for the data.
-- Native Telugu/Hindi review of all 1936 strings (including owner/report/domain
+- Native Telugu/Hindi review of all 1935 strings (including owner/report/domain
   copy) is pending institutional sign-off before production (KI-002).

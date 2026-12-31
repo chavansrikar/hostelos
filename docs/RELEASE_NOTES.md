@@ -1,5 +1,52 @@
 # HOSTELOS — Release Notes
 
+## 0.2.0-landing2 — 2026-12-31 (remove all landing preview tiles, official ACE college logo in header)
+
+**Focus:** finish the landing cleanup from user feedback — remove all four small preview boxes (not just the outer Warden card) and put the official ACE Engineering College logo in the header beside the HOSTELOS logo (D-040; supersedes the small-box part of D-039).
+
+### Changed
+- **Landing hero (`src/app/page.tsx`):** deleted `previewTiles` and the entire `landing-small-boxes` 2×2 grid; hero is now a single left-aligned column (`max-w-3xl`) with the headline, copy, CTAs, ACE campus chip and language buttons. Removed now-unused `Clock`, `DoorOpen`, `LogOut`, `Volume2` icon imports. No "Warden Easy Mode" card, no preview tiles, no tile labels.
+- **Official college logo in header:** downloaded `https://www.aceec.ac.in/wp-content/uploads/2025/07/ACE-Logo.svg` (41,703 bytes, vector paths only) to `public/ace-logo.svg` and rendered it at the start of the landing header (`data-testid="ace-header-logo"`, `src="/ace-logo.svg"`, `alt` = localized `ace.campusTitle`, `width={1726}` `height={479}`) inside a plain white bordered tile beside the HOSTELOS `LogoMark`/`Logo` link. Height utilities use `!` (`h-7! sm:h-9!`) because the global `img { height: auto }` rule would override plain utilities; the header cluster is `shrink-0`. Logo is self-hosted (no hotlink, CSP-safe) and stays legible in light + dark themes. Gold `AceNoticeStrip`, theme toggle, `demo-pill` (`md+`) and sign-in stay.
+- **Header nav breakpoint:** landing section nav links now appear at `xl+` (`hidden xl:flex`) so the added college logo cannot overlap nav items at 1024px; header remains a clean single line at 320–1280px in English/Telugu/Hindi.
+- **i18n:** no new keys; still **1935 keys** each in `en`/`te`/`hi` (`alt` reuses `ace.campusTitle`).
+- **Tests (`tests/e2e/theme.spec.ts`):** landing regression now asserts the header ACE logo is visible, has alt `"ACE Engineering College, Ankushapur"` and `src="/ace-logo.svg"`, and actually loads (`img.complete && img.naturalWidth > 0`); asserts no "Warden Easy Mode" heading/text, no `landing-small-boxes`, and none of the four tile labels ("Students Going Out", "Students Coming Back", "Students Currently Outside", "Help / Voice Assistant"). E2E total stays **49**.
+
+### Verification (local, 2026-12-31)
+- `npx tsc --noEmit` clean · `npm run lint` clean · `npx vitest run` **241/241 PASS** (21 files; 1935-key i18n guards) · `npm run test:sql` **36/36 PASS** (`/tmp/opencode/sql-landing2.log`).
+- Focused Playwright (`theme`, `responsive`, `accessibility`, `localization`) **23/23 PASS** (`/tmp/opencode/e2e-landing2-focused.log`); full `NODE_OPTIONS=--dns-result-order=ipv4first npx playwright test` **49/49 PASS** (`/tmp/opencode/e2e-landing2-full.log`, ~2.1 min).
+- `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` PASS (`/tmp/opencode/neon-build-landing2.log`) · demo build PASS (`/tmp/opencode/demo-build-landing2.log`) · local production smoke **41/41 PASS** (`/tmp/opencode/smoke-local-landing2.log`); rendered local landing HTML has `ace-logo.svg`, `ace-header-logo` (1), `ace-notice-strip` (1), `hos-logo-mark` (3), zero `landing-small-boxes`, zero "Warden Easy Mode" and zero tile labels.
+- Header geometry checked with Chromium at 320/360/390/768/1024/1280 in en/te/hi: no horizontal overflow (`scrollWidth == clientWidth`), no overlapping header children, ACE logo loaded at 85×28 mobile / 104×36 `sm+`, nav fits at 1280 (en 626px/te 537px/hi 431px with 75px+ spare). Visual QA screenshots at 1280/1024/768/390/360/320 light + 1280/360 dark (`/tmp/opencode/shots/landing-final-*.png`): official college logo + HOSTELOS lockup clean in both themes, no preview boxes.
+
+### Deployment + live verification (2026-12-31)
+- **Deployed live 2026-12-31** (commit `092441b`, deployment `dpl_7zgCPwVxgp2qHiS2WQkCcFYLuMTt` / `hostelos-olkgw9z9w-chavansrikars-projects.vercel.app`, aliased to https://hostelos-os.vercel.app).
+- `GET /api/health` → `200` `status:"ok" backend:"neon" backendReady:true integrationApi:true`; legacy `https://hostelos-kappa.vercel.app/` → `308` to `https://hostelos-os.vercel.app/`; `/ace-logo.svg` → `200` `content-type: image/svg+xml`, `content-length: 41703`.
+- Live landing HTML: `ace-logo.svg` present (2 refs incl. RSC payload), `ace-header-logo` (1), `ace-notice-strip` (1), `hos-logo-mark` (3), `header-login-link` (1); `landing-small-boxes` (0), `"Warden Easy Mode"` (0), tile labels (0).
+- **Live smoke: 41/41 PASS** (`node scripts/smoke.mjs https://hostelos-os.vercel.app`, log `/tmp/opencode/smoke-live-landing2.log`) with temporary IPv4 host-resolver mapping + raised timeouts in an untracked copy removed after the run; no host-specific changes committed.
+
+---
+
+## 0.2.0-landing — 2026-12-31 (landing hero: remove Warden preview card, restore tinted small boxes)
+
+**Focus:** apply user feedback on the D-038 landing hero — remove the complete Warden Easy Mode preview card box, bring back the earlier compact tinted small-box design that looked nicer, and keep the ACE branding/logo at the top of the header (D-039).
+
+### Changed
+- **Landing hero (`src/app/page.tsx`):** removed the outer white Warden Easy Mode preview card entirely — card wrapper/border/shadow, preview header (`Logo` + "Warden Easy Mode" label + `DemoPill`), neutral `surface-2` tiles, and the voice-confirm footer note. Restored the previous compact tile styling as a standalone 2×2 grid (`data-testid="landing-small-boxes"`, `aria-hidden="true"`) of four rounded tinted tiles (`border-brand/25 bg-brand-50/70`, `border-success/25 bg-success-50/70`, `border-info/25 bg-info-50/70`, `border-violet/25 bg-violet-50/70`) with gradient icon squares (Students Going Out, Students Coming Back, Students Currently Outside, Help / Voice Assistant). Removed the unused `CheckCircle2` import.
+- **Header/ACE branding unchanged:** gold `AceNoticeStrip` above the sticky header, ACE logo mark (`LogoMark` on mobile, full `Logo` `sm+`), language buttons, theme toggle, header `demo-pill` (`md+`) and sign-in link all remain at the top of the landing page.
+- **i18n:** deleted the now-unused `landing.easyMode` key from `en`/`te`/`hi`; dictionaries are now **1935 keys each** (`BRAND_ALLOWLIST` remains only `app.name`).
+- **Tests:** added a Playwright regression test in `tests/e2e/theme.spec.ts` — ACE notice strip contains "ACE Engineering College", header HOSTELOS link is visible, no "Warden Easy Mode" heading/text exists, and the `landing-small-boxes` grid is visible with 4 tiles.
+
+### Verification (local, 2026-12-31)
+- `npx tsc --noEmit` clean · `npm run lint` clean · `npx vitest run` **241/241 PASS** (21 files; 1935-key i18n guards) · `npm run test:sql` **36/36 PASS** · `npx playwright test` **49/49 PASS** (`/tmp/opencode/e2e-landing-1.log`, ~2.2 min; includes new landing regression) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` PASS (`/tmp/opencode/neon-build-landing.log`) · demo build PASS (`/tmp/opencode/demo-build-landing.log`) · local production smoke **41/41 PASS** (`/tmp/opencode/smoke-local-landing.log`; landing HTML has `landing-small-boxes` + `ace-notice-strip`, zero "Warden Easy Mode").
+- Visual QA at 1280px/360px, light + dark (`/tmp/opencode/shots/landing-new-{1280,360,360-dark,1280-dark}.png`): preview card gone, four tinted small boxes standalone, ACE header strip/logo intact, no horizontal overflow (`scrollWidth = clientWidth = 1280` desktop).
+
+### Deployment + live verification (2026-12-31)
+- **Deployed live 2026-12-31** (commit `aaa6a7a`, deployment `dpl_5iAvxMoqZNqn6SDnF9gKTa8EVkXY` / `hostelos-22ab2rf1d-chavansrikars-projects.vercel.app`, aliased to https://hostelos-os.vercel.app).
+- `GET /api/health` → `200` `status:"ok" backend:"neon" backendReady:true integrationApi:true`; legacy `https://hostelos-kappa.vercel.app/` → `308` to `https://hostelos-os.vercel.app/`; `/` returns 200 with CSP, HSTS, `nosniff`, `X-Frame-Options: DENY`, COOP, Referrer-Policy, Permissions-Policy.
+- Live landing HTML contains `landing-small-boxes` (1), `ace-notice-strip` (1), `hos-logo-mark` (3), `header-login-link` (1); `"Warden Easy Mode"` is absent (0 matches).
+- **Live smoke: 41/41 PASS** (`node scripts/smoke.mjs https://hostelos-os.vercel.app`, log `/tmp/opencode/smoke-live-landing.log`) — landing, public pages, security headers, PWA, owner/monitor/warden/student routes, modules/management, full request lifecycle, zero console/page errors. Temporary Chromium IPv4 `--host-resolver-rules` mapping + raised timeouts were used in an untracked temp copy on this dev host and removed after the run; no host-specific changes are committed.
+
+---
+
 ## 0.2.0-ui — 2026-12-31 (plain ACE campus UI, mobile fit and stability fixes)
 
 **Focus:** remove the AI-looking NEXUS ornaments and technical copy everywhere; make HOSTELOS look and feel like an ordinary, trustworthy ACE campus portal; make every shell fit small phones/WebViews; keep the codebase simple for humans to maintain and ready to mount into a unified ACE website/app later (D-038, `docs/DESIGN_SYSTEM.md`).
