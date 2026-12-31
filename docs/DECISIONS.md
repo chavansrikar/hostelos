@@ -745,3 +745,62 @@ date · status. Future models must read this before changing architecture.
   night mode; it is self-hosted (no hotlink) so CSP `img-src 'self'` holds.
   Header at 320px in en/te/hi fits with no horizontal overflow; screenshots
   recorded at 320/360/390/768/1024/1280 light and 1280/360 dark.
+
+### D-041 — Blue hostel-building logo mark; refined, professional landing content
+- **Date:** 2026-12-31 · **Status:** Accepted
+- **Decision:** Replace the old `DoorOpen` glyph in `LogoMark` with a custom
+  inline **hostel-building mark** (`HostelMark` in
+  `src/components/shared/logo.tsx`, `viewBox="0 0 40 40"`): arched dome over a
+  pitched roof, a two-storey hostel block with four upper windows, balcony
+  ledge, central double doors with side windows, plinth and three entry steps,
+  drawn in `currentColor` as white on the flat ACE-blue `--primary` tile
+  (light `#0a47a9`, dark `#2f6fd6`, high-contrast `#0a47a9`). Update
+  `scripts/generate-pwa-icons.py` to render the same mark on a flat `#0a47a9`
+  background (no gradients) for `public/icons/{icon-192,icon-512,icon-maskable-512,apple-touch-icon}.png`
+  plus a 16/32/48 `src/app/favicon.ico`, and update `public/offline.html` to
+  the building mark. On the landing page (`src/app/page.tsx`), keep the
+  official ACE college logo + HOSTELOS lockup, gold `AceNoticeStrip`, theme
+  toggle and sign-in, but refine the content into a professional overview:
+  remove the second hero badge, remove the four feature pillars, remove the
+  three duplicate per-role "Sign in to the demo" links, remove the CTA band,
+  remove the repeated yellow notice box in the campus section and remove the
+  footer demo pill; move the single `DemoPill` into a compact demo-honesty
+  card next to the hero (drop `DemoBanner` from landing — it stays on
+  `/login`); compact the language row inline; trim the header nav to
+  `#roles` / `/updates` / `/feedback` / `#campus`; drop the header demo pill.
+  Rewrite `landing.headline`, `landing.sub`, `landing.rolesEyebrow`,
+  `landing.rolesTitle`, `landing.roleOwnerBody`, `landing.roleWardenBody`,
+  `landing.roleStudentBody` in `en`/`te`/`hi`; delete 14 now-unused landing
+  keys (`landing.badge`, `landing.pillar1Title`..`pillar4Body`,
+  `landing.platformEyebrow`, `landing.platformTitle`,
+  `landing.ctaBandTitle`, `landing.ctaBandBody`, `landing.footer`).
+  Dictionaries are **1921 keys** each (`BRAND_ALLOWLIST` remains only
+  `app.name`); `CRITICAL_KEYS` landing entries are unchanged and all kept.
+- **Reason:** User feedback asked for a blue hostel-building logo adapted to
+  the ACE college context (replacing the door glyph) and for the landing copy
+  to describe what HOSTELOS is clearly and professionally without duplicate
+  cards, CTAs, notices or labels.
+- **Consequences:** The building mark reads clearly from 16px favicon to
+  large lockups and matches the ACE-blue brand tile; PWA icons/favicon/offline
+  notice are consistent. Landing structure is Header → Hero → compact demo
+  card → `#roles` (3 cards) → ACE campus details → footer. Removed UI is
+  gone from landing HTML (zero `landing-small-boxes`, zero `landing-cta-login`,
+  zero `demo-banner`, zero pillars/CTA band/footer demo pill) while all
+  required testids/strings stay (`ace-campus-chip`, `ace-campus-section`
+  including email/phone/`10-acre campus`/`5,130 students`/`Monday–Saturday`,
+  `ace-official-link`, `ace-campus-footer`, `landing-title`, `lang-en/te/hi`,
+  `demo-pill`, footer links). `tests/e2e/theme.spec.ts` asserts the new
+  building-mark SVG path in the header, the single demo pill (no
+  `demo-banner`), three role cards and no duplicate CTA band. Playwright stays
+  **49** tests. No SQL, auth, RLS or API changes.
+- **Evidence:** committed as `3d7536d` (`feat(ui): blue hostel-building logo
+  mark and refined landing content`), deployed as
+  `dpl_FHL58C8SZ7ej8DFeSZ4THjoNRDZX` (aliased to
+  https://hostelos-os.vercel.app) on 2026-12-31. Local gates: tsc/lint clean,
+  vitest **241/241**, SQL **36/36**, focused Playwright **25/25**, full
+  Playwright **49/49** (+ PWA spec 2/2 after the SW cache bump), Neon + demo
+  builds PASS, local prod smoke **41/41**. Live: health 200 neon,
+  `/favicon.ico` 4,201 bytes, `/icons/*` regenerated sizes, `/offline.html`
+  building mark on flat `#0a47a9`, landing HTML has building path (3) + single
+  `demo-pill` with zero `demo-banner`/old door path/`landing-small-boxes`/
+  `landing-cta-login`, live smoke **41/41** (`/tmp/opencode/smoke-live-landing3.log`).

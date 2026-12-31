@@ -1,21 +1,34 @@
 # HOSTELOS — Design System
 
-> **Current direction (2026-12-31, D-038 + D-040): plain ACE campus UI.**
-> HOSTELOS should look like an ordinary, well-built college portal: quiet
-> surfaces, clear type, solid buttons, bordered cards, plain-English labels
-> and no decorative effects. The earlier NEXUS "cinematic/command-deck"
-> styling was removed from the product and its CSS/classes deleted. The
-> landing page is a clean single-column hero — no Warden preview card and no
-> preview tiles (D-039/D-040) — and its header carries the official ACE
-> college logo beside the HOSTELOS logo under the gold ACE notice strip.
-> Historical decisions live in `docs/DECISIONS.md` (D-026..D-030, D-038,
-> D-039, D-040) and older release notes.
+> **Current direction (2026-12-31, D-038 + D-040 + D-041): plain ACE campus
+> UI.** HOSTELOS should look like an ordinary, well-built college portal:
+> quiet surfaces, clear type, solid buttons, bordered cards, plain-English
+> labels and no decorative effects. The earlier NEXUS
+> "cinematic/command-deck" styling was removed from the product and its
+> CSS/classes deleted. The landing page is a clean single-column hero — no
+> Warden preview card and no preview tiles (D-039/D-040) — and its header
+> carries the official ACE college logo beside the HOSTELOS logo under the
+> gold ACE notice strip. D-041 replaced the door glyph with a blue
+> hostel-building mark and trimmed the landing to a focused, professional
+> overview (profession overview pitch, demo card, three role cards, ACE
+> campus details, footer). Historical decisions live in
+> `docs/DECISIONS.md` (D-026..D-030, D-038, D-039, D-040, D-041) and older
+> release notes.
 
 ## 1. Brand
 
 - **Name:** HOSTELOS · **Mark:** a flat rounded-square ACE-blue tile with the
-  door/flame glyph (`hos-logo-mark`); the wordmark has an ACE-blue accent
-  (`hos-logo-accent`). No glow, no gradient, no orbit rings.
+  white **hostel-building mark** (`HostelMark` in
+  `src/components/shared/logo.tsx`, `hos-logo-mark`): arched dome over a
+  pitched roof, a two-storey hostel block with four upper windows, balcony
+  ledge, central double doors with side windows, plinth and three entry steps,
+  drawn in `currentColor` so it adapts to light/dark/high-contrast/inverted
+  surfaces. The same mark is used for the PWA icons
+  (`public/icons/{icon-192,icon-512,icon-maskable-512,apple-touch-icon}.png`),
+  the favicon (`src/app/favicon.ico`, 16/32/48) and the offline notice
+  (`public/offline.html`), all on a flat `#0a47a9` ACE-blue tile. The wordmark
+  has an ACE-blue accent (`hos-logo-accent`). No glow, no gradient, no orbit
+  rings.
 - **Voice:** plain, calm and human. Short sentences, no technical slang, no
   all-caps jargon. Overdue is factual ("Late — expected back 8:30 PM"), never
   an accusation.
@@ -160,23 +173,32 @@ Each status renders `icon + label + tone` (never colour alone):
   Bottom nav pads for `env(safe-area-inset-bottom)`.
 
 ### Auth / landing / public pages
-- **Landing `/`**: plain cream page — gold ACE notice strip (`ace-notice-strip`)
-  and sticky header with the official ACE college logo
-  (`ace-header-logo`, `/ace-logo.svg` in a white tile, `h-7! sm:h-9!`) followed
-  by the HOSTELOS logo (`LogoMark` on mobile, full `Logo` `sm+`), theme toggle,
-  `demo-pill` (`md+`) and sign-in; section nav links appear at `xl+` so the
-  header stays single-line with the added college logo. Hero is a single
-  left-aligned column (`max-w-3xl`): `landing-title` headline, short copy,
-  solid primary buttons (`landing-cta-login`, `landing-cta-updates`,
-  `InstallAppButton` `pwa-install`), the ACE campus chip (`ace-campus-chip`)
-  and language buttons. No Warden preview card, no preview tiles and no
-  `landing-small-boxes` grid (D-039/D-040). Then the demo notice, five
-  feature pillars (`ace-campus-section` / `landing-login-link` etc.), three
-  role cards, the ACE campus details section, CTA band and footer with
-  official ACE link (`ace-official-link`) and public links (`/report`,
-  `/feedback`, `/updates`). All original landing testids preserved. The
-  header logo is decorative-plus-identity (`alt` uses localized
-  `ace.campusTitle`) and loads from the self-hosted SVG (CSP `img-src 'self'`).
+- **Landing `/`**: plain cream page refined in D-041 to a professional,
+  focused overview. Gold ACE notice strip (`ace-notice-strip`) and sticky
+  header with the official ACE college logo (`ace-header-logo`,
+  `/ace-logo.svg` in a white tile, `h-7! sm:h-9!`) followed by the HOSTELOS
+  logo lockup (`LogoMark` with the building mark on mobile, full `Logo` `sm+`),
+  a trimmed section nav at `xl+` (`#roles` "Who it's for", `/updates`,
+  `/feedback`, `#campus`), theme toggle and sign-in button (no header demo
+  pill). Hero is a single left-aligned column (`max-w-3xl`) with only the ACE
+  campus chip (`ace-campus-chip`), `landing-title` headline, short overview
+  copy, primary `landing-login-link` ("Sign in to the demo"), secondary
+  "See how it works" anchor to `#roles`, `InstallAppButton` (`pwa-install`),
+  and a compact inline language row (`landing.languageHint` +
+  `LanguageButtons` `lang-en/te/hi`). Directly below is one compact demo
+  honesty card (`landing.demoTitle` + `landing.demoBody` + the single
+  `DemoPill`, no `DemoBanner` on landing). Then the `#roles` section ("Who
+  it's for" / "One platform, three focused experiences") with three role
+  cards (Owner, Warden, Student) and no per-card sign-in links, and the ACE
+  campus details section (`ace-campus-section`, established/campus stats,
+  address/contact/hours, `ace-official-link`, with no repeated yellow notice).
+  Footer `AceCampusFooter` (`ace-campus-footer`) carries public links
+  (`/report`, `/feedback`, `/updates`, GitHub) without a duplicate demo pill.
+  Removed in D-041: second hero badge, four feature pillars, role-card CTA
+  links, duplicate CTA band, campus yellow notice and footer demo pill. All
+  required landing testids preserved. The header logo is
+  decorative-plus-identity (`alt` uses localized `ace.campusTitle`) and loads
+  from the self-hosted SVG (CSP `img-src 'self'`).
 - **Login `/login`**: split layout — left sign-in card (welcome back, email +
   password, public links, demo banner/reset), right list of 7 plain demo
   account cards (`demo-account-*`) in 2 columns.
@@ -261,7 +283,7 @@ overlay `var(--overlay)`, no blur; right drawer pads safe areas), `Sheet`
   (zero serious/critical) in light and dark themes.
 - Demo data is always labelled `DEMO DATA` (`DemoPill`/`DemoBanner`).
 - All user-facing labels/actions are localized through `t()` (`en`/`te`/`hi`,
-  1935 keys each); no hard-coded critical label in one language.
+  1921 keys each); no hard-coded critical label in one language.
 - Non-essential icons are `aria-hidden`; status always includes text.
 
 ## 10. Content & microcopy rules

@@ -92,14 +92,15 @@ Highlights:
   post-resolution reporter follow-ups (feedback/suggestion) and owner
   screenshot deletion after resolution; public website updates changelog
   (`/updates`) managed at `/owner/updates`.
-- Installable PWA: manifest, icons, install button (Chromium prompt / iOS
-  hint), service worker caching static assets + trilingual offline notice only
-  (never `/api/*`).
+- Installable PWA: manifest, install button (Chromium prompt / iOS hint),
+  service worker caching static assets + trilingual offline notice only
+  (never `/api/*`); PWA icons, favicon and the offline notice share the
+  blue hostel-building brand mark.
 - Production hardening: pooled DB timeouts/retries, health timeout → `503`, 429
   + `Retry-After` distributed rate limits (migration `0017`), NeonStore
   timeout/retry/online sync, strict CSP/security headers.
-- Plain ACE campus UI (2026-12-31, D-038): quiet cream/white surfaces, solid ACE-blue buttons, 1px bordered cards, plain labels, no decorative ornaments or hover effects; mobile-safe shells verified at 320/360/390/820/1280px. Landing cleanup (D-040): the Warden preview card and all four preview tiles are removed (single-column hero), and the official ACE college logo (`public/ace-logo.svg`) sits in the header next to the HOSTELOS logo under the gold ACE notice strip.
-- i18n: English, Telugu, Hindi — **1935 keys each** (engineering translations;
+- Plain ACE campus UI (2026-12-31, D-038): quiet cream/white surfaces, solid ACE-blue buttons, 1px bordered cards, plain labels, no decorative ornaments or hover effects; mobile-safe shells verified at 320/360/390/820/1280px. Landing cleanup (D-040): the Warden preview card and all four preview tiles are removed (single-column hero), and the official ACE college logo (`public/ace-logo.svg`) sits in the header next to the HOSTELOS logo under the gold ACE notice strip. D-041 replaced the door glyph with a blue hostel-building logo mark (also used for PWA icons, favicon and offline notice) and trimmed the landing to a clear professional overview: hero, compact demo card with the single `DEMO DATA` pill, three role cards, ACE campus details and footer (removed feature pillars, duplicate CTAs, repeated notice and footer pill).
+- i18n: English, Telugu, Hindi — **1921 keys each** (engineering translations;
   institutional review pending before production).
 - Neon Postgres backend: `db/migrations/0001..0018` (schema, RPCs, RLS,
   append-only audit, issues/feedback, site updates, integration API, modules,
