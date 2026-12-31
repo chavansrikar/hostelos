@@ -154,6 +154,40 @@ page.on("console", (m) => {
 });
 page.setDefaultTimeout(12000);
 
+/**
+ * Complete the student's return half of an active request (geofence confirm).
+ * The page must already be the student's request detail page.
+ */
+async function confirmStudentReturn(page) {
+  const confirmBtn = page.getByTestId("student-detail-confirm-return");
+  const pending = page.getByTestId("detail-status-RETURN_PENDING");
+  if ((await pending.count()) > 0) return;
+  if ((await confirmBtn.count()) === 0) {
+    throw new Error("active request cannot be cancelled or returned from this screen");
+  }
+  await confirmBtn.first().click();
+  await expectVisible(page, "student-return-welcome", 12000);
+  await expectVisible(page, "student-return-confirm");
+  await page.getByTestId("student-return-confirm").click();
+  await expectVisible(page, "confirm-dialog");
+  await page.getByTestId("confirm-action").click();
+  await expectVisible(page, "detail-status-RETURN_PENDING");
+  await waitSynced(page);
+}
+
+/** Warden verifies a RETURN_PENDING request from the coming-back page. */
+async function verifyReturnAsWarden(page, requestId) {
+  await signOut(page);
+  await signInDemo(page, "warden");
+  await visit(page, "/warden/coming-back", null);
+  await dismissTutorial(page);
+  await expectVisible(page, `verify-return-${requestId}`);
+  await page.getByTestId(`verify-return-${requestId}`).click();
+  await expectVisible(page, "confirm-dialog");
+  await page.getByTestId("confirm-action").click();
+  await waitSynced(page);
+}
+
 // ── 0. Public pages + health ────────────────────────────────────────────────
 await step("health endpoint ok (backend ready)", async () => {
   const resp = await page.request.get(`${base}/api/health`);
@@ -313,11 +347,13 @@ await step("student signs in and submits a request", async () => {
   await signInDemo(page, "student");
   if (!new URL(page.url()).pathname.startsWith("/student")) throw new Error(`landed on ${page.url()}`);
   // Self-heal: a previous interrupted run may have left an active request that
-  // blocks new submissions. Cancel it first (the app allows the owner student
-  // to cancel DRAFT / PENDING / NEEDS_CLARIFICATION / APPROVED requests).
+  // blocks new submissions. Cancel it when the state allows, otherwise finish
+  // the return (student confirms return, warden verifies) so the account is free.
   await visit(page, "/student", "student-home");
   const activeLink = page.getByTestId("home-view-active");
   if ((await activeLink.count()) > 0) {
+    const href = (await activeLink.first().getAttribute("href")) || "";
+    const activeId = href.split("/").filter(Boolean).pop() || "";
     await activeLink.first().click();
     await expectVisible(page, "student-request-detail");
     const cancelBtn = page.getByTestId("student-detail-cancel");
@@ -327,6 +363,12 @@ await step("student signs in and submits a request", async () => {
       await page.getByTestId("confirm-action").click();
       await expectVisible(page, "detail-status-CANCELLED");
       await waitSynced(page);
+    } else {
+      if (!activeId) throw new Error("could not read active request id from link");
+      await confirmStudentReturn(page);
+      await verifyReturnAsWarden(page, activeId);
+      await signOut(page);
+      await signInDemo(page, "student");
     }
   }
   await visit(page, "/student/new", "student-new-page");

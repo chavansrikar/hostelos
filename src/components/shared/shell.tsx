@@ -201,24 +201,21 @@ function SidebarLayout({
           </Link>
         </div>
         <div className="flex items-center justify-between gap-2 px-5 pt-4">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c6ccd8]">{roleLabel}</p>
+          <p className="text-xs font-semibold text-[#c6ccd8]">{roleLabel}</p>
           <DemoPill />
         </div>
         <div className="hos-scroll flex-1 overflow-y-auto px-3 py-4">
           <SidebarNav items={items} home={home} />
         </div>
         <div className="border-t border-white/10 px-5 py-3.5">
-          <p className="mb-1.5 flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-[#ffd08a]">
-            <span className="hos-pulse-dot text-[#7fe0b4]" aria-hidden="true" />
-            HOSTELOS // ACE CAMPUS
-          </p>
+          <p className="mb-1 text-xs font-semibold text-[#ffd08a]">HOSTELOS · ACE Campus</p>
           <p className="text-[11px] leading-relaxed text-[#c6ccd8]">{footerNote ?? t("app.demoNotice")}</p>
         </div>
       </aside>
 
       <div className="lg:pl-64">
-        <header className="hos-topbar no-print sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-xl">
-          <div className="flex h-16 items-center justify-between gap-2 px-3 sm:px-6">
+        <header className="no-print sticky top-0 z-30 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)]">
+          <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
             <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
@@ -234,7 +231,7 @@ function SidebarLayout({
               </Link>
               <p className="hidden truncate text-sm font-semibold text-muted-foreground lg:block">{activeLabel}</p>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
               <SyncIndicator />
               <DemoPill className="lg:hidden" />
               <ThemeToggle />
@@ -246,7 +243,8 @@ function SidebarLayout({
               </span>
               <NotificationBell />
               <UserMenu />
-            </div>          </div>
+            </div>
+          </div>
         </header>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
@@ -368,8 +366,8 @@ export function ModulesMemberShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-background">
       <SkipLink />
-      <header className="hos-topbar no-print sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-4xl items-center justify-between gap-2 px-3 sm:px-5">
+      <header className="no-print sticky top-0 z-30 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex min-h-16 w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5">
           <Link
             href={home}
             className="focus-ring hidden shrink-0 items-center rounded-xl sm:inline-flex"
@@ -379,7 +377,7 @@ export function ModulesMemberShell({ children }: { children: ReactNode }) {
               <Logo />
             </span>
           </Link>
-          <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
+          <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
             <span className="hidden sm:inline-flex">
               <SyncIndicator />
             </span>
@@ -440,8 +438,8 @@ export function WardenEasyShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-background">
       <SkipLink />
-      <header className="hos-topbar no-print sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-4xl items-center justify-between gap-2 px-3 sm:px-5">
+      <header className="no-print sticky top-0 z-30 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex min-h-16 w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5">
           <Link href="/warden" className="focus-ring inline-flex items-center rounded-xl" aria-label={t("shell.wardenTitle")}>
             <span className="sm:hidden">
               <LogoMark className="size-9" iconClassName="size-5" />
@@ -450,7 +448,7 @@ export function WardenEasyShell({ children }: { children: ReactNode }) {
               <Logo />
             </span>
           </Link>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             <SyncIndicator />
             <DemoPill />
             <ThemeToggle />
@@ -493,13 +491,14 @@ export function StudentShell({ children }: { children: ReactNode }) {
   return (
     <div className="hos-student-backdrop min-h-dvh">
       <SkipLink />
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background shadow-2xl sm:border-x sm:border-border">
-        <header className="hos-topbar no-print sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-xl">
-          <div className="flex h-14 items-center justify-between gap-2 px-3">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background sm:border-x sm:border-border">
+        <header className="no-print sticky top-0 z-30 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)]">
+          <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 px-3 py-2">
             <Link href="/student" className="focus-ring inline-flex items-center rounded-xl" aria-label="HOSTELOS">
-              <Logo size="sm" />
+              <LogoMark className="sm:hidden" />
+              <Logo className="hidden sm:inline-flex" />
             </Link>
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
               <SyncIndicator />
               <DemoPill />
               <ThemeToggle />
@@ -512,7 +511,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
         </main>
         <nav
           aria-label={t("shell.studentNav")}
-          className="no-print fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+          className="no-print fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]"
         >
           <ul className="grid grid-cols-5 items-end">
             {tabs.map((tab) => {

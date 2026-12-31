@@ -14,7 +14,7 @@ import { useNow } from "@/components/hooks";
 import { AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus";
 import { DemoPill } from "@/components/shared/demo";
 import { LanguagePill } from "@/components/shared/language";
-import { Logo } from "@/components/shared/logo";
+import { Logo, LogoMark } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme";
 import { Alert, EmptyState, LoadingScreen } from "@/components/ui/misc";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -105,19 +105,14 @@ export function UpdatesList() {
 
   return (
     <div className="hos-cosmos relative min-h-dvh overflow-x-hidden" data-testid="updates-page">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden hos-decor" aria-hidden="true">
-        <div className="hos-grid-fade absolute inset-0 opacity-50" />
-        <div className="hos-orb hos-orb-indigo -right-28 -top-24 size-[24rem]" />
-        <div className="hos-orb hos-orb-cyan -left-24 top-32 size-[20rem]" />
-      </div>
-
       <AceNoticeStrip />
-      <header className="relative z-40 border-b border-border/80 bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-          <Link href="/" className="focus-ring rounded-xl" aria-label="HOSTELOS">
-            <Logo />
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
+          <Link href="/" className="focus-ring inline-flex items-center rounded-xl" aria-label="HOSTELOS">
+            <LogoMark className="sm:hidden" />
+            <Logo className="hidden sm:inline-flex" />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             <ThemeToggle />
             <LanguagePill />
             <DemoPill />
@@ -133,20 +128,17 @@ export function UpdatesList() {
         </Link>
 
         <div className="mt-3">
-          <span className="hos-chip">
-            <span className="hos-pulse-dot text-info" aria-hidden="true" />
-            {t("issues.updatesEyebrow")}
-          </span>
-          <div className="mt-4 flex items-start gap-3.5">
+          <p className="text-sm font-semibold text-brand">{t("issues.updatesEyebrow")}</p>
+          <div className="mt-3 flex items-start gap-3.5">
             <span
-              className="hos-icon-tile mt-0.5 inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-white"
+              className="mt-0.5 inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-info-50 text-info"
               aria-hidden="true"
             >
               <Megaphone className="size-6" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-balance font-display text-2xl font-semibold leading-tight tracking-tight sm:text-[2rem]">
-                <span className="hos-gradient-text">{t("issues.updatesTitle")}</span>
+              <h1 className="text-balance font-display text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-[2rem]">
+                {t("issues.updatesTitle")}
               </h1>
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
                 {t("issues.updatesSubtitle")}
@@ -197,10 +189,10 @@ export function UpdatesList() {
             </div>
           ) : (
             <ol data-testid="updates-list" className="space-y-4">
-              {sorted.map((update, index) => (
+              {sorted.map((update) => (
                 <li key={update.id}>
                   <article
-                    className="hos-panel hos-panel-glow rounded-3xl p-5 sm:p-6"
+                    className="hos-panel rounded-3xl p-5 sm:p-6"
                     data-testid={`update-card-${update.id}`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
@@ -214,12 +206,6 @@ export function UpdatesList() {
                           <code className="font-mono">{update.issueReference}</code>
                         </Badge>
                       ) : null}
-                      <span
-                        className="ml-auto font-mono text-[11px] font-semibold tracking-[0.2em] text-muted-foreground"
-                        aria-hidden="true"
-                      >
-                        {String(sorted.length - index).padStart(2, "0")}
-                      </span>
                     </div>
                     <h2 className="mt-3 font-display text-lg font-semibold leading-snug tracking-tight text-foreground sm:text-xl">
                       {update.title}

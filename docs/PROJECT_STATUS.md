@@ -1,93 +1,102 @@
 # HOSTELOS — Project Status
 
 > Status is updated at the end of every working session. Evidence lives in
-> `FEATURE_REGISTRY.md` and `SESSION_HANDOFF.md`. Last update: 2026-12-30
-> (ACE campus portal: correction field, ACE campus theme, productive-time
-> patterns + watchtower, assistant monitor semi-admin + staff/warden generation,
-> unified Canteen/Print/Management modules; 1846 keys per language).
+> `FEATURE_REGISTRY.md` and `SESSION_HANDOFF.md`. Last update: 2026-12-31
+> (plain ACE campus UI + mobile fit + sign-in scroll fix, D-038; 1936 keys per
+> language; 241 unit tests, 36 SQL tests, 48 Playwright tests, local smoke 41/41).
 
 ## Current phase
 
 **Production-capable app live on Vercel with Neon Postgres backend.** Owner,
 Warden Easy + Advanced, Student, and Assistant Monitor (semi-admin) experiences
-are complete. Live issue reporting (with optional clear-correction field),
-suggestions & feedback, owner triage inbox, a public website updates changelog,
-and the read-only integration API are implemented end-to-end with RLS +
-SECURITY DEFINER RPCs. The ACE Engineering College portal theme (ACE blue,
-orange, cream/white surfaces, charcoal bars; day default + persisted night mode)
-is the default visual system. Owner/monitor dashboards now include aggregate-only
-productive-time patterns and a per-hostel factual watchtower digest. The
-owner can create assistant monitors who can create hostels, assign or generate
-wardens and staff, and run the new unified Canteen and Print/Xerox modules
-(`/modules`, `/modules/canteen`, `/modules/print`, `/modules/management`).
-Automated verification spans unit tests (185), SQL/RLS tests (30/30), Playwright
-E2E + axe + responsive + localization + modules (38/38), a dependency-free load
-test, live smoke and a GitHub Actions workflow. Remaining backlog: notification
-channel adapters, native translation review, real institution onboarding/seed
-replacement.
+are complete. The interface is now a **plain ACE campus portal** (D-038):
+quiet cream/white surfaces, 1px bordered cards, solid ACE-blue buttons, flat
+logo mark, sentence-case labels, solid sticky headers and no NEXUS
+ornaments/gradients/glows/hover effects. Mobile shells are safe on 320px+
+screens (safe areas, `dvh` fallbacks, 16px inputs, wrapping header clusters).
+Live features include issue/suggestion/feedback reporting with an optional
+annotated screenshot, public-safe status tracking (`/report/status`) and
+post-resolution reporter follow-ups, owner triage inbox with post-resolution
+screenshot deletion (`/owner/issues`), a public website updates changelog,
+group exit requests (one lead + up to 5 companions, single lifecycle), an
+installable PWA with an API-safe service worker and trilingual offline notice,
+the read-only integration API, aggregate-only productive-time patterns and
+per-hostel watchtower digest, and unified Canteen/Print/Management modules —
+all with RLS + SECURITY DEFINER RPCs. Production hardening adds bounded DB pool
+timeouts/retries, a 2.5s health DB probe (`503 degraded`), distributed
+Postgres-backed rate limits (memory fallback), NeonStore timeout/retry/online
+sync, strict production CSP/security headers and `DATABASE_URL_UNPOOLED`-first
+migrations. Automated verification spans **241** unit tests, **36/36** SQL/RLS
+tests, **48/48** Playwright E2E + axe + responsive (including 320px) +
+localization + PWA tests, a dependency-free load test, live smoke and a GitHub
+Actions workflow. Student points/stars is future backlog only (F-101, D-037).
+Remaining backlog: notification channel adapters, native translation review,
+real institution onboarding/seed replacement.
 
 ## Live deployment
 
-- **Production URL:** https://hostelos-os.vercel.app (canonical; `NEXT_PUBLIC_SITE_URL` set, legacy `https://hostelos-kappa.vercel.app` 308-redirects here; bare `hostelos.vercel.app` is owned by an unrelated HostelOS project — Vercel `409 owned-on-other-team`).
-- **Latest deploy:** commit `f963af5` (2026-12-30) — ACE campus portal release (correction field, ACE campus theme, productive-time patterns + watchtower, assistant monitor semi-admin + wardens/staff, unified Canteen/Print/Management modules); Vercel deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ` (`hostelos-bpg4h9so6-chavansrikars-projects.vercel.app`), aliased to https://hostelos-os.vercel.app. Live smoke **39/39 PASS**; `/api/health` 200 `backend:"neon" backendReady:true integrationApi:true`.
-- **Previous deploy:** commit `2138897` (2026-12-29) — complete Telugu/Hindi localization + Indic typography/overflow fixes; deployment `hostelos-ew6p57e46-...` (`dpl_GisVKsjfHoPuFAyY6ERdUf4RYW8u`). Earlier: `741df79` (NEXUS redesign, `dpl_2fajg8EnEBPBnD6CgYmBsRZqtztf`).
+- **Production URL:** https://hostelos-os.vercel.app (canonical; `NEXT_PUBLIC_SITE_URL` set, legacy `https://hostelos-kappa.vercel.app` **308-redirects** here; bare `hostelos.vercel.app` is owned by an unrelated HostelOS project — Vercel `409 owned-on-other-team`).
+- **Latest deploy:** UI_DEPLOY_PENDING
+- **Previous deploy:** commit `7fbc29b` (2026-12-30) — resilience release (group exits, issue screenshots/annotations/follow-ups/status tracker, production hardening + distributed rate limits + CSP, installable PWA); Vercel deployment `dpl_DVvZJJARyZU7Jqg8pVRDZW5hNEqd`, health 200 `backend:"neon" backendReady:true integrationApi:true` once warm, PWA/security headers/API guards verified; the live smoke attempt on this build was blocked by a stranded `EXIT_VERIFIED` request from an interrupted earlier run (fixed in `scripts/smoke.mjs` self-heal, verified on the next deploy). Earlier: `f963af5` (ACE campus portal, live smoke 39/39), `2138897` (localization), `741df79` (NEXUS).
 - **Project:** `chavansrikars-projects/hostelos` (`prj_CrZmwf1Cr82ra4YA2XvEOjruilIo`), connected to GitHub `chavansrikar/hostelos`.
-- **Backend on live:** `neon` (Neon Postgres via `NEXT_PUBLIC_DATA_BACKEND=neon`; Vercel env for production/preview/development). Demo mode remains the default when the variable is unset and is always labelled `DEMO DATA`.
-- **Health:** `GET /api/health` → `200` `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":true,...}`.
-- **Public live pages:** `/report` (unified issue/suggestion/feedback form incl. optional correction), `/feedback`, `/updates`, plus role consoles.
-- **Owner inbox:** `/owner/issues` (status + kind filters, triage note, correction shown, audit); **owner updates manager:** `/owner/updates`; **unified modules:** `/modules` hub + `/modules/canteen`, `/modules/print`, `/modules/management` (owner/monitor).
-- **Integration API:** `/api/v1/integration/{health,students,requests,summary}` — API-key auth (`INTEGRATION_API_KEYS`, Bearer or `x-api-key`), read-only, service-role-only RPCs (`0012_integration_api.sql`); live and verified 2026-12-29.
+- **Backend on live:** `neon` (`NEXT_PUBLIC_DATA_BACKEND=neon`; Neon Postgres, migrations `db/migrations/0001..0018` applied). Demo mode remains the default when unset and is always labelled `DEMO DATA`.
+- **Health:** `GET /api/health` → `200` `{"status":"ok","service":"hostelos","version":"0.2.0","backend":"neon","backendReady":true,"database":"configured","demoData":true,"integrationApi":true,...}` once Neon is warm; returns `503` `status:"degraded"` if the 2.5s DB readiness probe fails (observed once on the first cold probe immediately after a deploy; subsequent probes returned 200).
+- **Public live pages:** `/`, `/login`, `/report`, `/feedback`, `/report/status`, `/updates`, plus role consoles and `/modules/*`.
+- **Owner inbox:** `/owner/issues` (status + kind filters, triage note, correction, annotated screenshot view + post-resolution delete, follow-up list, audit); **owner updates manager:** `/owner/updates`.
+- **Group exits:** student request forms include companion picker (`GroupMemberPicker`); group badges/member lists (`GroupMembers`) in student/warden/owner/monitor/history; `/api/exit-requests/mates` companion search.
+- **PWA:** `/manifest.webmanifest` (standalone, 192/512/maskable icons, `/report` + `/report/status` shortcuts), `/sw.js` (static/offline cache only; never `/api/*`), `/offline.html` trilingual offline notice, install button (`InstallAppButton`) on landing; icons generated by `scripts/generate-pwa-icons.py`.
+- **Integration API:** `/api/v1/integration/{health,students,requests,summary}` — API-key auth (`INTEGRATION_API_KEYS`, Bearer or `x-api-key`), read-only, service-role-only RPCs (`0012_integration_api.sql`).
 
 ## Snapshot
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Phase 0 blueprint (docs/, AGENTS.md) | Complete (Neon-era docs sync ongoing) | 23 docs + AGENTS.md committed |
-| App scaffold (Next.js 16, React 19, TS strict, Tailwind v4) | Complete | Neon-mode `npm run build` PASS with DB env blanked |
-| Domain layer + unit tests | Complete | `npx vitest run` **185/185 PASS** (14 files) |
-| Demo seed + command layer + store + queries | Complete | `src/lib/data/*`; `DEMO_DB_VERSION = 3` (staff, canteen menu/orders, print jobs) |
-| Neon Postgres backend + own auth | Live | `db/migrations/0001..0015` applied to Neon (0013–0015 applied 2026-12-30); own scrypt auth + `hostelos_session` cookie; pg Pool `src/lib/db/client.ts` |
-| RLS + SECURITY DEFINER RPCs + SQL tests | Complete | `npm run test:sql` **30/30 PASS** (Docker Postgres 17; migrations 0001–0015, tests 00–14) |
-| Warden Easy Mode / Advanced Mode | Complete | 6 easy + 5 advanced routes + detail; module shortcuts (`warden-modules`) |
-| Student mobile app | Complete | 8 routes + lifecycle; module shortcuts (`home-modules`) |
-| Owner console | Complete | 11 routes + 2 detail routes incl. `/owner/issues`, `/owner/updates`, watchtower + patterns on `/owner` |
+| Phase 0 blueprint (docs/, AGENTS.md) | Complete | 23 docs + AGENTS.md; release docs synced 2026-12-31 (D-038, DESIGN_SYSTEM plain rewrite) |
+| App scaffold (Next.js 16, React 19, TS strict, Tailwind v4) | Complete | `npx tsc --noEmit` clean; `npm run lint` clean; Neon-mode build PASS |
+| Plain ACE UI + mobile-safe shells (D-038) | **TESTED (deploy pending)** | `globals.css`, `shared/{shell,logo,ace-campus,report-*,updates-list}.tsx`, `ui/{button,card,misc,table,dialog,form}.tsx`, all pages; no NEXUS ornament CSS/classes; visual QA 360/1280; Playwright 320px public/owner/student/warden + modules; sign-in scroll fix (`scrollY 0` all roles) |
+| Domain layer + unit tests | Complete | `npx vitest run` **241/241 PASS** (21 files) |
+| Demo seed + command layer + store + queries | Complete | `src/lib/data/*`; `DEMO_DB_VERSION = 4` (group members + `stu-131` Kiran Kumar) |
+| Neon Postgres backend + own auth | **Live** | `db/migrations/0001..0018` applied to Neon (0016–0018 applied 2026-12-30 and verified); own scrypt auth + `hostelos_session` cookie; bounded pg Pool `src/lib/db/client.ts` |
+| RLS + SECURITY DEFINER RPCs + SQL tests | Complete | `npm run test:sql` **36/36 PASS** (Docker Postgres 17; migrations `0001..0018`, tests `00..17`) |
+| Group exit requests | **Live** | Migration `0016`, `src/lib/domain/group.ts`, `GroupMemberPicker`/`GroupMembers`, `/api/exit-requests/mates`; SQL `15_group_exit_requests.sql` PASS; vitest `group.test.ts` + `group-requests.test.ts`; Playwright `group-exit.spec.ts` 2/2 PASS; D-033 |
+| Production hardening & load resilience | **Live** | Bounded pool/timeouts/retries, health 2.5s probe → 503, shared rate limiter `0017` + `src/lib/rate-limit.ts` (login/command/mates/issues/status/followup/screenshot), NeonStore timeout/retry/online + SyncIndicator, CSP/security headers, `DATABASE_URL_UNPOOLED` migration preference; vitest `rate-limit.test.ts` 7 + `resilience.test.ts` 8; `tests/unit/security-headers.test.ts`; Playwright `security.spec.ts` 2/2; D-034 |
+| Issue screenshots, annotations, public status tracker, follow-ups, post-resolution owner deletion | **Live** | Migration `0018`, `/api/issues` (10-arg), `/api/issues/status` (GET/POST), `/api/issues/screenshot` (DELETE), `/report/status`, `ScreenshotAnnotator`/`ScreenshotView`/`ReportStatusView`, owner sections; SQL `17_issue_screenshots_followups.sql` PASS; vitest `screenshots.test.ts` 17; Playwright `issue-screenshots.spec.ts` PASS; 78 i18n keys; D-035 |
+| Installable PWA + offline resilience | **Live** | `src/app/manifest.ts`, `public/{sw.js,offline.html,icons/*}`, `src/components/shared/pwa.tsx`, layout metadata + early prompt capture, `/sw.js` no-store + `Service-Worker-Allowed: /`; vitest `pwa.test.ts` 3; Playwright `pwa.spec.ts` 2/2 PASS; D-036 |
+| Warden Easy Mode / Advanced Mode | Complete | 6 easy + 5 advanced routes + detail; module shortcuts; tutorial + voice with confirmation gate; plain tiles, 320px pass |
+| Student mobile app | Complete | 8 routes + lifecycle + group companion picker; module shortcuts; 320px pass; sign-in lands at top |
+| Owner console | Complete | 11 routes + 2 detail routes incl. `/owner/issues` (screenshot/follow-up controls), `/owner/updates`, watchtower + patterns on `/owner`; duplicate live/historical eyebrows removed |
 | Assistant Monitor (semi-admin) | **Live** | `/monitor` with watchtower/patterns + `/modules/*` manager access; owner-only monitor management on `/modules/management`; no `/owner`, `/warden`, `/student` links; migration `0014` applied |
-| Issue reporting (anon + signed in) + optional correction | **Live** | `issue_reports.correction` (`0013`), `POST /api/issues`, `/owner/issues`; SQL 12 PASS; vitest + Playwright |
-| Suggestions & feedback | Complete (live) | kind-aware form + `/feedback`; `issue_reports.kind`, categories per kind; owner kind filter |
-| Website updates changelog | Complete (live) | `site_updates` + `/owner/updates` + public `/updates`; audit `site_update.save|delete` |
-| ACE campus theme + real campus details | **Live** | `src/app/globals.css` tokens, `theme.tsx`, `ace-campus.tsx`, inline bootstrap in `layout.tsx`; day default + persisted night (`hostelos.theme.v1`); `tests/e2e/theme.spec.ts` PASS; axe + 360px overflow PASS |
-| Productive-time patterns + watchtower | **Live** | `src/lib/domain/patterns.ts`, `src/components/shared/operations-intel.tsx`; aggregate-only, no names/rankings; integrated on `/owner`, `/monitor`, `/modules/management`; vitest `patterns.test.ts` + Playwright `modules.spec.ts` PASS |
-| Unified modules: Canteen, Print/Xerox, Management | **Live** | `src/app/modules/*`; migrations `0015`; `manager_*`/`canteen_*`/`print_*` RPCs; RLS; Playwright `modules.spec.ts` 9/9 PASS; SQL 14 PASS; vitest PASS |
-| Profile photos (all roles) + monitor role + repeat-exit intelligence | Complete | `0009_profile_avatar.sql`, `0008_monitor_role.sql`, `0007_correction_keys.sql` |
-| Integration API `/api/v1/integration/*` | **Live** | `src/lib/integration/*` + routes + `0012_integration_api.sql`; vitest 9/9; SQL 11 PASS; live 2026-12-29: health 200, students 200 (`total:130`), requests 200, summary 200, no auth 401, `limit=0` 422, wrong key 401 |
-| HOSTELOS // NEXUS structure + ACE theme | Complete (tested) | NEXUS rail/topbar/command deck/typography structure retained; ACE palette + real campus details default; `docs/DESIGN_SYSTEM.md`; D-026/D-029 |
-| Telugu/Hindi localization + Indic typography | **Live**; 1846 keys each | `en`/`te`/`hi` **1846 keys** each; coverage/placeholder guards; new modules/management/canteen/print/watchtower/patterns copy in te/hi; Playwright te/hi module pages + 360px PASS |
-| Playwright E2E + axe + responsive + localization + modules | Complete | `npx playwright test` **38/38 PASS** (incl. `modules.spec.ts` 9/9, `theme.spec.ts`, axe, responsive, localization 4/4, public feedback 3/3, owner updates 2/2, owner issues 1/1, authz 4/4); demo-mode server `127.0.0.1:3101` |
-| Load test (`scripts/load-test.mjs`) | Complete | `npm run test:load` local PASS: `GET /api/health` (Neon server), concurrency 5, 2s, 33 requests, 0 errors, p50 296ms, p95 498ms |
-| CI workflow (`.github/workflows/ci.yml`) | **Complete (green on GitHub)** | Last recorded run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on commit `2eb2aa8`: quality PASS, sql PASS, e2e PASS; ACE release `f963af5` pushed 2026-12-30 (CI run queued) |
-| Vercel production deployment | **Live (Neon backend)** | https://hostelos-os.vercel.app — commit `f963af5` (2026-12-30), `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`; live smoke **39/39 PASS** |
+| Suggestions & feedback + website updates changelog | **Live** | kind-aware form + `/feedback`; `site_updates` + `/owner/updates` + `/updates`; audit `site_update.save|delete` |
+| ACE campus theme + real campus details | **Live** | `src/app/globals.css` tokens, `theme.tsx`, `ace-campus.tsx`, inline bootstrap; light default + persisted night (`hostelos.theme.v1`); Playwright `theme.spec.ts` PASS (light+dark axe) |
+| Productive-time patterns + watchtower | **Live** | `src/lib/domain/patterns.ts`, `operations-intel.tsx`; aggregate-only, no names/rankings; on `/owner`, `/monitor`, `/modules/management` |
+| Unified modules: Canteen, Print/Xerox, Management | **Live** | `/modules/*`; migration `0015`; `manager_*`/`canteen_*`/`print_*`; Playwright `modules.spec.ts` 9/9 PASS; SQL 14 PASS |
+| Integration API `/api/v1/integration/*` | **Live** | `src/lib/integration/*` + routes + `0012_integration_api.sql`; SQL 11 PASS; live guarded by API key; per-instance rate limit (KI-013) |
+| Telugu/Hindi localization + Indic typography | **Live**; **1936 keys** each | `en`/`te`/`hi` 1936 keys each incl. group/issue/PWA copy; plain UI copy; coverage/placeholder guards (`BRAND_ALLOWLIST = app.name`); Playwright localization 4/4 PASS incl. te/hi 360px |
+| Playwright E2E + axe + responsive + localization + PWA + security | Complete | `NODE_OPTIONS=--dns-result-order=ipv4first npx playwright test` **48/48 PASS** (`/tmp/opencode/e2e-ui-plain-2.log`; demo-mode server `127.0.0.1:3101`) |
+| Load test (`scripts/load-test.mjs`) | Complete | Prior run PASS on `/api/health` (Neon server), concurrency 5, 2s, 33 req, 0 errors, p95 498ms |
+| CI workflow (`.github/workflows/ci.yml`) | Complete (green baseline) | Run [52477054873](https://github.com/chavansrikar/hostelos/actions/runs/52477054873) on commit `2eb2aa8` green; latest release pushed 2026-12-31 |
+| Vercel production deployment | **Live (Neon backend)** | https://hostelos-os.vercel.app — UI_DEPLOY_PENDING |
 
-## Checks run (2026-12-30, ACE campus portal session)
+## Checks run (2026-12-31, plain UI pass)
 
-- `npm run lint` — PASS (0 errors, 0 warnings).
 - `npx tsc --noEmit` — PASS.
-- `npx vitest run` — PASS **185/185** (14 files; includes `patterns.test.ts`, `modules.test.ts`, `modules-commands.test.ts`, i18n 1846-key coverage/placeholder guards).
-- `npm run test:sql` — PASS **30/30** (Docker `postgres:17-alpine`; migrations `0001..0015`, tests `00..14`, incl. `12_correction_field.sql`, `13_assistant_monitor.sql`, `14_modules.sql`).
-- `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` with DB env vars blanked — PASS.
-- `npx playwright test` — PASS **38/38** (demo mode, ~1.8 min; incl. `tests/e2e/modules.spec.ts` 9/9, `tests/e2e/theme.spec.ts`).
-- Live Neon migrations applied via `scripts/db-migrate.sh`: `0013_correction_field.sql`, `0014_assistant_monitor.sql`, `0015_modules.sql`; verified `schema_migrations` rows, 12 default `canteen_menu_items`, and all `manager_*`/`canteen_*`/`print_*`/`admin_create_monitor`/`admin_set_monitor_status` functions.
-- 360px overflow audit during development: fixed `ModulesMemberShell` header by hiding logo + sync indicator below `sm` and right-aligning the cluster (`ms-auto`), 315px cluster fits 360px.
-- Axe WCAG 2.1 A/AA serious/critical gate: zero on `/modules`, `/modules/canteen`, `/modules/print`, `/modules/management` (owner + monitor).
-- Post-deploy live verification (2026-12-30, commit `f963af5`, deployment `dpl_CAUMUhw5yjWXBhzKrn6d3vYXV5CQ`):
-  - `GET https://hostelos-os.vercel.app/api/health` → 200 `status:"ok"`, `version:"0.2.0"`, `backend:"neon"`, `backendReady:true`, `integrationApi:true`.
-  - `SMOKE_BASE_URL=https://hostelos-os.vercel.app NODE_OPTIONS=--dns-result-order=ipv4first node scripts/smoke.mjs` → **39/39 checks passed** (health, landing demo pill, public report/feedback/updates, all owner pages incl. `/modules*` + watchtower/patterns, monitor watchtower/patterns/module manager panels, student request lifecycle, warden easy/advanced + return verification, student history, sign out, no console/page errors).
+- `npm run lint` — PASS (0 errors, 0 warnings).
+- `npx vitest run` — PASS **241/241** (21 files; includes i18n 1936-key coverage/placeholder guards, rate-limit/resilience/screenshots/pwa/group tests).
+- `npm run test:sql` — PASS **36/36** (Docker `postgres:17-alpine`; migrations `0001..0018`, tests `00..17`).
+- `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` — PASS (`/tmp/opencode/neon-build-ui.log`).
+- `NEXT_PUBLIC_DATA_BACKEND=demo npm run build` — PASS; local production server (`127.0.0.1:3100`) smoke **41/41 PASS** (`/tmp/opencode/smoke-local-ui.log`).
+- `NODE_OPTIONS=--dns-result-order=ipv4first npx playwright test` — PASS **48/48** (demo mode, ~2.4 min; `/tmp/opencode/e2e-ui-plain-2.log`; incl. new 320px public/owner/student/warden tests, 22-test focused run earlier).
+- Visual QA — 360px landing/login/report/report status/updates/student/warden home + 1280px landing/owner screenshots reviewed (`/tmp/opencode/shots/`); plain look, no ornaments, no overflow; demo sign-in lands at `scrollY 0` for owner/warden/student/monitor.
+- Live verification: UI_DEPLOY_PENDING
 
 ## Risks / watch items
 
-- Neon queries are remote (us-east-1) and add latency (~250–300ms warm for `/api/health`; seconds on cold requests); `net.setDefaultAutoSelectFamilyAttemptTimeout(3000)` in `src/lib/db/client.ts` mitigates connect stalls.
+- Neon queries are remote (us-east-1) and add latency; the first `/api/health` probe right after a deploy can return `503 degraded` if the 2.5s readiness timeout trips on a cold connect — retry observes 200 (KI-012).
+- From this dev host, Chromium IPv6 resolution to Vercel times out; live browser checks require mapping the hostname to IPv4 (`--host-resolver-rules`) and generous timeouts. Plain `node scripts/smoke.mjs https://hostelos-os.vercel.app` times out here unless patched temporarily (see SESSION_HANDOFF); never commit host-specific hacks.
 - Demo mode remains browser `localStorage` and labelled `DEMO DATA`; Neon mode requires `NEXT_PUBLIC_DATA_BACKEND=neon` + database env vars.
-- Integration API keys are static env values; rate limit is per warm instance (in-memory), not a distributed quota.
-- Live database contains the fictional ACE Engineering College showcase seed (130 students/4 hostels) and demo accounts, plus the 12 default canteen menu items inserted by migration 0015; real onboarding tooling/privacy approval pending before real student data.
-- Telugu/Hindi translations cover all 1846 keys but remain engineering drafts pending native review (KI-002).
-- Real email/SMS/push credentials absent — documented seams/no-op adapters.
-- Live Neon has no seeded staff/canteen-orders/print-jobs rows beyond the default menu; managers can add them live. The `SNAPSHOT_SQL` depends on tables from migrations 0014/0015, which are already applied to live Neon.
+- Integration API keys are static env values; its rate limit is per warm instance (in-memory), while app routes use the shared Postgres limiter (`0017`).
+- Issue screenshots are inline base64 in Postgres with no automatic retention job yet (KI-014); owner deletion after resolution/closure is audited.
+- Live database contains the fictional ACE Engineering College showcase seed (130 students/4 hostels) and demo accounts, plus the 12 default canteen menu items; real onboarding tooling/privacy approval pending before real student data. A stranded `EXIT_VERIFIED` request (`student@hostelos.demo`, roll `24CS042`) from an interrupted smoke run is expected to be completed by the self-healing smoke on the next deploy; verify and remove any leftover after.
+- Telugu/Hindi translations cover all 1936 keys but remain engineering drafts pending native review (KI-002).
+- Real email/SMS/push credentials absent — documented seams/no-op adapters; web push for PWA is backlog.
+- PWA install/offline verified in Chromium E2E; physical iOS/Android manual check still recommended before institutional rollout (KI-015).

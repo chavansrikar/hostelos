@@ -22,13 +22,7 @@ import { hi } from "@/i18n/hi";
  * Proper nouns / brand strings that are intentionally identical in every
  * language. Everything else must be genuinely translated in te and hi.
  */
-const BRAND_ALLOWLIST = new Set([
-  "app.name",
-  "landing.nodeCode",
-  "landing.nexusBrand",
-  "landing.heroLanguages",
-  "landing.previewNodeId",
-]);
+const BRAND_ALLOWLIST = new Set(["app.name"]);
 
 const placeholders = (value: string) =>
   Array.from(value.matchAll(/\{(\w+)\}/g))

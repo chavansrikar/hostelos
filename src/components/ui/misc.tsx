@@ -57,7 +57,7 @@ export function Alert({ tone = "info", title, icon, className, children, ...prop
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cn("flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed backdrop-blur-sm", style.box, className)}
+      className={cn("flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed", style.box, className)}
       {...props}
     >
       <Icon
@@ -99,7 +99,7 @@ export function EmptyState({
     >
       {Icon ? (
         <div
-          className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-surface-2 text-brand ring-1 ring-border"
+          className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand ring-1 ring-border"
           aria-hidden="true"
         >
           <Icon className="size-6" />
@@ -168,23 +168,13 @@ export function Avatar({
 // ── Stat card ───────────────────────────────────────────────────────────────
 
 const STAT_ICON_TONES: Record<Tone, string> = {
-  neutral: "bg-gradient-to-br from-slate-500 to-slate-700 text-white",
-  brand: "bg-gradient-to-br from-indigo-500 via-blue-600 to-violet-600 text-white",
-  info: "bg-gradient-to-br from-cyan-500 to-sky-700 text-white",
-  success: "bg-gradient-to-br from-emerald-500 to-teal-700 text-white",
-  warning: "bg-gradient-to-br from-amber-400 to-orange-600 text-white",
-  danger: "bg-gradient-to-br from-rose-500 to-red-700 text-white",
-  violet: "bg-gradient-to-br from-violet-500 to-fuchsia-700 text-white",
-};
-
-const STAT_CMD_ICON_TONES: Record<Tone, string> = {
-  neutral: "text-slate-200",
-  brand: "text-indigo-200",
-  info: "text-cyan-200",
-  success: "text-emerald-200",
-  warning: "text-amber-200",
-  danger: "text-rose-200",
-  violet: "text-fuchsia-200",
+  neutral: "bg-surface-2 text-foreground",
+  brand: "bg-brand-50 text-brand",
+  info: "bg-info-50 text-info",
+  success: "bg-success-50 text-success",
+  warning: "bg-warning-50 text-warning",
+  danger: "bg-danger-50 text-danger",
+  violet: "bg-violet-50 text-violet",
 };
 
 export function StatCard({
@@ -202,51 +192,22 @@ export function StatCard({
   hint?: React.ReactNode;
   icon?: LucideIcon;
   tone?: Tone;
-  variant?: "default" | "compact" | "command";
+  variant?: "default" | "compact";
   className?: string;
   testId?: string;
 }) {
-  if (variant === "command") {
-    return (
-      <div
-        className={cn("hos-command-tile p-4 sm:p-5", className)}
-        data-tone={tone}
-        data-testid={testId}
-      >
-        <div className="relative flex items-start justify-between gap-3">
-          <p className="hos-cmd-muted font-mono text-[11px] font-semibold uppercase tracking-[0.14em]">{label}</p>
-          {Icon ? (
-            <span
-              className={cn(
-                "flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]",
-                STAT_CMD_ICON_TONES[tone],
-              )}
-              aria-hidden="true"
-            >
-              <Icon className="size-[19px]" />
-            </span>
-          ) : null}
-        </div>
-        <p className="hos-cmd-fg font-display tabular relative mt-3 text-4xl font-semibold leading-none tracking-tight sm:text-[2.75rem]">
-          {value}
-        </p>
-        {hint ? <p className="hos-cmd-muted relative mt-2 text-xs leading-relaxed">{hint}</p> : null}
-      </div>
-    );
-  }
-
   const compact = variant === "compact";
   return (
     <div
       className={cn(
-        "hos-stat rounded-2xl border border-border shadow-card transition-shadow duration-200 hover:shadow-pop",
-        compact ? "p-3.5" : "p-4 sm:p-5",
+        "hos-stat rounded-2xl border border-border p-4 shadow-card sm:p-5",
+        compact && "p-3.5 sm:p-3.5",
         className,
       )}
       data-tone={tone}
       data-testid={testId}
     >
-      <div className="relative flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <p
           className={cn(
             "font-medium leading-snug text-muted-foreground",
@@ -258,7 +219,7 @@ export function StatCard({
         {Icon ? (
           <span
             className={cn(
-              "flex shrink-0 items-center justify-center rounded-xl shadow-sm",
+              "flex shrink-0 items-center justify-center rounded-xl",
               compact ? "size-8" : "size-10",
               STAT_ICON_TONES[tone],
             )}
@@ -270,13 +231,13 @@ export function StatCard({
       </div>
       <p
         className={cn(
-          "font-display tabular relative mt-2 font-semibold leading-none tracking-tight text-foreground",
+          "font-display tabular mt-2 font-semibold leading-none tracking-tight text-foreground",
           compact ? "text-2xl" : "text-4xl",
         )}
       >
         {value}
       </p>
-      {hint ? <p className="relative mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

@@ -14,7 +14,6 @@ import {
   FlaskConical,
   GraduationCap,
   Languages,
-  LifeBuoy,
   LogOut,
   Mail,
   MapPin,
@@ -31,7 +30,7 @@ import { useApp } from "@/components/providers";
 import { ACE_OFFICIAL_SITE, AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus";
 import { DemoBanner, DemoPill } from "@/components/shared/demo";
 import { LanguageButtons } from "@/components/shared/language";
-import { Logo } from "@/components/shared/logo";
+import { Logo, LogoMark } from "@/components/shared/logo";
 import { InstallAppButton } from "@/components/shared/pwa";
 import { ThemeToggle } from "@/components/shared/theme";
 import { Button } from "@/components/ui/button";
@@ -45,25 +44,25 @@ export default function LandingPage() {
       title: t("landing.pillar1Title"),
       body: t("landing.pillar1Body"),
       icon: Users,
-      tone: "from-[#0a47a9] to-[#0d5bc9]",
+      iconClass: "bg-brand-50 text-brand",
     },
     {
       title: t("landing.pillar2Title"),
       body: t("landing.pillar2Body"),
       icon: Smartphone,
-      tone: "from-[#f06135] to-[#c2471b]",
+      iconClass: "bg-warning-50 text-warning",
     },
     {
       title: t("landing.pillar3Title"),
       body: t("landing.pillar3Body"),
       icon: BarChart3,
-      tone: "from-[#0e7a55] to-[#0a5f43]",
+      iconClass: "bg-success-50 text-success",
     },
     {
       title: t("landing.pillar4Title"),
       body: t("landing.pillar4Body"),
       icon: Mic,
-      tone: "from-[#e09900] to-[#b8421a]",
+      iconClass: "bg-info-50 text-info",
     },
   ];
 
@@ -72,19 +71,19 @@ export default function LandingPage() {
       title: t("landing.roleOwner"),
       body: t("landing.roleOwnerBody"),
       icon: Building2,
-      tone: "from-[#0a47a9] to-[#0d5bc9]",
+      iconClass: "bg-brand-50 text-brand",
     },
     {
       title: t("landing.roleWarden"),
       body: t("landing.roleWardenBody"),
       icon: ShieldCheck,
-      tone: "from-[#0e7a55] to-[#0a5f43]",
+      iconClass: "bg-success-50 text-success",
     },
     {
       title: t("landing.roleStudent"),
       body: t("landing.roleStudentBody"),
       icon: Smartphone,
-      tone: "from-[#f06135] to-[#c2471b]",
+      iconClass: "bg-warning-50 text-warning",
     },
   ];
 
@@ -92,26 +91,22 @@ export default function LandingPage() {
     {
       label: t("warden.home.tileGoingOut"),
       icon: DoorOpen,
-      card: "border-brand/25 bg-brand-50/70",
-      iconTone: "from-[#0a47a9] to-[#0d5bc9]",
+      iconClass: "bg-brand-50 text-brand",
     },
     {
       label: t("warden.home.tileComingBack"),
       icon: LogOut,
-      card: "border-success/25 bg-success-50/70",
-      iconTone: "from-[#0e7a55] to-[#0a5f43]",
+      iconClass: "bg-success-50 text-success",
     },
     {
       label: t("warden.home.tileOutside"),
       icon: Clock,
-      card: "border-info/25 bg-info-50/70",
-      iconTone: "from-[#0a5c78] to-[#07465c]",
+      iconClass: "bg-info-50 text-info",
     },
     {
       label: t("warden.home.tileAssistant"),
       icon: Volume2,
-      card: "border-violet/25 bg-violet-50/70",
-      iconTone: "from-[#f06135] to-[#c2471b]",
+      iconClass: "bg-violet-50 text-violet",
     },
   ];
 
@@ -126,33 +121,38 @@ export default function LandingPage() {
 
       <AceNoticeStrip />
 
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
           <Link href="/" className="focus-ring inline-flex shrink-0 items-center rounded-xl" aria-label="HOSTELOS">
-            <Logo />
+            <span className="sm:hidden">
+              <LogoMark />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <Logo />
+            </span>
           </Link>
 
           <nav aria-label="HOSTELOS" className="hidden items-center gap-6 text-sm font-medium lg:flex">
-            <a href="#how" className="hos-link focus-ring rounded-md">
+            <a href="#how" className="focus-ring rounded-md text-muted-foreground hover:text-foreground">
               {t("landing.platformEyebrow")}
             </a>
-            <a href="#roles" className="hos-link focus-ring rounded-md">
+            <a href="#roles" className="focus-ring rounded-md text-muted-foreground hover:text-foreground">
               {t("landing.rolesEyebrow")}
             </a>
-            <Link href="/updates" className="hos-link focus-ring rounded-md">
+            <Link href="/updates" className="focus-ring rounded-md text-muted-foreground hover:text-foreground">
               {t("issues.updatesLink")}
             </Link>
-            <Link href="/feedback" className="hos-link focus-ring rounded-md">
+            <Link href="/feedback" className="focus-ring rounded-md text-muted-foreground hover:text-foreground">
               {t("issues.feedbackLink")}
             </Link>
-            <a href="#campus" className="hos-link focus-ring rounded-md">
+            <a href="#campus" className="focus-ring rounded-md text-muted-foreground hover:text-foreground">
               {t("nav.campus")}
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle />
-            <DemoPill className="hidden sm:inline-flex" />
+            <DemoPill className="hidden md:inline-flex" />
             <Button asChild variant="primary" size="md">
               <Link href="/login" data-testid="header-login-link">
                 {t("common.signIn")}
@@ -166,41 +166,33 @@ export default function LandingPage() {
       <main id="main">
         {/* Hero */}
         <section className="relative">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden hos-decor" aria-hidden="true">
-            <div className="hos-orb hos-orb-indigo -left-32 -top-28 size-[26rem]" />
-            <div className="hos-orb hos-orb-cyan -right-24 -top-24 size-[24rem]" />
-            <div className="hos-orb hos-orb-violet left-[32%] bottom-[-12rem] size-[24rem]" />
-            <div className="hos-grid-fade absolute inset-0 opacity-70" />
-          </div>
-
-          <div className="relative mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-24">
+          <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:py-20">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="hos-chip">
-                  <span className="hos-pulse-dot text-success" aria-hidden="true" />
-                  <ShieldCheck className="size-3.5" aria-hidden="true" />
-                  {t("landing.badge")}
-                </span>
                 <span
                   data-testid="ace-campus-chip"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#0a47a9]/25 bg-[#0a47a9] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-white"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-600"
                 >
-                  <GraduationCap className="size-3.5" aria-hidden="true" />
+                  <GraduationCap className="size-3.5 shrink-0" aria-hidden="true" />
                   {t("ace.heroChip")}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+                  <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+                  {t("landing.badge")}
                 </span>
               </div>
 
               <h1
                 data-testid="landing-title"
-                className="mt-6 text-balance font-display text-4xl font-semibold leading-[1.06] tracking-[-0.035em] sm:text-5xl lg:text-[3.5rem] xl:text-[4rem]"
+                className="mt-5 text-balance font-display text-3xl font-semibold leading-[1.12] tracking-tight text-foreground sm:text-4xl lg:text-5xl"
               >
-                <span className="hos-gradient-text">{t("landing.headline")}</span>
+                {t("landing.headline")}
               </h1>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {t("landing.sub")}
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button asChild variant="primary" size="xl" className="w-full sm:w-auto">
                   <Link href="/login" data-testid="landing-login-link">
                     {t("landing.ctaLogin")}
@@ -213,109 +205,51 @@ export default function LandingPage() {
                 <InstallAppButton size="xl" className="w-full sm:w-auto" buttonClassName="w-full sm:w-auto" />
               </div>
 
-              <div className="mt-8">
-                <p className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                  <Languages className="size-4" aria-hidden="true" />
+              <div className="mt-7">
+                <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                  <Languages className="size-4 shrink-0" aria-hidden="true" />
                   {t("landing.languageHint")}
                 </p>
-                <LanguageButtons size="lg" testIdPrefix="lang" tone="light" />
+                <LanguageButtons size="lg" testIdPrefix="lang" tone="light" className="flex-wrap" />
               </div>
-
-              <ul className="mt-7 hidden flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:flex">
-                {[t("landing.heroGeofence"), t("landing.heroAudit"), t("landing.heroLanguages")].map((item) => (
-                  <li key={item} className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
             </div>
 
             {/* Warden Easy Mode preview */}
-            <div className="relative mx-auto w-full max-w-[440px]">
-              <div className="pointer-events-none absolute inset-0 hos-decor" aria-hidden="true">
-                <div className="hos-orbit-ring anim-orbit -inset-6 sm:-inset-10" />
-                <div className="hos-orbit-ring -inset-12 hidden opacity-60 sm:block" />
-                <div className="hos-orb hos-orb-indigo left-1/2 top-1/2 size-72 -translate-x-1/2 -translate-y-1/2 opacity-40" />
-              </div>
-
-              <div className="hos-panel relative rounded-[2rem] p-4 sm:p-5">
+            <div className="mx-auto w-full max-w-[440px]">
+              <div className="rounded-3xl border border-border bg-surface p-4 shadow-card sm:p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <Logo size="sm" />
-                    <span className="hidden font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground sm:inline">
+                    <span className="truncate text-sm font-semibold text-muted-foreground">
                       {t("landing.easyMode")}
                     </span>
                   </div>
-                  <DemoPill />
+                  <DemoPill className="hidden shrink-0 sm:inline-flex" />
                 </div>
 
-                <div
-                  className="mt-4 flex items-center justify-between gap-2 rounded-2xl border border-border/70 bg-background/50 px-3.5 py-2.5"
-                  aria-hidden="true"
-                >
-                  <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-success">
-                    <span className="hos-pulse-dot" />
-                    {t("landing.gateNodeOnline")}
-                  </span>
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    {t("landing.nodeCode")}
-                  </span>
-                </div>
-
-                <div className="mt-3 grid grid-cols-2 gap-3" aria-hidden="true">
+                <div className="mt-4 grid grid-cols-2 gap-3" aria-hidden="true">
                   {previewTiles.map((tile) => (
                     <div
                       key={tile.label}
-                      className={`flex min-h-28 flex-col justify-between gap-3 rounded-2xl border p-3.5 ${tile.card}`}
+                      className="flex min-h-24 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface-2/50 p-3.5"
                     >
                       <span
-                        className={`flex size-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${tile.iconTone}`}
+                        className={`flex size-10 items-center justify-center rounded-xl ${tile.iconClass}`}
                       >
                         <tile.icon className="size-5" />
                       </span>
-                      <span className="text-sm font-bold leading-tight text-foreground">{tile.label}</span>
+                      <span className="text-sm font-semibold leading-tight text-foreground">{tile.label}</span>
                     </div>
                   ))}
                 </div>
 
                 <div
-                  className="mt-3 flex items-center gap-2.5 rounded-2xl border border-border/60 bg-background/50 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground"
+                  className="mt-3 flex items-center gap-2.5 rounded-2xl border border-border bg-surface-2/40 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground"
                   aria-hidden="true"
                 >
                   <CheckCircle2 className="size-4 shrink-0 text-success" />
                   <span>{t("voice.confirmNote")}</span>
                 </div>
-              </div>
-
-              <div
-                className="hos-panel anim-float-soft pointer-events-none absolute -right-3 top-24 hidden select-none items-center gap-2.5 rounded-2xl px-3 py-2 xl:flex"
-                aria-hidden="true"
-              >
-                <span className="flex size-8 items-center justify-center rounded-lg bg-info-50 text-info">
-                  <ShieldCheck className="size-4" />
-                </span>
-                <span>
-                  <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    {t("landing.geofence")}
-                  </span>
-                  <span className="block text-xs font-bold text-foreground">{t("landing.geofenceSub")}</span>
-                </span>
-              </div>
-
-              <div
-                className="hos-panel anim-float pointer-events-none absolute -bottom-5 -left-8 hidden select-none items-center gap-2.5 rounded-2xl px-3 py-2 xl:flex"
-                aria-hidden="true"
-              >
-                <span className="flex size-8 items-center justify-center rounded-lg bg-violet-50 text-violet">
-                  <CheckCircle2 className="size-4" />
-                </span>
-                <span>
-                  <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    {t("landing.auditStream")}
-                  </span>
-                  <span className="block text-xs font-bold text-foreground">{t("landing.auditSub")}</span>
-                </span>
               </div>
             </div>
           </div>
@@ -323,10 +257,10 @@ export default function LandingPage() {
 
         {/* Demo honesty */}
         <section className="relative mx-auto w-full max-w-7xl px-4 sm:px-6" aria-labelledby="demo-heading">
-          <div className="hos-panel flex flex-col gap-4 rounded-3xl p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 shadow-card sm:p-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-start gap-3.5">
               <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-warning/30 bg-warning-50 text-warning"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning"
                 aria-hidden="true"
               >
                 <FlaskConical className="size-5" />
@@ -342,99 +276,68 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Pillars */}
-        <section id="how" className="relative mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 lg:py-24">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0">
-              <p className="hos-eyebrow">01 // {t("landing.platformEyebrow")}</p>
-              <h2 className="mt-3 max-w-2xl text-balance font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                {t("landing.platformTitle")}
-              </h2>
-            </div>
-            <p className="hidden font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground lg:block">
-              {t("landing.nexusBrand")}
-            </p>
+        {/* How it works + roles */}
+        <section id="how" className="relative mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-14 sm:px-6 lg:py-20">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-brand">{t("landing.platformEyebrow")}</p>
+            <h2 className="mt-1.5 max-w-2xl text-balance font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              {t("landing.platformTitle")}
+            </h2>
           </div>
 
-          <div className="mt-10 grid gap-4 md:grid-cols-2">
-            {pillars.map((pillar, index) => (
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            {pillars.map((pillar) => (
               <article
                 key={pillar.title}
-                className="hos-panel hos-panel-glow group relative overflow-hidden rounded-3xl p-6 sm:p-7"
+                className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6"
               >
                 <span
-                  className="pointer-events-none absolute right-6 top-6 font-mono text-[11px] font-semibold tracking-[0.2em] text-muted-foreground"
+                  className={`flex size-11 items-center justify-center rounded-xl ${pillar.iconClass}`}
                   aria-hidden="true"
                 >
-                  {String(index + 1).padStart(2, "0")}
+                  <pillar.icon className="size-5" />
                 </span>
-                <span
-                  className={`flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${pillar.tone}`}
-                  aria-hidden="true"
-                >
-                  <pillar.icon className="size-6" />
-                </span>
-                <h3 className="mt-6 font-display text-xl font-semibold leading-snug text-foreground">
+                <h3 className="mt-4 font-display text-lg font-semibold leading-snug text-foreground sm:text-xl">
                   {pillar.title}
                 </h3>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-                  {pillar.body}
-                </p>
-                <span
-                  className="mt-6 block h-px w-20 bg-gradient-to-r from-brand to-transparent"
-                  aria-hidden="true"
-                />
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">{pillar.body}</p>
               </article>
             ))}
           </div>
 
           {/* Roles */}
           <div id="roles" className="scroll-mt-24">
-            <div className="mt-16 flex flex-wrap items-end justify-between gap-4 sm:mt-20">
-              <div className="min-w-0">
-                <p className="hos-eyebrow">02 // {t("landing.rolesEyebrow")}</p>
-                <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                  {t("landing.rolesTitle")}
-                </h2>
-              </div>
-              <p className="hidden font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground lg:block">
-                {t("landing.threeRoles")}
-              </p>
+            <div className="mt-14 min-w-0 sm:mt-16">
+              <p className="text-sm font-semibold text-brand">{t("landing.rolesEyebrow")}</p>
+              <h2 className="mt-1.5 text-balance font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                {t("landing.rolesTitle")}
+              </h2>
             </div>
 
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              {roles.map((role, index) => (
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {roles.map((role) => (
                 <article
                   key={role.title}
-                  className="hos-panel hos-panel-glow flex flex-col rounded-3xl p-6 sm:p-7"
+                  className="flex flex-col rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <span
-                      className={`flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${role.tone}`}
-                      aria-hidden="true"
-                    >
-                      <role.icon className="size-6" />
-                    </span>
-                    <span
-                      className="font-mono text-[11px] font-semibold tracking-[0.2em] text-muted-foreground"
-                      aria-hidden="true"
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <h3 className="mt-6 font-display text-xl font-semibold leading-snug text-foreground">
+                  <span
+                    className={`flex size-11 items-center justify-center rounded-xl ${role.iconClass}`}
+                    aria-hidden="true"
+                  >
+                    <role.icon className="size-5" />
+                  </span>
+                  <h3 className="mt-4 font-display text-lg font-semibold leading-snug text-foreground sm:text-xl">
                     {role.title}
                   </h3>
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{role.body}</p>
-                  <div className="mt-6 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
+                  <div className="mt-5 border-t border-border pt-4">
                     <Link
                       href="/login"
-                      className="hos-link focus-ring inline-flex items-center gap-1.5 rounded-md text-sm font-semibold"
+                      className="focus-ring inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-brand hover:underline"
                     >
                       {t("landing.ctaLogin")}
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
-                    <LifeBuoy className="size-4 text-muted-foreground" aria-hidden="true" />
                   </div>
                 </article>
               ))}
@@ -445,35 +348,29 @@ export default function LandingPage() {
         {/* ACE campus details */}
         <section
           id="campus"
-          className="relative mx-auto w-full max-w-7xl scroll-mt-24 px-4 pb-16 sm:px-6 lg:pb-24"
+          className="relative mx-auto w-full max-w-7xl scroll-mt-24 px-4 pb-14 sm:px-6 lg:pb-20"
           aria-labelledby="campus-heading"
         >
-          <div className="hos-panel overflow-hidden rounded-[2rem]" data-testid="ace-campus-section">
+          <div className="overflow-hidden rounded-3xl border border-border bg-surface shadow-card" data-testid="ace-campus-section">
             <div className="grid gap-0 lg:grid-cols-[1.05fr_0.95fr]">
-              <div className="bg-[#0a47a9] p-7 text-white sm:p-9">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#ffd27a]">
-                  {t("ace.campusEyebrow")}
-                </p>
+              <div className="bg-[#0a47a9] p-6 text-white sm:p-8">
+                <p className="text-sm font-semibold text-[#ffd27a]">{t("ace.campusEyebrow")}</p>
                 <h2
                   id="campus-heading"
-                  className="mt-3 text-balance font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl"
+                  className="mt-2 text-balance font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl"
                 >
                   {t("ace.campusTitle")}
                 </h2>
-                <p className="mt-4 text-sm leading-relaxed text-white/90 sm:text-[15px]">
+                <p className="mt-3 text-sm leading-relaxed text-white/90 sm:text-[15px]">
                   {t("ace.campusIntro")}
                 </p>
-                <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-white/20 bg-white/10 p-4">
-                    <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ffd27a]">
-                      {t("ace.establishedLabel")}
-                    </dt>
+                <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-white/20 bg-white/10 p-4">
+                    <dt className="text-xs font-semibold text-[#ffd27a]">{t("ace.establishedLabel")}</dt>
                     <dd className="mt-1 text-sm font-semibold text-white">{t("ace.established")}</dd>
                   </div>
-                  <div className="rounded-2xl border border-white/20 bg-white/10 p-4">
-                    <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ffd27a]">
-                      {t("ace.campusSizeLabel")}
-                    </dt>
+                  <div className="rounded-xl border border-white/20 bg-white/10 p-4">
+                    <dt className="text-xs font-semibold text-[#ffd27a]">{t("ace.campusSizeLabel")}</dt>
                     <dd className="mt-1 text-sm font-semibold text-white">{t("ace.campusSize")}</dd>
                   </div>
                 </dl>
@@ -482,13 +379,13 @@ export default function LandingPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="ace-official-link"
-                  className="focus-ring mt-6 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white"
+                  className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white"
                 >
                   {t("ace.officialSite")}
                   <ExternalLink className="size-3.5" aria-hidden="true" />
                 </a>
               </div>
-              <div className="grid content-start gap-4 p-7 sm:p-9">
+              <div className="grid content-start gap-3 p-6 sm:p-8">
                 {[
                   { icon: MapPin, label: t("ace.addressLabel"), value: t("ace.address") },
                   { icon: Mail, label: t("ace.contactLabel"), value: t("ace.contact") },
@@ -496,7 +393,7 @@ export default function LandingPage() {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="flex items-start gap-3.5 rounded-2xl border border-border bg-surface-2/70 p-4"
+                    className="flex items-start gap-3.5 rounded-xl border border-border bg-surface-2/50 p-4"
                   >
                     <span
                       className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"
@@ -505,14 +402,14 @@ export default function LandingPage() {
                       <item.icon className="size-5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                        {item.label}
+                      <p className="text-xs font-semibold text-muted-foreground">{item.label}</p>
+                      <p className="mt-0.5 break-words text-sm font-semibold leading-relaxed text-foreground">
+                        {item.value}
                       </p>
-                      <p className="mt-1 text-sm font-semibold leading-relaxed text-foreground">{item.value}</p>
                     </div>
                   </div>
                 ))}
-                <p className="flex items-start gap-2 rounded-2xl border border-[#e09900]/50 bg-[#fff5df] p-4 text-xs font-medium leading-relaxed text-[#5c3a00]">
+                <p className="flex items-start gap-2 rounded-xl border border-[#e09900]/50 bg-[#fff5df] p-4 text-xs font-medium leading-relaxed text-[#5c3a00]">
                   <Phone className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                   {t("ace.notice")}
                 </p>
@@ -522,38 +419,30 @@ export default function LandingPage() {
         </section>
 
         {/* CTA band */}
-        <section className="relative px-4 pb-16 sm:px-6 lg:pb-24" aria-labelledby="cta-band-heading">
-          <div className="hos-panel relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] p-7 text-center sm:p-12">
-            <div className="pointer-events-none absolute inset-0 hos-decor" aria-hidden="true">
-              <div className="hos-orb hos-orb-indigo -left-16 top-[-8rem] size-72 opacity-50" />
-              <div className="hos-orb hos-orb-cyan -right-12 bottom-[-10rem] size-72 opacity-45" />
-              <div className="hos-grid-fade absolute inset-0 opacity-50" />
-            </div>
-            <div className="relative mx-auto max-w-2xl">
-              <p className="hos-eyebrow">{t("landing.enterCta")}</p>
-              <h2
-                id="cta-band-heading"
-                className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight sm:text-4xl"
-              >
-                <span className="hos-gradient-text">{t("landing.ctaBandTitle")}</span>
-              </h2>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {t("landing.ctaBandBody")}
-              </p>
-              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-                <Button asChild variant="primary" size="xl" className="w-full sm:w-auto">
-                  <Link href="/login" data-testid="landing-cta-login">
-                    {t("landing.ctaLogin")}
-                    <ArrowRight aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button asChild variant="secondary" size="xl" className="w-full sm:w-auto">
-                  <Link href="/updates" data-testid="landing-cta-updates">
-                    <Megaphone aria-hidden="true" />
-                    {t("issues.whatsNew")}
-                  </Link>
-                </Button>
-              </div>
+        <section className="relative px-4 pb-14 sm:px-6 lg:pb-20" aria-labelledby="cta-band-heading">
+          <div className="mx-auto max-w-7xl rounded-3xl border border-border bg-surface p-6 text-center shadow-card sm:p-10">
+            <h2
+              id="cta-band-heading"
+              className="text-balance font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+            >
+              {t("landing.ctaBandTitle")}
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              {t("landing.ctaBandBody")}
+            </p>
+            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild variant="primary" size="xl" className="w-full sm:w-auto">
+                <Link href="/login" data-testid="landing-cta-login">
+                  {t("landing.ctaLogin")}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button asChild variant="secondary" size="xl" className="w-full sm:w-auto">
+                <Link href="/updates" data-testid="landing-cta-updates">
+                  <Megaphone aria-hidden="true" />
+                  {t("issues.whatsNew")}
+                </Link>
+              </Button>
             </div>
           </div>
         </section>
@@ -595,9 +484,7 @@ export default function LandingPage() {
             {t("issues.footerGithub")}
             <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#ffd27a]">
-            {t("app.demoPill")}
-          </span>
+          <span className="text-xs font-semibold text-[#ffd27a]">{t("app.demoPill")}</span>
         </div>
       </AceCampusFooter>
     </div>

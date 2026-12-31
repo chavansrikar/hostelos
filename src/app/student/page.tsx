@@ -113,7 +113,7 @@ export default function StudentHomePage() {
   return (
     <div className="space-y-4" data-testid="student-home">
       <div>
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-brand">{t("student.home.eyebrow")}</p>
+        <p className="text-sm font-semibold text-brand">{t("student.home.eyebrow")}</p>
         <h1 className="mt-1 font-display text-2xl font-bold leading-tight tracking-tight text-foreground">
           {t("student.home.greeting", { name: firstName })}
         </h1>
@@ -184,7 +184,7 @@ export default function StudentHomePage() {
       {activeView && active ? (
         <Card data-testid="home-active-request" className="rounded-3xl">
           <CardContent className="space-y-3 p-4">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               {t("student.home.activeTitle")}
             </p>
             <div className="flex items-start justify-between gap-3">

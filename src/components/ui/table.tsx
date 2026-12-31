@@ -28,7 +28,7 @@ export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTab
 }
 
 export function THead({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("bg-surface-2/80 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground", className)} {...props} />;
+  return <thead className={cn("bg-surface-2 text-xs font-semibold text-muted-foreground", className)} {...props} />;
 }
 
 export function TBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
@@ -36,7 +36,7 @@ export function TBody({ className, ...props }: React.HTMLAttributes<HTMLTableSec
 }
 
 export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("align-top transition-colors hover:bg-surface-2/60", className)} {...props} />;
+  return <tr className={cn("align-top hover:bg-surface-2/60", className)} {...props} />;
 }
 
 export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {

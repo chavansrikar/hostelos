@@ -47,7 +47,7 @@ export function AceCampusFooter({ children }: { children?: ReactNode }) {
       data-testid="ace-campus-footer"
       className="relative border-t-4 border-[#e09900] bg-[#151515] text-white"
     >
-      <div className="mx-auto grid w-full max-w-7xl gap-7 px-4 py-9 sm:px-6 lg:grid-cols-[1.1fr_1fr_1fr]">
+      <div className="mx-auto grid w-full max-w-7xl gap-7 px-4 pb-[calc(2.25rem+env(safe-area-inset-bottom))] pt-9 sm:px-6 lg:grid-cols-[1.1fr_1fr_1fr]">
         <div className="min-w-0">
           <Logo size="md" inverted />
           <p className="mt-3 max-w-sm text-sm font-semibold leading-relaxed text-white">
@@ -60,7 +60,7 @@ export function AceCampusFooter({ children }: { children?: ReactNode }) {
           <p className="flex items-start gap-2">
             <MapPin className="mt-0.5 size-4 shrink-0 text-[#ffb38f]" aria-hidden="true" />
             <span>
-              <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#ffd27a]">
+              <span className="block text-xs font-semibold text-[#ffd27a]">
                 {t("ace.addressLabel")}
               </span>
               {t("ace.address")}
@@ -69,7 +69,7 @@ export function AceCampusFooter({ children }: { children?: ReactNode }) {
           <p className="flex items-start gap-2">
             <Clock className="mt-0.5 size-4 shrink-0 text-[#ffb38f]" aria-hidden="true" />
             <span>
-              <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#ffd27a]">
+              <span className="block text-xs font-semibold text-[#ffd27a]">
                 {t("ace.hoursLabel")}
               </span>
               {t("ace.hours")}
@@ -81,7 +81,7 @@ export function AceCampusFooter({ children }: { children?: ReactNode }) {
           <p className="flex items-start gap-2">
             <Mail className="mt-0.5 size-4 shrink-0 text-[#ffb38f]" aria-hidden="true" />
             <span>
-              <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#ffd27a]">
+              <span className="block text-xs font-semibold text-[#ffd27a]">
                 {t("ace.contactLabel")}
               </span>
               {t("ace.contact")}

@@ -62,12 +62,12 @@ export function Modal({
         )
       : placement === "bottom"
         ? "fixed inset-x-0 bottom-0 z-[100] mx-auto max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border border-b-0 border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-pop anim-slide-up sm:p-6"
-        : "fixed inset-y-0 right-0 z-[100] h-dvh w-[min(22rem,100vw)] overflow-y-auto rounded-l-3xl border-l border-border bg-surface p-5 shadow-pop anim-fade-in";
+        : "fixed inset-y-0 right-0 z-[100] h-dvh w-[min(22rem,100vw)] overflow-y-auto rounded-l-3xl border-l border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] shadow-pop anim-fade-in";
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[90] bg-slate-950/50 backdrop-blur-sm anim-fade-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[90] bg-[var(--overlay)] anim-fade-in" />
         <DialogPrimitive.Content
           className={cn(placementClass, className)}
           data-testid={testId}

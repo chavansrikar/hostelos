@@ -97,7 +97,7 @@ export default function ModulesHubPage() {
               key={card.id}
               href={card.href}
               data-testid={`module-card-${card.id}`}
-              className="focus-ring group flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5 shadow-card transition-all duration-200 hover:border-brand/40 hover:shadow-pop"
+              className="focus-ring group flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-brand/50 hover:bg-brand-50/30"
             >
               <span
                 className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${card.iconClass}`}
@@ -112,7 +112,7 @@ export default function ModulesHubPage() {
               <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
                 {t("modules.open")}
                 <ArrowRight
-                  className="size-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                  className="size-4"
                   aria-hidden="true"
                 />
               </span>

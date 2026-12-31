@@ -98,7 +98,8 @@ Highlights:
 - Production hardening: pooled DB timeouts/retries, health timeout → `503`, 429
   + `Retry-After` distributed rate limits (migration `0017`), NeonStore
   timeout/retry/online sync, strict CSP/security headers.
-- i18n: English, Telugu, Hindi — **1952 keys each** (engineering translations;
+- Plain ACE campus UI (2026-12-31, D-038): quiet cream/white surfaces, solid ACE-blue buttons, 1px bordered cards, plain labels, no decorative ornaments or hover effects; mobile-safe shells verified at 320/360/390/820/1280px.
+- i18n: English, Telugu, Hindi — **1936 keys each** (engineering translations;
   institutional review pending before production).
 - Neon Postgres backend: `db/migrations/0001..0018` (schema, RPCs, RLS,
   append-only audit, issues/feedback, site updates, integration API, modules,
@@ -106,7 +107,7 @@ Highlights:
   (`db/tests/`) and own scrypt auth + `hostelos_session` cookie.
 - Read-only Integration API (`/api/v1/integration/*`) for ERP/SIS clients.
 - Automated verification: vitest unit tests (**241/241**), SQL tests
-  (**36/36**), Playwright E2E + axe + responsive matrix (**45/45**), HTTP load
+  (**36/36**), Playwright E2E + axe + responsive matrix (**48/48**), HTTP load
   test, live smoke.
 
 ## Architecture at a glance

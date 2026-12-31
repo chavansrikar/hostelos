@@ -653,3 +653,35 @@ date · status. Future models must read this before changing architecture.
 - **Consequences:** No points/stars tables, fields, UI or tests exist in this
   release; adding them later requires a migration, domain rules, consent
   design and tests.
+
+### D-038 — Plain ACE campus UI, mobile-safe shells and sub-website structure
+- **Date:** 2026-12-31 · **Status:** Accepted
+- **Decision:** Replace the NEXUS "cinematic/command-deck" presentation with a
+  plain, human-looking ACE campus interface across every surface. Remove
+  decorative ornaments and copy (floating `GEOFENCE ±10 m return check`,
+  `AUDIT STREAM Append-only · sealed`, `GATE NODE ONLINE`, `ACE // 01`, orbit
+  rings, grid/orb decorations, mono uppercase eyebrows/chips, gradient
+  text/buttons, hover shadows/translations, glow panels, pulse dots, `//`
+  labels). Use flat `surface` cards with 1px borders, solid `--primary`
+  buttons (`#0a47a9` light / `#2f6fd6` night, white text via `--on-primary`),
+  the flat `hos-logo-mark`, plain sentence-case labels, solid stuck headers
+  (`bg-surface/95 pt-[env(safe-area-inset-top)]`, no backdrop blur) and plain
+  page sections. Delete dead NEXUS CSS and i18n keys. Make every shell
+  mobile-safe: body safe-area padding, fixed bottom nav/footer/dialog safe
+  areas, `dvh` with `100vh` fallbacks, 16px inputs at `<=767px` to prevent iOS
+  zoom, wrapping header clusters, 320px viewport coverage in Playwright.
+  Keep HOSTELOS a self-contained sub-website (shared primitives/tokens/route
+  groups, root-relative assets, `NEXT_PUBLIC_SITE_URL`, data-driven nav,
+  adapters/API seams) so it can later be mounted into a unified ACE
+  website/app without visual or architectural rewrites.
+- **Reason:** The previous design looked machine-generated and technical to
+  campus users, clipped on small phones/WebViews, and its bespoke CSS/dead
+  keys made hand maintenance harder. A plain campus portal is easier to trust,
+  localize and maintain.
+- **Consequences:** Tokens and classes in `src/app/globals.css` are the single
+  styling layer; `docs/DESIGN_SYSTEM.md` was rewritten around the plain
+  system. `font-mono` remains only for functional codes/references. i18n
+  dictionaries shrink to **1936 keys** each (`en`/`te`/`hi`) after deleting 16
+  dead keys; `BRAND_ALLOWLIST` is only `app.name`. All existing functionality,
+  testids, roles, RLS/SQL rules and `DEMO DATA` honesty labels are unchanged.
+  Historical NEXUS notes remain only in earlier release notes/decisions.

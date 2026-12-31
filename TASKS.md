@@ -4,7 +4,17 @@
 > Note: `/shared/LEDGER.md` does not exist in this environment; this file is the project-level ledger.
 
 ## Doing
-- Commit/push on `feature/production-intelligence`, deploy clean snapshot to Vercel, verify live canonical URL/redirect/health/PWA/smoke, and record deployment evidence in docs.
+- Commit/push the plain ACE UI + mobile-fit pass, deploy clean snapshot to Vercel, run updated live smoke (self-heals stranded request), and record live evidence in docs.
+
+## Done — Plain ACE UI, mobile fit and stability fixes (2026-12-31, D-038)
+- [x] Removed NEXUS ornaments/decorative CSS/classes across `globals.css`, landing, login, report/feedback/updates/status, owner/warden/student shells, module card, tables, dialogs, forms: no orbs/grid/orbit/pulse dots/gradient text/buttons/glass blur/command deck/mono uppercase eyebrows/hover shadow/translate; plain `surface` cards + 1px borders + solid `--primary` buttons/logo mark/FAB; `.hos-cosmos` kept as plain public scope; `docs/DESIGN_SYSTEM.md` rewritten around plain ACE UI + mobile + maintainability/integration-readiness.
+- [x] Mobile fit: safe-area padding on body/headers/student bottom nav/floors/drawers, `dvh` → `100vh` fallbacks, 16px inputs <=767px, wrapping header clusters, `min-w-0`; Playwright responsive adds 320x568 public/owner/student/warden/modules coverage.
+- [x] Removed duplicate owner “Live operations” and “Historical analysis” eyebrows + `LIVE` pill; deleted 16 dead i18n keys total, dictionaries now **1936 keys** each (`BRAND_ALLOWLIST = app.name`); plain copy across en/te/hi.
+- [x] Fixed sign-in landing mid-scroll under sticky header on mobile by removing global `html { scroll-behavior: smooth }` (confirmed scrollY 0 after demo sign-in for owner/warden/student/monitor at 360px). Added `main[id="main"] { scroll-margin-top: ... }` defensive rule.
+- [x] `scripts/smoke.mjs` self-heal for non-cancelable active requests (`confirmStudentReturn` + `verifyReturnAsWarden`; handles `EXIT_VERIFIED`/`OVERDUE`/`RETURN_PENDING`), `node --check` pass.
+- [x] Visual QA at 360px (landing/login/report/report status/updates/student/warden/owner) and 1280px (landing/owner): plain look, no overflow, student sign-in lands at top; screenshots `/tmp/opencode/shots/`.
+- [x] Local gates: `npx tsc --noEmit` clean · `npm run lint` clean · `npx vitest run` **241/241 PASS** (21 files) · `npm run test:sql` **36/36 PASS** · `npx playwright test` **48/48 PASS** (`/tmp/opencode/e2e-ui-plain-2.log`) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` PASS · demo build PASS · local prod smoke **41/41 PASS** (`/tmp/opencode/smoke-local-ui.log`).
+- [ ] Commit/push + deploy + live smoke + live docs evidence (in progress).
 
 ## Done — Live Neon migrations 0016–0018 applied (2026-12-30)
 - [x] `set -a && . ./.env.local && set +a && bash scripts/db-migrate.sh` (prefers `DATABASE_URL_UNPOOLED`) output: skipped `0001`–`0015`, `APPLY 0016_group_exit_requests.sql`, `APPLY 0017_rate_limits.sql`, `APPLY 0018_issue_screenshots_followups.sql`, "Migrations up to date."
@@ -87,9 +97,9 @@
 - [x] Unit tests: `src/lib/domain/__tests__/patterns.test.ts` (clipping/timezone/multi-day, aggregates/insights/no-data, watchtower ordering & alerts, list helpers), `modules.test.ts` (pricing, flows, cancel), `src/lib/data/__tests__/modules-commands.test.ts` (monitor creation/permissions, hostel creation, warden generation, staff create/generate/assign/toggle, owner-only locks, canteen orders/status/cancel/menu, print submit/status/cancel), `policies.test.ts` AU-11 monitor policies. Evidence: `npx tsc --noEmit` clean; `npx vitest run` **185/185 PASS** (14 files).
 
 ## Next
-- [ ] Live Neon migrations `0016`–`0018` + commit/push + deploy + live verification (in progress this session).
+- [ ] Deploy the plain UI release, run live smoke (self-heal stranded `EXIT_VERIFIED` request first), record live evidence, then final docs commit/push.
 - [ ] Notification channel adapters (email/SMS/push seams documented, no credentials).
-- [ ] Native review of te/hi translations (KI-002), all 1952 keys incl. group/issue/PWA copy.
+- [ ] Native review of te/hi translations (KI-002), all 1936 keys incl. group/issue/PWA copy.
 - [ ] Replace showcase seed/demo accounts with real institution onboarding tooling; retire stale Supabase wording in older docs (KI-001).
 
 ## Backlog (future, not implemented now)

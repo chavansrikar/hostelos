@@ -18,7 +18,7 @@ import { useApp } from "@/components/providers";
 import { AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus";
 import { DemoPill } from "@/components/shared/demo";
 import { LanguagePill } from "@/components/shared/language";
-import { Logo } from "@/components/shared/logo";
+import { Logo, LogoMark } from "@/components/shared/logo";
 import { ScreenshotAnnotator } from "@/components/shared/screenshot-annotator";
 import { ThemeToggle } from "@/components/shared/theme";
 import { Alert, SegmentedControl, type SegmentOption } from "@/components/ui/misc";
@@ -245,19 +245,14 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
 
   return (
     <div className="hos-cosmos relative min-h-dvh overflow-x-hidden" data-testid="report-page">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden hos-decor" aria-hidden="true">
-        <div className="hos-grid-fade absolute inset-0 opacity-50" />
-        <div className="hos-orb hos-orb-indigo -left-32 -top-28 size-[24rem]" />
-        <div className="hos-orb hos-orb-cyan -right-24 top-12 size-[20rem]" />
-      </div>
-
       <AceNoticeStrip />
-      <header className="relative z-40 border-b border-border/80 bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-          <Link href="/" className="focus-ring rounded-xl" aria-label="HOSTELOS">
-            <Logo />
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
+          <Link href="/" className="focus-ring inline-flex items-center rounded-xl" aria-label="HOSTELOS">
+            <LogoMark className="sm:hidden" />
+            <Logo className="hidden sm:inline-flex" />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             <ThemeToggle />
             <LanguagePill />
             <DemoPill />
@@ -291,20 +286,19 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
         </div>
 
         <div className="mt-3">
-          <span className="hos-chip">
-            <span className="hos-pulse-dot text-success" aria-hidden="true" />
+          <p className="text-sm font-semibold text-brand">
             {kind === "issue" ? t("issues.publicIssueTracker") : t("issues.publicFeedbackChannel")}
-          </span>
-          <div className="mt-4 flex items-start gap-3.5">
+          </p>
+          <div className="mt-3 flex items-start gap-3.5">
             <span
-              className="hos-icon-tile mt-0.5 inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-white"
+              className="mt-0.5 inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand"
               aria-hidden="true"
             >
               <HeadingIcon className="size-6" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-balance font-display text-2xl font-semibold leading-tight tracking-tight sm:text-[2rem]">
-                <span className="hos-gradient-text">{headingTitle}</span>
+              <h1 className="text-balance font-display text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-[2rem]">
+                {headingTitle}
               </h1>
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">{headingSubtitle}</p>
             </div>
@@ -320,7 +314,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
             <div className="hos-panel rounded-3xl p-5 sm:p-6" data-testid="report-success">
               <div className="flex items-start gap-3">
                 <span
-                  className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[0_12px_26px_-12px_rgba(16,185,129,0.8)]"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success"
                   aria-hidden="true"
                 >
                   <CheckCircle2 className="size-5" />
@@ -334,7 +328,7 @@ export function ReportForm({ initialKind }: { initialKind?: IssueKind } = {}) {
               </div>
               <div className="mt-5 space-y-4">
                 <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface-2/60 px-4 py-3">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     {t("issues.reference")}
                   </span>
                   <code data-testid="report-reference" className="font-mono text-base font-bold tracking-wide text-foreground">

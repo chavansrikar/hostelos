@@ -41,11 +41,10 @@ same user.
 
 - **Languages:** `en` (English), `te` (Telugu), `hi` (Hindi). Default `en`;
   a warden demo account defaults to `te` to demonstrate the primary persona.
-- **Coverage:** all **1556 keys** exist in `en`, `te` and `hi` (`src/i18n/`).
+- **Coverage:** all **1936 keys** exist in `en`, `te` and `hi` (`src/i18n/`).
   The previous Tier 3 English exemption for owner console/report/correction
   copy was removed (D-027). Only brand/proper strings are identical across
-  languages (`app.name`, `landing.nodeCode`, `landing.nexusBrand`,
-  `landing.heroLanguages`, `landing.previewNodeId`). Dynamic domain copy
+  language (`app.name`). Dynamic domain copy
   (alerts, owner insights, trends, date ranges, reports/CSV, validation and
   login errors) localizes through the domain localization API; role, audit
   action/entity, emergency type, reason and hostel-type codes map to localized
@@ -147,5 +146,5 @@ same user.
 - Web Speech API voice quality/language availability varies by device/OS.
 - Three charts (owner console) rely on Recharts SVG; each has an accessible
   text summary and a "View as table" alternative for the data.
-- Native Telugu/Hindi review of all 1556 strings (including owner/report/domain
+- Native Telugu/Hindi review of all 1936 strings (including owner/report/domain
   copy) is pending institutional sign-off before production (KI-002).

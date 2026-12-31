@@ -25,7 +25,7 @@ export function LanguageButtons({
       role="group"
       aria-label={t("common.language")}
       className={cn(
-        "inline-flex items-center gap-1 rounded-2xl border p-1",
+        "inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border p-1",
         tone === "dark" ? "border-white/15 bg-white/10" : "border-border bg-surface-2",
         className,
       )}

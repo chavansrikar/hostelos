@@ -1,5 +1,66 @@
 # HOSTELOS — Release Notes
 
+## 0.2.0-ui — 2026-12-31 (plain ACE campus UI, mobile fit and stability fixes)
+
+**Focus:** remove the AI-looking NEXUS ornaments and technical copy everywhere; make HOSTELOS look and feel like an ordinary, trustworthy ACE campus portal; make every shell fit small phones/WebViews; keep the codebase simple for humans to maintain and ready to mount into a unified ACE website/app later (D-038, `docs/DESIGN_SYSTEM.md`).
+
+### Changed
+- **Plain visual system (D-038):** deleted the NEXUS decorative CSS layer (orbs, grid fade, orbit rings, pulse dots, gradient text/buttons, glass panels/blur, command deck, mono uppercase eyebrows/chips, hover shadows/lifts). Cards are flat `--surface` with 1px `--border`; primary buttons/logo mark/FAB are solid ACE blue (`--primary #0a47a9` light, `#2f6fd6` night) with white `--on-primary`; secondary public scope `.hos-cosmos` is now only plain background/foreground/link tokens.
+- **Landing, login and public pages:** landing rebuilt as a plain ACE page (notice strip, plain hero with `landing-title`, ACE campus chip, solid CTAs + `pwa-install`, Warden Easy Mode preview card with `demo-pill` visible `sm+`, five plain feature cards, three role cards, demo notice and ACE footer with official link and public links). Removed floating `GEOFENCE ±10 m return check`, `AUDIT STREAM Append-only · sealed`, `GATE NODE ONLINE`, `ACE // 01`; login/report/feedback/updates/status copy and layouts simplified. All existing `landing-*`, `ace-campus-*`, `demo-pill`, language, theme and form testids preserved.
+- **App shells and pages:** owner/warden/student/monitor/modules shells now use solid sticky headers (`bg-surface/95 pt-[env(safe-area-inset-top)]`, no backdrop blur), wrapping `min-h-16` header rows with safe right clusters, plain sidebar footer (`HOSTELOS · ACE Campus`), plain table headers, overlay `var(--overlay)` without blur, safe-area-padded drawers, plain page eyebrows, and solid student bottom nav. Duplicate owner “Live operations”/“Historical analysis” eyebrows and the `LIVE` pill removed. Module card hover now changes border/background only (no shadow/translate).
+- **i18n:** rewrote English/Telugu/Hindi copy for the plain UI and deleted **16 dead keys** (13 NEXUS keys + `owner.overview.liveEyebrow`/`liveBadge`/`historicalEyebrow`); dictionaries now **1936 keys each**; `BRAND_ALLOWLIST` is only `app.name`. `font-mono` is reserved for functional codes/references (issue references, canteen/print codes, IDs, URLs, annotation indices, error details).
+- **Mobile/WebView fit:** body safe-area left/right padding, safe-area bottom on student nav/footer/drawers, `100dvh` with `100vh` fallbacks for older browsers, 16px form controls at `<=767px` (prevents iOS focus zoom), `overflow-wrap` and `min-w-0` wrapping, 320px public/owner/student/warden/modules coverage added to Playwright responsive matrix.
+- **Maintainability/integration readiness:** documented the plain design system, mobile rules and sub-website structure in `docs/DESIGN_SYSTEM.md` §11 (route groups/shared shells, tokens + primitives as the only styling layer, `NEXT_PUBLIC_SITE_URL`/root-relative assets, data-driven nav, adapters/API seams, typed i18n dictionaries).
+
+### Fixed
+- **Sign-in landed mid-scroll on mobile:** global `html { scroll-behavior: smooth }` interrupted Next.js route scroll reset after tapping a demo account, leaving top content (greeting/heading) hidden under the sticky header. Removed global smooth scrolling; verified all demo roles land at `scrollY = 0` at 360px.
+- **Remaining NEXUS class/CSS leftovers removed** from source and docs (`docs/DESIGN_SYSTEM.md` rewritten; historical NEXUS notes remain only in old release notes/decisions).
+- **Smoke resilience:** `scripts/smoke.mjs` now self-heals non-cancelable active requests from interrupted runs (student geofence return confirm + warden verify return) before submitting a new request, in addition to canceling cancelable states.
+
+### Verification (local, 2026-12-31)
+- `npx tsc --noEmit` clean · `npm run lint` clean · `npx vitest run` **241/241 PASS** (21 files) · `npm run test:sql` **36/36 PASS** · `npx playwright test` **48/48 PASS** (`/tmp/opencode/e2e-ui-plain-2.log`; incl. 320px public/owner/student/warden + modules, theme/axe/localization/PWA/security/group/issues) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` PASS · demo build PASS · local production smoke **41/41 PASS** (`/tmp/opencode/smoke-local-ui.log`).
+- Visual inspection of plain landing/login/report/report status/updates/student/warden/owner at 360px and landing/owner at 1280px (`/tmp/opencode/shots/`): plain layout, no horizontal overflow, no ornaments; student sign-in lands at top (`scrollY 0`).
+
+### Deployment + live verification (2026-12-31)
+- UI_DEPLOY_PENDING
+
+---
+
+## 0.2.0-resilience — 2026-12-30 (group exits, annotated issue screenshots + follow-ups, production hardening, installable PWA)
+
+**Focus:** ship the four requested resilience/UX upgrades on the live ACE portal — group exit requests from one phone, crash-resistant API/DB path with load distribution, annotated issue reporting with post-resolution follow-up/deletion and public tracking, and an installable PWA with an API-safe service worker. Student points/stars is captured only as future backlog (D-037).
+
+### Added
+- **Group exit requests (F-096, D-033):** one lead can include up to 5 companions (max 6 incl. lead) on an exit request from the student app. Companions must be active students of the same hostel with no other active request participation; search via `search_exit_request_mates` / `GET /api/exit-requests/mates`. Shared single lifecycle and warden decision; companions read the request and receive mirrored notifications; only the lead mutates. Migration `0016_group_exit_requests.sql` (`exit_request_members`, triggers, RLS helpers, `save_exit_draft_v2`, `submit_exit_request_v3`, `resubmit_exit_request_v2`, `exit_request_members_view`, legacy wrappers), SQL test `15_group_exit_requests.sql`. Demo `DEMO_DB_VERSION = 4`, `student4@hostelos.demo` (`stu-131` Kiran Kumar). Group badges/member lists in student, warden (Easy/Advanced), owner, monitor and history views; picker max 6.
+- **Production hardening & load resilience (F-097/F-100, D-034):**
+  - DB pool bounded (`max 5`, connect 10s, query 15s, statement 12s, idle 15s), transient-error classification with exponential-jitter retries (`withDbRetry`), timeout helper (`withDbTimeout`), `/api/health` bounded 2.5s DB probe returning `503 degraded`, transient route failures → `503` + `Retry-After: 2`.
+  - Distributed fixed-window rate limiting (`0017_rate_limits.sql`: private `api_rate_limit_windows` + atomic SECURITY DEFINER `consume_rate_limit` for `service_role`; `src/lib/rate-limit.ts`) with hashed keys and per-instance memory fallback; wired into login (IP + email), `/api/command`, `/api/exit-requests/mates`, `/api/issues` submit, `/api/issues/status` lookup and follow-up, `/api/issues/screenshot` delete (`429 RATE_LIMITED` + `Retry-After`). SQL test `16_rate_limits.sql`.
+  - NeonStore: fetch timeouts/retries/backoff, queued-command idle wait, online/offline tracking with refresh on reconnect; `SyncIndicator` surfaces offline/syncing.
+  - Strict production CSP/security headers in `next.config.ts` (self-only connect/script/style without `unsafe-eval`, `object-src 'none'`, `frame-ancestors 'none'`, HSTS, `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP, no framework banner); `tests/unit/security-headers.test.ts`, `tests/e2e/security.spec.ts`.
+  - `scripts/db-migrate.sh` prefers `DATABASE_URL_UNPOOLED` for reliable DDL.
+- **Issue screenshots, annotations, public status tracker & post-resolution follow-ups (F-098, D-035):**
+  - `/report` supports one optional screenshot (PNG/JPEG/WebP ≤12 MB input, compressed client-side to max edge 1280 / JPEG quality ladder) with an annotation tool (arrow, pin, circle/region, comment text; normalized 0..1 coordinates; undo/clear/remove; max 40 annotations).
+  - Migration `0018_issue_screenshots_followups.sql`: private `issue_report_screenshots` + `issue_report_followups` (no direct grants), `private.validate_issue_screenshot`, 10-arg `submit_issue_report`, public-safe `get_issue_report_status(reference)` (strips reporter identity/contact, UA, diagnostics, page URL, internal ids), `add_issue_followup` (only resolved/closed; `feedback` or `suggestion`; identity snapshot from verified session), super_admin-only `owner_delete_issue_screenshot` (only resolved/closed; audit `issue_report.delete_screenshot`). SQL test `17_issue_screenshots_followups.sql`.
+  - Public tracker `/report/status` (lookup by `HOS-XXXXXXXX`, shows annotated screenshot, resolution note, follow-ups, and follow-up form once resolved/closed); owner `/owner/issues` shows screenshot/follow-up indicators, screenshot view/delete after resolution, follow-up list. Linked from report success (`report-track-link`).
+  - Pure helpers `src/lib/issues/{screenshot,presentation}.ts`; 78 new i18n keys (dictionaries now **1952 keys** each en/te/hi).
+- **Installable PWA & offline notice (F-099, D-036):** full manifest (standalone, 192/512/maskable icons, `/report` and `/report/status` shortcuts), root metadata (`manifest`, icons, apple-touch-icon, `appleWebApp`, legacy `apple-mobile-web-app-capable`), early `beforeinstallprompt` capture, `PwaBoot` + `InstallAppButton` (Chromium prompt / iOS Safari hint; landing hero CTA). `public/sw.js` (`hostelos-pwa-v1`) precaches offline notice/manifest/favicon/icons, never intercepts/caches `/api/*`, non-GET, cross-origin, range or `_rsc`; network-first navigations with trilingual self-contained `public/offline.html` fallback; cache-first only static assets; `/sw.js` served `no-store` + `Service-Worker-Allowed: /`; registration only production or `NEXT_PUBLIC_PWA_DEV=1`.
+- **Tests:** `src/lib/__tests__/{rate-limit,pwa}.test.ts`, `src/lib/db/__tests__/resilience.test.ts`, `src/lib/domain/__tests__/group.test.ts`, `src/lib/data/__tests__/group-requests.test.ts`, `src/lib/issues/__tests__/screenshots.test.ts`, `tests/unit/security-headers.test.ts`, Playwright `tests/e2e/{group-exit,issue-screenshots,pwa,security}.spec.ts`; `tests/e2e/helpers.ts` now waits for hydrated `html[data-lang]`; hidden screenshot file input labelled for axe. `scripts/smoke.mjs` extended (+2 checks: security headers, PWA assets) → 41 checks.
+
+### Fixed
+- Strict Mode double auto-lookup on `/report/status` replaced with `autoLookupRef` keyed on initial reference.
+- Hidden screenshot file input has accessible `aria-label` (axe `label` violation).
+- Cold-compile E2E localization flake fixed by waiting for hydrated `html[data-lang]` in `gotoReady`.
+
+### Future backlog (not implemented)
+- **Student points/stars** captured as F-101 / D-037 only; requires consent/privacy/ethics review, no code/tables/fields in this release.
+
+### Verification (local, 2026-12-30)
+- `npx tsc --noEmit` clean · `npm run lint` clean (0 warnings) · `npx vitest run` **241/241 PASS** (21 files) · `npm run test:sql` **36/36 PASS** (migrations `0001..0018`, tests `00..17`) · `npx playwright test` **45/45 PASS** (`/tmp/opencode/e2e-full-3.log`) · `NEXT_PUBLIC_DATA_BACKEND=neon npm run build` PASS (`/tmp/opencode/neon-build.log`) · local smoke **41/41 PASS** (`/tmp/opencode/smoke-local.log`).
+- Live Neon migrations `0016`–`0018` applied via `scripts/db-migrate.sh` (unpooled); verified `schema_migrations` rows and new tables/RPCs (`exit_request_members`, `api_rate_limit_windows`, `issue_report_screenshots`, `issue_report_followups`; `search_exit_request_mates`, `exit_request_members_view`, `consume_rate_limit`, 10-arg `submit_issue_report`, `get_issue_report_status`, `add_issue_followup`, `owner_delete_issue_screenshot`).
+- **Deployed live 2026-12-30** (commit `7fbc29b`, deployment `dpl_DVvZJJARyZU7Jqg8pVRDZW5hNEqd` / `hostelos-6fh58xng3-chavansrikars-projects.vercel.app`, aliased to https://hostelos-os.vercel.app): `GET /api/health` 200 `status:"ok" backend:"neon" backendReady:true integrationApi:true`; legacy `https://hostelos-kappa.vercel.app/` → `308` to `https://hostelos-os.vercel.app/`; `/sw.js` 200 with `cache-control: no-cache, no-store, must-revalidate` and `service-worker-allowed: /`; `/manifest.webmanifest`, `/offline.html`, `/icons/icon-192.png`, `/report/status` 200; CSP/HSTS/nosniff/X-Frame-Options present; new API route guards verified (`/api/issues/status` invalid ref 422, unknown ref 404, follow-up unknown 404; `/api/exit-requests/mates` and `DELETE /api/issues/screenshot` without session 401); live smoke: **SMOKE_PENDING**.
+
+---
+
 ## 0.2.0-ace — 2026-12-30 (ACE campus portal: theme, patterns/watchtower, assistant monitor, unified modules)
 
 **Focus:** make HOSTELOS feel like ACE Engineering College's own portal and add the three requested capabilities — privacy-preserving productive-time/watchtower intelligence, an assistant monitor (semi-admin) who can set up hostels/wardens/staff, and one unified Canteen / Print-Xerox / Management experience for every role — plus an optional clear-correction field on reporting.

@@ -19,7 +19,7 @@ import { useApp } from "@/components/providers";
 import { AceCampusFooter, AceNoticeStrip } from "@/components/shared/ace-campus";
 import { DemoBanner } from "@/components/shared/demo";
 import { LanguageButtons } from "@/components/shared/language";
-import { Logo } from "@/components/shared/logo";
+import { Logo, LogoMark } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme";
 import { Alert } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
   { key: "warden", profileId: "p-warden-1", name: "Lakshmi Devi", email: "warden@hostelos.demo", descriptionKey: "login.wardenCard", role: "warden" },
   { key: "warden2", profileId: "p-warden-2", name: "Srinivas Rao", email: "warden2@hostelos.demo", descriptionKey: "login.warden2Card", role: "warden" },
   { key: "student", profileId: "p-stu-001", name: "Arjun Reddy", email: "student@hostelos.demo", descriptionKey: "login.studentCard", role: "student" },
-  { key: "student2", profileId: "p-stu-002", name: "Rohit Sharma", email: "student2@hostelos.demo", descriptionKey: "login.student2Card", role: "student" },
+  { key: "student2", profileId: "p-stu-002", name: "Ananya Sharma", email: "student2@hostelos.demo", descriptionKey: "login.student2Card", role: "student" },
   { key: "student4", profileId: "p-stu-131", name: "Kiran Kumar", email: "student4@hostelos.demo", descriptionKey: "login.student4Card", role: "student" },
   { key: "inactive", profileId: "p-warden-5", name: "Ramesh Babu", email: "warden5@hostelos.demo", descriptionKey: "login.inactiveCard", role: "warden", inactive: true },
 ];
@@ -133,21 +133,19 @@ export default function LoginPage() {
 
   return (
     <div className="hos-cosmos relative min-h-dvh overflow-x-hidden">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden hos-decor" aria-hidden="true">
-        <div className="hos-grid-fade absolute inset-0 opacity-60" />
-        <div className="hos-orb hos-orb-indigo -left-28 -top-24 size-[26rem]" />
-        <div className="hos-orb hos-orb-cyan -right-24 top-10 size-[22rem]" />
-        <div className="hos-orb hos-orb-violet bottom-[-12rem] left-1/3 size-[24rem]" />
-      </div>
-
       <AceNoticeStrip />
 
-      <header className="relative z-40 border-b border-border/80 bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-          <Link href="/" className="focus-ring inline-flex items-center rounded-xl" aria-label="HOSTELOS">
-            <Logo />
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex min-h-16 w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
+          <Link href="/" className="focus-ring inline-flex shrink-0 items-center rounded-xl" aria-label="HOSTELOS">
+            <span className="sm:hidden">
+              <LogoMark />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <Logo />
+            </span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             <ThemeToggle />
             <LanguageButtons size="sm" testIdPrefix="login-lang" tone="light" />
             <Link
@@ -164,20 +162,17 @@ export default function LoginPage() {
       <main className="relative mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
         <div className="grid gap-6 lg:grid-cols-[0.92fr_1.08fr] lg:gap-8">
           <section aria-labelledby="login-heading" className="min-w-0">
-            <span className="hos-chip">
-              <span className="hos-pulse-dot text-success" aria-hidden="true" />
-              {t("login.secureAccess")}
-            </span>
+            <p className="text-sm font-semibold text-brand">{t("login.secureAccess")}</p>
             <h1
               id="login-heading"
-              className="mt-5 text-balance font-display text-3xl font-semibold leading-[1.08] tracking-[-0.03em] sm:text-4xl lg:text-[2.7rem]"
+              className="mt-2 text-balance font-display text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl"
             >
-              <span className="hos-gradient-text">{t("login.title")}</span>
+              {t("login.title")}
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">{t("login.sub")}</p>
             <p
               data-testid="login-ace-chip"
-              className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#0a47a9]/20 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600"
             >
               <MapPin className="size-3.5" aria-hidden="true" />
               {t("ace.heroChip")}
@@ -192,9 +187,7 @@ export default function LoginPage() {
                 <span className="flex size-9 items-center justify-center rounded-xl border border-border bg-surface-2 text-brand" aria-hidden="true">
                   <KeyRound className="size-4" />
                 </span>
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                  {t("login.authMethod")}
-                </p>
+                <p className="text-sm font-semibold text-muted-foreground">{t("login.authMethod")}</p>
               </div>
               <TextField
                 id="login-email"
@@ -272,7 +265,7 @@ export default function LoginPage() {
             <div className="hos-panel rounded-3xl p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="hos-icon-tile flex size-11 shrink-0 items-center justify-center rounded-2xl text-white" aria-hidden="true">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand" aria-hidden="true">
                     <ShieldCheck className="size-5" />
                   </span>
                   <div className="min-w-0">
@@ -282,7 +275,9 @@ export default function LoginPage() {
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("login.demoHint")}</p>
                   </div>
                 </div>
-                <span className="hos-chip hidden lg:inline-flex">{t("login.demoRoles")}</span>
+                <span className="hidden rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-muted-foreground lg:inline-flex">
+                  {t("login.demoRoles")}
+                </span>
               </div>
 
               <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
@@ -294,38 +289,32 @@ export default function LoginPage() {
                       disabled={busy}
                       onClick={() => onDemo(account)}
                       className={[
-                        "focus-ring group flex h-full w-full items-start justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all duration-200 disabled:opacity-60",
+                        "focus-ring flex h-full w-full items-start justify-between gap-3 rounded-2xl border p-3.5 text-left transition-colors disabled:opacity-60",
                         account.inactive
                           ? "border-dashed border-danger/50 bg-danger-50/40 hover:border-danger hover:bg-danger-50"
-                          : "border-border bg-surface/60 hover:-translate-y-0.5 hover:border-brand hover:bg-brand-50",
+                          : "border-border bg-surface hover:border-brand hover:bg-brand-50",
                       ].join(" ")}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-2">
+                        <span className="flex flex-wrap items-center gap-2">
                           <span className="block truncate text-sm font-semibold leading-snug text-foreground">
                             {account.name}
                           </span>
-                          <span
-                            className="shrink-0 rounded-full border border-border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
-                            aria-hidden="true"
-                          >
+                          <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                             {roleLabel(account.role, t)}
                           </span>
                         </span>
                         <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                           {t(account.descriptionKey)}
                         </span>
-                        <span className="mt-1 block truncate font-mono text-[11px] text-muted-foreground">{account.email}</span>
+                        <span className="mt-1 block truncate text-xs text-muted-foreground">{account.email}</span>
                       </span>
                       {account.inactive ? (
                         <TriangleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" />
                       ) : (
                         <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-brand">
                           <span className="hidden sm:inline">{t("common.signIn")}</span>
-                          <ArrowRight
-                            className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                          />
+                          <ArrowRight className="size-4" aria-hidden="true" />
                         </span>
                       )}
                     </button>
@@ -334,7 +323,7 @@ export default function LoginPage() {
               </ul>
 
               {db ? (
-                <p className="mt-4 rounded-2xl border border-dashed border-border px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-4 rounded-xl border border-dashed border-border px-4 py-3 text-xs leading-relaxed text-muted-foreground">
                   {t("app.demoNotice")}
                 </p>
               ) : null}

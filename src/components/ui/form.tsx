@@ -247,7 +247,7 @@ export function ChipGroup<T extends string>({
             className={cn(
               "focus-ring flex min-h-12 items-center gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-semibold transition-all",
               active
-                ? "border-brand bg-brand-50 text-brand-600 shadow-[0_0_0_3px_rgb(67_56_202_/_0.10)]"
+                ? "border-brand bg-brand-50 text-brand-600 shadow-[0_0_0_3px_rgb(10_71_169_/_0.12)]"
                 : "border-border bg-surface text-foreground hover:border-border-strong hover:bg-surface-2",
             )}
           >
